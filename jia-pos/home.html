@@ -247,16 +247,28 @@
                 <span class="font-extrabold text-terra-600 text-sm">&#8369;998</span>
               </div>
 
-              <!-- 12 Months -->
-              <div class="flex items-center justify-between text-xs bg-gradient-to-r from-terra-50 to-amber-50 rounded-xl px-2.5 py-2 border border-terra-500">
+              <!-- 12 Months (Premium Only) -->
+              <div class="flex items-center justify-between text-xs bg-white rounded-xl px-2.5 py-2 border border-terra-300">
                 <div>
                   <div class="flex items-center gap-1.5">
-                    <span class="font-bold text-slate-900">12 Months</span>
-                    <span class="px-1.5 py-0.5 rounded bg-terra-600 text-white text-[10px] font-extrabold">20% OFF</span>
+                    <span class="font-bold text-slate-900">12 Months (Premium)</span>
+                    <span class="px-1.5 py-0.5 rounded bg-terra-100 text-terra-700 text-[10px] font-extrabold">11.6% OFF</span>
                   </div>
-                  <div class="text-[10px] text-emerald-700 font-bold mt-0.5">Save &#8369;2,815.55 <span class="line-through text-slate-400 font-normal">&#8369;14,077.75</span></div>
+                  <div class="text-[10px] text-emerald-700 font-semibold mt-0.5">Save &#8369;520 <span class="line-through text-slate-400 font-normal">&#8369;4,500</span></div>
                 </div>
-                <span class="font-extrabold text-terra-700 text-sm">&#8369;11,262.20</span>
+                <span class="font-extrabold text-terra-700 text-sm">&#8369;3,980</span>
+              </div>
+
+              <!-- 12 Months + 12 Months Store Bundle -->
+              <div class="flex items-center justify-between text-xs bg-gradient-to-r from-terra-50 to-amber-50 rounded-xl px-2.5 py-2 border border-terra-600">
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-bold text-slate-900">12-Mo + Store</span>
+                    <span class="px-1.5 py-0.5 rounded bg-terra-600 text-white text-[10px] font-extrabold">13.2% OFF</span>
+                  </div>
+                  <div class="text-[10px] text-emerald-700 font-bold mt-0.5">Save &#8369;1,033 <span class="line-through text-slate-400 font-normal">&#8369;7,800</span></div>
+                </div>
+                <span class="font-extrabold text-terra-700 text-sm">&#8369;6,767</span>
               </div>
             </div>
 
@@ -268,7 +280,7 @@
               <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Profile picture &amp; Premium badge in chat</span></li>
               <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>0% transaction share, no per-sale fee</span></li>
             </ul>
-            <button type="button" onclick="openDownloadModal('Premium (Free 3-Mo Trial / ₱375/mo)')" class="mt-5 min-h-[48px] rounded-xl bg-terra-600 hover:bg-terra-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">Start 3-Month Free Trial</button>
+            <button type="button" onclick="openDownloadModal('Premium (Free 3-Mo Trial / ₱3,980 12-Mo / ₱6,767 Bundle)')" class="mt-5 min-h-[48px] rounded-xl bg-terra-600 hover:bg-terra-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">Start 3-Month Free Trial</button>
           </article>
 
           <!-- Customize -->
@@ -293,7 +305,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
             <div>
               <span class="text-[11px] font-extrabold uppercase tracking-widest text-terra-600">Premium Billing Options</span>
-              <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">Flexible Premium Terms &amp; Discounts</h3>
+              <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">Flexible Premium Terms &amp; Bundle Discounts</h3>
             </div>
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
               &#10003; First-time users start with 3 months FREE (&#8369;1,125 value)
@@ -305,11 +317,6 @@
               <div class="mt-1 text-2xl font-extrabold text-slate-900">&#8369;98</div>
               <div class="mt-1 text-xs text-slate-600">Quick 8-day full Premium trial or event pass</div>
             </div>
-            <div class="rounded-2xl border border-porcelain-200 bg-porcelain-50 p-4">
-              <div class="text-xs font-bold text-slate-500 uppercase">Monthly</div>
-              <div class="mt-1 text-2xl font-extrabold text-slate-900">&#8369;375<span class="text-xs font-normal text-slate-500">/mo</span></div>
-              <div class="mt-1 text-xs text-slate-600">Standard pay-as-you-go monthly rate</div>
-            </div>
             <div class="rounded-2xl border-2 border-emerald-500 bg-emerald-50/40 p-4 relative">
               <span class="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold">11.3% OFF</span>
               <div class="text-xs font-bold text-emerald-800 uppercase">3 Months</div>
@@ -319,14 +326,23 @@
               </div>
               <div class="mt-1 text-xs font-bold text-emerald-700">You save &#8369;127 (&#8369;332.67/mo)</div>
             </div>
-            <div class="rounded-2xl border-2 border-terra-600 bg-terra-50/40 p-4 relative">
-              <span class="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-terra-600 text-white text-[10px] font-extrabold">20% OFF</span>
-              <div class="text-xs font-bold text-terra-800 uppercase">12 Months</div>
+            <div class="rounded-2xl border-2 border-terra-500 bg-terra-50/30 p-4 relative">
+              <span class="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-terra-600 text-white text-[10px] font-extrabold">11.6% OFF</span>
+              <div class="text-xs font-bold text-terra-800 uppercase">12 Months (Premium Only)</div>
               <div class="mt-1 flex items-baseline gap-2">
-                <span class="text-2xl font-extrabold text-slate-900">&#8369;11,262.20</span>
-                <span class="text-xs line-through text-slate-400">&#8369;14,077.75</span>
+                <span class="text-2xl font-extrabold text-slate-900">&#8369;3,980</span>
+                <span class="text-xs line-through text-slate-400">&#8369;4,500</span>
               </div>
-              <div class="mt-1 text-xs font-bold text-emerald-700">You save &#8369;2,815.55 (20% discount)</div>
+              <div class="mt-1 text-xs font-bold text-emerald-700">You save &#8369;520 vs. monthly (&#8369;331.67/mo)</div>
+            </div>
+            <div class="rounded-2xl border-2 border-terra-600 bg-gradient-to-br from-terra-50 to-amber-50/60 p-4 relative">
+              <span class="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-slate-900 text-emerald-400 text-[10px] font-extrabold">13.2% OFF</span>
+              <div class="text-xs font-bold text-terra-800 uppercase">12-Mo Premium + Store</div>
+              <div class="mt-1 flex items-baseline gap-2">
+                <span class="text-2xl font-extrabold text-slate-900">&#8369;6,767</span>
+                <span class="text-xs line-through text-slate-400">&#8369;7,800</span>
+              </div>
+              <div class="mt-1 text-xs font-bold text-emerald-700">Huge savings: save &#8369;1,033 off &#8369;7,800 worth!</div>
             </div>
           </div>
         </div>
@@ -337,6 +353,9 @@
             <span class="inline-flex px-3 py-1 rounded-full bg-terra-50 text-terra-700 text-[11px] font-bold uppercase tracking-wide">Add-on for any plan</span>
             <h3 class="mt-3 text-xl sm:text-2xl font-extrabold text-slate-900">Online Store</h3>
             <p class="mt-2 text-sm sm:text-base text-slate-600">Your own store page that stays in sync with your POS products and stock. Customers can browse photos and descriptions, order, reserve, rent or pre-order, and chat with your team. Share a link that opens straight on a product.</p>
+            <p class="mt-2 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 inline-block">
+              1-Year Bundle Deal: 12 Months Premium + 12 Months Online Store for only &#8369;6,767 (worth &#8369;7,800 &mdash; save &#8369;1,033 / 13.2% OFF)!
+            </p>
             <ul class="mt-4 grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm text-slate-700">
               <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span>One store for all your businesses, or one per business</li>
               <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span>Customer chat with auto-assigned staff</li>
@@ -347,6 +366,7 @@
           <div class="md:col-span-4 text-left md:text-right">
             <div class="text-4xl font-extrabold text-terra-600">&#8369;275</div>
             <div class="text-sm text-slate-500">per month, per store</div>
+            <div class="mt-1 text-xs font-bold text-emerald-700">Or &#8369;6,767 for 12-Mo Premium + Store (save &#8369;1,033)</div>
             <button type="button" onclick="openDownloadModal('Online Store add-on')" class="mt-4 w-full md:w-auto px-6 min-h-[48px] rounded-xl bg-terra-600 hover:bg-terra-700 text-white text-sm font-semibold transition cursor-pointer">Get the online store</button>
           </div>
         </div>
@@ -378,7 +398,7 @@
             <tbody class="divide-y divide-porcelain-200 text-slate-700">
               <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Standard pricing</td><td class="px-4 py-3">&#8369;0</td><td class="px-4 py-3">&#8369;0 base + 0.47%/sale</td><td class="px-4 py-3">&#8369;375/mo (or prepaid terms)</td><td class="px-4 py-3">Custom</td></tr>
               <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">First-time user trial</td><td class="px-4 py-3">Free forever</td><td class="px-4 py-3">Eligible for 3-mo Premium trial</td><td class="px-4 py-3 font-bold text-emerald-700">Free 3 months (&#8369;1,125 value)</td><td class="px-4 py-3">Custom onboarding</td></tr>
-              <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Prepaid terms &amp; savings</td><td class="px-4 py-3">&mdash;</td><td class="px-4 py-3">&mdash;</td><td class="px-4 py-3">8d: &#8369;98 &bull; 3mo: &#8369;998 (11.3% off, save &#8369;127) &bull; 12mo: &#8369;11,262.20 (20% off, save &#8369;2,815.55)</td><td class="px-4 py-3">Quoted</td></tr>
+              <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Prepaid terms &amp; savings</td><td class="px-4 py-3">&mdash;</td><td class="px-4 py-3">&mdash;</td><td class="px-4 py-3">8d: &#8369;98 &bull; 3mo: &#8369;998 (11.3% off, save &#8369;127) &bull; 12mo: &#8369;3,980 (11.6% off, save &#8369;520) &bull; 12mo + Store: &#8369;6,767 vs &#8369;7,800 (13.2% off, save &#8369;1,033)</td><td class="px-4 py-3">Quoted</td></tr>
               <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Businesses</td><td class="px-4 py-3">1 (Main only)</td><td class="px-4 py-3">Up to 2</td><td class="px-4 py-3">3 to 5</td><td class="px-4 py-3">Custom</td></tr>
               <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Branches</td><td class="px-4 py-3">Main only (no extra)</td><td class="px-4 py-3">2 total (1 per business, or 2 under 1 business)</td><td class="px-4 py-3">2 per business</td><td class="px-4 py-3">Custom</td></tr>
               <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Employees</td><td class="px-4 py-3">Up to 2</td><td class="px-4 py-3">Up to 5</td><td class="px-4 py-3">Up to 15</td><td class="px-4 py-3">Custom</td></tr>
@@ -386,7 +406,7 @@
               <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Super Admin Support</td><td class="px-4 py-3">Notifications &amp; updates only</td><td class="px-4 py-3">Notifications &amp; updates only</td><td class="px-4 py-3 font-semibold text-terra-700">Dedicated Support Chat (direct)</td><td class="px-4 py-3 font-semibold text-slate-900">Dedicated Support Chat (direct)</td></tr>
               <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Chat retention &amp; media</td><td class="px-4 py-3">1 day &bull; Text only (no images/files/product share)</td><td class="px-4 py-3">8 days &bull; Pictures allowed (no files)</td><td class="px-4 py-3">Up to 16 days &bull; Messages, images &amp; files</td><td class="px-4 py-3">16+ days &bull; Full media &amp; files</td></tr>
               <tr class="extra-matrix-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Customer Owner Central Chat</td><td class="px-4 py-3">&#10003; Included + Create polls</td><td class="px-4 py-3">&#10003; Included + Create polls</td><td class="px-4 py-3">&#10003; Included + Create polls</td><td class="px-4 py-3">&#10003; Included + Create polls</td></tr>
-              <tr class="extra-matrix-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Online store</td><td class="px-4 py-3">Add-on &#8369;275</td><td class="px-4 py-3">Add-on &#8369;275</td><td class="px-4 py-3">Add-on &#8369;275</td><td class="px-4 py-3">Set up for you</td></tr>
+              <tr class="extra-matrix-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Online store</td><td class="px-4 py-3">Add-on &#8369;275</td><td class="px-4 py-3">Add-on &#8369;275</td><td class="px-4 py-3">Add-on &#8369;275 (or &#8369;6,767 12-Mo bundle)</td><td class="px-4 py-3">Set up for you</td></tr>
               <tr class="extra-matrix-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Offline register and auto-sync</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td></tr>
               <tr class="extra-matrix-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Bluetooth receipts with logo</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td></tr>
               <tr class="extra-matrix-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Senior / PWD 20% VAT-exempt</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td></tr>
@@ -405,7 +425,7 @@
         <div class="max-w-2xl">
           <span class="text-brand-600 text-xs font-bold uppercase tracking-widest">Cost estimator</span>
           <h2 class="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Partner (0.47%) or Premium (&#8369;375)?</h2>
-          <p class="mt-2 text-sm sm:text-base text-slate-600">Slide to your expected monthly sales. Partner costs &#8369;4.70 for every &#8369;1,000 sold. First-time users get 3 months of Premium free (&#8369;1,125 value).</p>
+          <p class="mt-2 text-sm sm:text-base text-slate-600">Slide to your expected monthly sales. Partner costs &#8369;4.70 for every &#8369;1,000 sold. First-time users get 3 months of Premium free (&#8369;1,125 value), or lock in 12 months Premium for &#8369;3,980 (&#8369;6,767 with 12-mo Online Store, worth &#8369;7,800).</p>
         </div>
         <div class="mt-7 bg-white rounded-3xl border border-porcelain-200 shadow-soft p-5 sm:p-8">
           <div class="flex items-end justify-between gap-3 flex-wrap">
@@ -429,7 +449,7 @@
             <div class="rounded-2xl border border-terra-100 bg-terra-50/60 p-4" style="border-color:#f5ddcc">
               <div class="text-xs font-bold text-terra-700 uppercase tracking-wide">Premium (flat)</div>
               <div id="premiumTotal" class="mt-1 text-2xl font-extrabold text-slate-900">&#8369;375.00</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">or &#8369;332.67/mo on 3-mo bundle (11.3% off)</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">&#8369;3,980/12mo &bull; &#8369;6,767 w/ 12-mo Store</div>
             </div>
             <div class="rounded-2xl bg-slate-900 text-white p-4">
               <div class="text-xs font-bold text-emerald-400 uppercase tracking-wide">Recommended</div>
