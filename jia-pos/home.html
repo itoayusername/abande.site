@@ -4,11 +4,85 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#2D5BE8" />
-  <meta name="description" content="JIA POS: offline-ready point of sale with multi-branch stock, team chat, Bluetooth receipts and an optional online store. Created by A. Abande." />
-  <title>JIA POS | Plans &amp; Pricing</title>
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <meta name="author" content="Angelito Abande" />
+  <meta name="keywords" content="Angelito, Abande, Angelito Abande, POS, JIA POS, JIA-POS, best POS, free POS, premium POS, offline POS Philippines, multi-branch POS, Bluetooth receipt POS, online store POS" />
+  <meta name="description" content="JIA POS by Angelito Abande — one of the best free POS and premium POS systems for retail, cafes, and multi-branch shops. Offline-ready point of sale with Bluetooth receipts, team chat, and online store sync." />
+
+  <!-- Open Graph / Social Search -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="JIA POS by Angelito Abande" />
+  <meta property="og:title" content="JIA POS | Best Free POS &amp; Premium POS by Angelito Abande" />
+  <meta property="og:description" content="Discover JIA POS created by Angelito Abande. Start with a Free POS forever or unlock Premium POS with a 3-month free trial, multi-branch stock, Bluetooth receipts, and online store sync." />
+  <meta property="og:image" content="./icon-192.png" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="JIA POS | Best Free POS &amp; Premium POS by Angelito Abande" />
+  <meta name="twitter:description" content="Offline-ready Free POS &amp; Premium POS created by Angelito Abande with multi-branch stock, Bluetooth 58mm/80mm receipts, and online store integration." />
+  <meta name="twitter:image" content="./icon-192.png" />
+
+  <title>JIA POS | Best Free POS &amp; Premium POS by Angelito Abande</title>
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
+
+  <!-- Structured Data (JSON-LD) for Google Search Indexing -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "JIA POS",
+        "alternateName": ["JIA-POS", "Free POS", "Premium POS", "Best POS"],
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Windows, Android, Web",
+        "description": "JIA POS is an offline-ready Free POS and Premium POS point-of-sale system created by Angelito Abande featuring Bluetooth receipt printing, multi-branch inventory, Senior/PWD VAT-exempt calculation, team chat, and online store sync.",
+        "author": {
+          "@type": "Person",
+          "name": "Angelito Abande",
+          "alternateName": ["Angelito", "Abande", "A. Abande"],
+          "url": "https://abande.site"
+        },
+        "creator": {
+          "@type": "Person",
+          "name": "Angelito Abande",
+          "url": "https://abande.site"
+        },
+        "offers": [
+          {
+            "@type": "Offer",
+            "name": "Free POS Plan",
+            "price": "0",
+            "priceCurrency": "PHP"
+          },
+          {
+            "@type": "Offer",
+            "name": "Partner POS Plan",
+            "price": "0",
+            "priceCurrency": "PHP",
+            "description": "0.47% per completed sale"
+          },
+          {
+            "@type": "Offer",
+            "name": "Premium POS Plan",
+            "price": "375",
+            "priceCurrency": "PHP"
+          }
+        ]
+      },
+      {
+        "@type": "Person",
+        "name": "Angelito Abande",
+        "alternateName": ["Angelito", "Abande", "A. Abande"],
+        "url": "https://abande.site",
+        "jobTitle": "Software & POS Creator"
+      }
+    ]
+  }
+  </script>
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -45,10 +119,10 @@
   <header class="bg-white/95 backdrop-blur-md border-b border-porcelain-200 sticky top-0 z-40" style="padding-top:env(safe-area-inset-top,0px)">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
       <a href="#" class="flex items-center gap-3 min-w-0">
-        <img src="./icon.svg" onerror="this.onerror=null;this.src='./icon.png';" alt="JIA POS Logo" class="w-10 h-10 shrink-0 rounded-xl object-cover shadow-sm" />
+        <img src="./icon.svg" onerror="this.onerror=null;this.src='./icon.png';" alt="JIA POS Logo by Angelito Abande" class="w-10 h-10 shrink-0 rounded-xl object-cover shadow-sm" />
         <span class="flex flex-col min-w-0">
           <span class="font-extrabold text-slate-900 text-base sm:text-lg leading-tight tracking-tight truncate">JIA POS</span>
-          <span class="text-[11px] font-medium text-slate-500 truncate">Created by A. Abande</span>
+          <span class="text-[11px] font-medium text-slate-500 truncate">Created by Angelito Abande</span>
         </span>
       </a>
       <nav class="hidden lg:flex items-center gap-7 text-sm font-medium text-slate-600" aria-label="Primary">
@@ -57,7 +131,7 @@
         <a href="#estimator" class="hover:text-brand-600 transition-colors">Cost estimator</a>
       </nav>
       <div class="flex items-center gap-2">
-        <a href="https://abande.site" target="_self" class="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] rounded-xl text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 shadow-sm transition">
+        <a href="https://abande.site" target="_self" rel="author" class="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] rounded-xl text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 shadow-sm transition">
           <svg class="w-4 h-4 text-brand-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           <span>Creator</span>
         </a>
@@ -103,7 +177,7 @@
               A fast point of sale for your counter, stock and team.
             </h1>
             <p class="mt-4 text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl">
-              <strong class="text-slate-900">JIA POS</strong> gives you a touch register, automatic Senior/PWD 20% VAT-exempt math, barcode scanning, multi-branch stock, Excel import and export, team chat and earnings reports. Start free, then grow into more businesses and branches. Add your own <strong class="text-terra-600">online store</strong> for <strong class="text-terra-600">&#8369;275/month</strong> whenever you are ready.
+              <strong class="text-slate-900">JIA POS</strong> gives you a touch register, automatic Senior/PWD 20% VAT-exempt math, barcode scanning, multi-branch stock, Excel import and export, team chat and earnings reports. Start with our <strong class="text-slate-900">free POS</strong> forever, then grow into <strong class="text-terra-600">premium POS</strong> plans with more businesses and branches. Add your own <strong class="text-terra-600">online store</strong> for <strong class="text-terra-600">&#8369;275/month</strong> whenever you are ready.
             </p>
             <div class="mt-6 flex flex-wrap items-center gap-3">
               <button type="button" onclick="openDownloadModal()" class="px-6 min-h-[48px] rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-sm transition inline-flex items-center gap-2 cursor-pointer">
@@ -218,61 +292,8 @@
             <span class="text-[11px] font-bold uppercase tracking-widest text-terra-600">Flat monthly, 0% sale fee</span>
             <h3 class="mt-1 text-xl font-extrabold text-slate-900">Premium</h3>
             <div class="mt-3 flex items-end gap-1.5"><span class="text-4xl font-extrabold text-terra-600">&#8369;375</span><span class="text-sm text-slate-500 pb-1">/ month</span></div>
-            <p class="mt-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5">
-              First-time users: &#8369;0 for your first 3 months (save &#8369;1,125)!
-            </p>
-
-            <!-- Flexible Term Options with Discounts & Savings -->
-            <div class="mt-3.5 rounded-2xl bg-porcelain-50 border border-porcelain-200 p-3 space-y-2">
-              <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">Prepaid Terms &amp; Bundle Savings</div>
-
-              <!-- 8 Days -->
-              <div class="flex items-center justify-between text-xs bg-white rounded-xl px-2.5 py-2 border border-porcelain-200">
-                <div>
-                  <span class="font-bold text-slate-900">8 Days Pass</span>
-                  <div class="text-[10px] text-slate-500">Short-term access</div>
-                </div>
-                <span class="font-extrabold text-slate-900 text-sm">&#8369;98</span>
-              </div>
-
-              <!-- 3 Months -->
-              <div class="flex items-center justify-between text-xs bg-white rounded-xl px-2.5 py-2 border border-emerald-300">
-                <div>
-                  <div class="flex items-center gap-1.5">
-                    <span class="font-bold text-slate-900">3 Months</span>
-                    <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">11.3% OFF</span>
-                  </div>
-                  <div class="text-[10px] text-emerald-700 font-semibold mt-0.5">Save &#8369;127 <span class="line-through text-slate-400 font-normal">&#8369;1,125</span></div>
-                </div>
-                <span class="font-extrabold text-terra-600 text-sm">&#8369;998</span>
-              </div>
-
-              <!-- 12 Months (Premium Only) -->
-              <div class="flex items-center justify-between text-xs bg-white rounded-xl px-2.5 py-2 border border-terra-300">
-                <div>
-                  <div class="flex items-center gap-1.5">
-                    <span class="font-bold text-slate-900">12 Months (Premium)</span>
-                    <span class="px-1.5 py-0.5 rounded bg-terra-100 text-terra-700 text-[10px] font-extrabold">11.6% OFF</span>
-                  </div>
-                  <div class="text-[10px] text-emerald-700 font-semibold mt-0.5">Save &#8369;520 <span class="line-through text-slate-400 font-normal">&#8369;4,500</span></div>
-                </div>
-                <span class="font-extrabold text-terra-700 text-sm">&#8369;3,980</span>
-              </div>
-
-              <!-- 12 Months + 12 Months Store Bundle -->
-              <div class="flex items-center justify-between text-xs bg-gradient-to-r from-terra-50 to-amber-50 rounded-xl px-2.5 py-2 border border-terra-600">
-                <div>
-                  <div class="flex items-center gap-1.5">
-                    <span class="font-bold text-slate-900">12-Mo + Store</span>
-                    <span class="px-1.5 py-0.5 rounded bg-terra-600 text-white text-[10px] font-extrabold">13.2% OFF</span>
-                  </div>
-                  <div class="text-[10px] text-emerald-700 font-bold mt-0.5">Save &#8369;1,033 <span class="line-through text-slate-400 font-normal">&#8369;7,800</span></div>
-                </div>
-                <span class="font-extrabold text-terra-700 text-sm">&#8369;6,767</span>
-              </div>
-            </div>
-
-            <ul class="mt-4 space-y-2 text-sm text-slate-700 flex-1">
+            <p class="mt-2 text-sm text-slate-600">Keep 100% of every sale. Best once your monthly sales pass &#8369;79,787.</p>
+            <ul class="mt-5 space-y-2.5 text-sm text-slate-700 flex-1">
               <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span><b>3 to 5 businesses</b> with <b>2 branches each</b></span></li>
               <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Up to <b>15 employees</b> and <b>300 products</b></span></li>
               <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Full chat: messages, images, files &amp; polls, kept up to <b>16 days</b></span></li>
@@ -280,7 +301,7 @@
               <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Profile picture &amp; Premium badge in chat</span></li>
               <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>0% transaction share, no per-sale fee</span></li>
             </ul>
-            <button type="button" onclick="openDownloadModal('Premium (Free 3-Mo Trial / ₱3,980 12-Mo / ₱6,767 Bundle)')" class="mt-5 min-h-[48px] rounded-xl bg-terra-600 hover:bg-terra-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">Start 3-Month Free Trial</button>
+            <button type="button" onclick="openDownloadModal('Premium (Free 3-Mo Trial / ₱3,980 12-Mo / ₱6,767 Bundle)')" class="mt-6 min-h-[48px] rounded-xl bg-terra-600 hover:bg-terra-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">Start 3-Month Free Trial</button>
           </article>
 
           <!-- Customize -->
@@ -466,13 +487,14 @@
   <footer class="bg-white border-t border-porcelain-200 py-8" style="padding-bottom:calc(2rem + env(safe-area-inset-bottom,0px))">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
       <div class="flex items-center gap-2.5">
-        <img src="./icon.svg" onerror="this.onerror=null;this.src='./icon.png';" alt="JIA POS Logo" class="w-7 h-7 rounded-lg object-cover" />
-        <span><span class="font-semibold text-slate-800">JIA POS</span> &bull; Created by <a href="https://abande.site" target="_self" class="underline hover:text-brand-600">A. Abande</a></span>
+        <img src="./icon.svg" onerror="this.onerror=null;this.src='./icon.png';" alt="JIA POS Logo by Angelito Abande" class="w-7 h-7 rounded-lg object-cover" />
+        <span><span class="font-semibold text-slate-800">JIA POS</span> &bull; Free POS &amp; Premium POS created by <a href="https://abande.site" target="_self" rel="author" class="underline hover:text-brand-600">Angelito Abande</a></span>
       </div>
       <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
         <button type="button" onclick="openDownloadModal()" class="min-h-[44px] font-semibold text-slate-700 hover:text-brand-600 cursor-pointer">Download Windows / Android</button>
         <a href="#plans" class="min-h-[44px] inline-flex items-center hover:text-brand-600">Pricing</a>
         <a href="#compare" class="min-h-[44px] inline-flex items-center hover:text-brand-600">Compare</a>
+        <a href="https://abande.site" target="_self" rel="author" class="min-h-[44px] inline-flex items-center hover:text-brand-600">Angelito Abande</a>
       </div>
     </div>
   </footer>
