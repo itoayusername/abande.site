@@ -31,7 +31,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .pri{background:var(--acc);border-color:var(--acc);color:#fff}.pri:hover{background:var(--accd);border-color:var(--accd)}
 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
 .sp{flex:1}
-.card{display:grid;grid-template-columns:96px 1fr;gap:14px;border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-top:12px;background:#FAFBFD}
+.card{display:grid;grid-template-columns:96px 1fr;gap:14px;content-visibility:auto;contain-intrinsic-size:auto 300px;border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-top:12px;background:#FAFBFD}
 .card.busy{border-color:var(--acc);box-shadow:0 0 0 2px #0e7c8626}
 .thumb{aspect-ratio:9/16;background:#dfe3ec;border-radius:8px;overflow:hidden;position:relative;display:grid;place-items:center;font-size:12px;color:var(--mute);text-align:center}
 .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -134,7 +134,10 @@ const fmt=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
 
 /* ---------- storage ---------- */
 function load(){try{const d=JSON.parse(localStorage.getItem(LS)||"{}");if((d.S||{}).ver!=2)delete (d.S||{}).dir;if(d.S&&!d.S.guided){d.S.imgSrc="manual";d.S.guided=1}if(d.S&&!d.S.auto){d.S.imgSrc="pollinations";d.S.auto=1}Object.assign(S,d.S||{});S.ver=2;(d.scenes||[]).forEach(o=>scenes.push(mk(o.text,o.prompt)))}catch(e){}}
-function save(){try{localStorage.setItem(LS,JSON.stringify({S,scenes:scenes.map(s=>({text:s.text,prompt:s.prompt}))}))}catch(e){}}
+let _sv;
+function saveNow(){clearTimeout(_sv);try{localStorage.setItem(LS,JSON.stringify({S,scenes:scenes.map(s=>({text:s.text,prompt:s.prompt}))}))}catch(e){}}
+function save(){clearTimeout(_sv);_sv=setTimeout(saveNow,400)}
+addEventListener("pagehide",saveNow);document.addEventListener("visibilitychange",()=>{if(document.hidden)saveNow()});
 
 /* ---------- Gemini ---------- */
 async function gem(model,body){
@@ -150,14 +153,25 @@ async function gem(model,body){
 }
 const inline=j=>(j.candidates?.[0]?.content?.parts||[]).find(p=>p.inlineData)?.inlineData||null;
 const loadImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src});
+const IMW=900;
+async function toDrawable(blob){
+  let bmp;try{bmp=await createImageBitmap(blob)}catch(e){bmp=await loadImg(URL.createObjectURL(blob))}
+  const sw=bmp.width,sh=bmp.height,ar=9/16;let cw=sw,ch=Math.round(sw/ar);if(ch>sh){ch=sh;cw=Math.round(sh*ar)}
+  const tw=Math.min(IMW,cw),th=Math.round(tw/ar),c=document.createElement("canvas");c.width=tw;c.height=th;
+  c.getContext("2d").drawImage(bmp,(sw-cw)/2,(sh-ch)/2,cw,ch,0,0,tw,th);
+  const t=document.createElement("canvas");t.width=144;t.height=256;t.getContext("2d").drawImage(c,0,0,144,256);
+  if(bmp.close)bmp.close();
+  return{c,thumb:t.toDataURL("image/jpeg",.7)};
+}
+async function putImg(s,blob){const r=await toDrawable(blob);s.img=r.c;s.thumb=r.thumb}
 
 async function tts(text){try{return await tts1(text,.3)}catch(e){if(/temperature/i.test(e.message))return tts1(text);throw e}}
 async function tts1(text,temp){
   const j=await gem(S.ttsM,{contents:[{parts:[{text:S.dir+":\n\n"+text}]}],generationConfig:{...(temp!=null?{temperature:temp}:{}),responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:S.voice}}}}});
   const d=inline(j);if(!d)throw new Error("No audio came back. Check the voice and model names in Settings.");
   const rate=+((/rate=(\d+)/.exec(d.mimeType||"")||[0,24000])[1]);
-  const bin=atob(d.data),n=bin.length>>1,buf=ac().createBuffer(1,n,rate),ch=buf.getChannelData(0);
-  for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>32767)v-=65536;ch[i]=v/32768}
+  const ab=await(await fetch("data:application/octet-stream;base64,"+d.data)).arrayBuffer(),pcm=new Int16Array(ab.slice(0,ab.byteLength&~1)),n=pcm.length,buf=ac().createBuffer(1,n,rate),ch=buf.getChannelData(0);
+  for(let i=0;i<n;i++)ch[i]=pcm[i]/32768;
   return buf;
 }
 const makeVoice=async s=>{s.audio=prep(await tts(s.text),true)};
@@ -169,7 +183,7 @@ async function makeMaster(){
   items.forEach(t=>{const n=tokens(t).length;if(cur.length&&w+n>220){parts.push(cur);cur=[];w=0}cur.push(t);w+=n});parts.push(cur);
   const bufs=[];
   for(let i=0;i<parts.length;i++){prog(i/parts.length,`Generating the voiceover, part ${i+1} of ${parts.length}…`);bufs.push(prep(await tts(parts[i].join("\n\n")),true))}
-  M={buf:joinBufs(bufs),name:"Gemini voice",src:"tts"};
+  M={id:++MID,buf:joinBufs(bufs),name:"Gemini voice",src:"tts"};
   scenes.forEach(x=>x.dur=null);splitByVoice();
 }
 let lastImg=0;const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -185,14 +199,14 @@ async function makeImage(s){
     catch(e){throw new Error("Couldn’t reach the free image service. Check your connection, or switch Image source in Settings.")}
     if(r.status==429){await wait(16000);continue}
     if(!r.ok)throw new Error("Free image service error "+r.status+". Try again in a minute.");
-    s.img=await loadImg(URL.createObjectURL(await r.blob()));return;
+    await putImg(s,await r.blob());return;
   }
   throw new Error("The free image service is busy. Try again in a minute.");
 }
 async function makeImageGemini(s){
   const j=await gem(S.imgM,{contents:[{parts:[{text:s.prompt+". "+S.style}]}],generationConfig:{responseModalities:["TEXT","IMAGE"],imageConfig:{aspectRatio:"9:16"}}});
   const d=inline(j);if(!d)throw new Error("No image came back. The prompt may have been blocked; try rewording it.");
-  s.img=await loadImg(`data:${d.mimeType};base64,${d.data}`);
+  await putImg(s,await(await fetch(`data:${d.mimeType};base64,${d.data}`)).blob());
 }
 async function autoPrompts(){
   const list=scenes.map((s,i)=>(i+1)+". "+s.text).join("\n");
@@ -204,7 +218,7 @@ async function autoPrompts(){
 /* ---------- scene list ---------- */
 function card(s,i){
   const el=document.createElement("article");el.className="card";el.dataset.id=s.id;
-  el.innerHTML=`<div class="thumb"><img alt="" hidden><span>No image yet</span></div>
+  el.innerHTML=`<div class="thumb"><img alt="" hidden decoding="async"><span>No image yet</span></div>
   <div><div class="row"><b class="n">Scene ${i+1}</b><span class="chip cv">No voice</span><span class="sp"></span><button data-a="up" title="Move up">↑</button><button data-a="down" title="Move down">↓</button><button data-a="del" title="Delete scene">Delete</button></div>
   <label>Narration<textarea data-f="text" rows="3" placeholder="What the voice says"></textarea></label>
   <label>Image prompt<textarea data-f="prompt" rows="2" placeholder="What the viewer sees"></textarea></label>
@@ -218,7 +232,7 @@ function refit(){if(master()&&M&&M.src=="upload"&&!scenes.some(s=>s.manual))spli
 function upd(s){
   const el=$(`.card[data-id="${s.id}"]`);if(!el)return;
   el.classList.toggle("busy",s.busy);
-  const im=el.querySelector(".thumb img");im.hidden=!s.img;if(s.img)im.src=s.img.src;
+  const im=el.querySelector(".thumb img");im.hidden=!s.img;if(s.thumb&&im.dataset.t!==s.thumb){im.src=s.thumb;im.dataset.t=s.thumb}
   el.querySelector(".thumb span").hidden=!!s.img;
   const c=el.querySelector(".cv");c.textContent=master()?(M?(T.starts[scenes.indexOf(s)]!=null?`${T.starts[scenes.indexOf(s)].toFixed(1)}–${(T.starts[scenes.indexOf(s)]+T.durs[scenes.indexOf(s)]).toFixed(1)}s`:"Voiceover on"):"No voiceover"):(s.audio?s.audio.duration.toFixed(1)+"s voice":"No voice");c.classList.toggle("ok",master()?!!M:!!s.audio);{const di=el.querySelector("[data-f=dur]");if(document.activeElement!==di)di.value=s.dur??""}["voice","hear"].forEach(k=>el.querySelector(`[data-a=${k}]`).hidden=master());
   el.querySelector('[data-a=voice]').textContent=s.audio?"Redo voice":"Make voice";
@@ -230,6 +244,7 @@ function upd(s){
 async function job(s,fn){s.busy=true;s.err="";upd(s);try{await fn()}catch(e){s.err=e.message||String(e)}s.busy=false;upd(s);refresh()}
 const find=e=>{const c=e.target.closest(".card");return c&&scenes.find(s=>s.id==c.dataset.id)};
 
+let _lz;const lazy=()=>{clearTimeout(_lz);_lz=setTimeout(refresh,200)};
 $("#list").addEventListener("input",e=>{
   const s=find(e),f=e.target.dataset.f;if(!s||!f)return;
   if(f=="dur"){
@@ -238,11 +253,11 @@ $("#list").addEventListener("input",e=>{
     refresh();scenes.forEach(upd);return;
   }
   if(f=="text"&&master()&&M&&M.src=="upload"&&!scenes.some(x=>x.manual)){clearTimeout(window._rs);window._rs=setTimeout(splitByVoice,500)}
-  s[f]=e.target.value;if(f=="text"){if(s.audio){s.audio=null;upd(s)}if(M&&M.src=="tts")M=null;if(M&&M.asr){clearTimeout(window._rs2);window._rs2=setTimeout(refresh,500)}else refresh()}save();
+  s[f]=e.target.value;if(f=="text"){if(s.audio){s.audio=null;upd(s)}if(M&&M.src=="tts")M=null;lazy()}save();
 });
 $("#list").addEventListener("change",async e=>{
   if(e.target.type!="file")return;const s=find(e),f=e.target.files[0];if(!s||!f)return;
-  s.img=await loadImg(URL.createObjectURL(f));upd(s);refresh();
+  await putImg(s,f);upd(s);refresh();
 });
 $("#list").addEventListener("click",e=>{
   const a=e.target.dataset.a,s=find(e);if(!a||!s)return;const i=scenes.indexOf(s);
@@ -343,7 +358,7 @@ $("#gen").onclick=()=>{
 
 /* ---------- timeline and drawing ---------- */
 /* ---------- voiceover analysis ---------- */
-let M=null;
+let M=null,MID=0,ALID=0;
 const master=()=>S.vmode!="scene",HOP=.01,envC=new WeakMap(),tokens=t=>t.trim().split(/\s+/).filter(w=>/[\p{L}\p{N}]/u.test(w));
 const nsyl=w=>{const l=w.replace(/[^\p{L}\p{N}]/gu,"");if(!l)return 1;if(/^[A-Z0-9]{2,}$/.test(l))return l.length;let c=(l.match(/[aeiouáéíóúàèìòùâêîôû]/gi)||[]).length;if(c&&l.length>2&&/[^aeiouyáéíóúàèìòùâêîôû]y$/i.test(l))c++;return Math.max(1,c)};
 const syl=w=>nsyl(w)+w.length*.12;
@@ -426,26 +441,54 @@ function splitByVoice(){
 }
 /* ---------- word-level analysis: Whisper runs in the browser, then is matched to your script ---------- */
 let asrP=null,asrKey="";
+let aw=null,awId=0,workerBad=false;
+const WSRC=`
+let pipe=null;
+self.onmessage=async e=>{
+  const m=e.data;
+  try{
+    if(m.t=="load"){
+      const {pipeline,env}=await import("https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2");
+      env.allowLocalModels=false;
+      try{env.backends.onnx.wasm.numThreads=1}catch(_){}
+      const mk=()=>pipeline("automatic-speech-recognition","Xenova/whisper-"+m.model,{progress_callback:d=>{if(d.status=="progress")self.postMessage({t:"p",p:d.progress||0})}});
+      try{pipe=await mk()}catch(err){env.useBrowserCache=false;pipe=await mk()}
+      self.postMessage({t:"ready",id:m.id});
+    }else if(m.t=="run"){
+      const out=await pipe(m.audio,m.opt);
+      self.postMessage({t:"done",id:m.id,chunks:(out.chunks||[]).map(c=>({text:c.text,timestamp:c.timestamp}))});
+    }
+  }catch(err){self.postMessage({t:"err",id:m.id,msg:String(err&&err.message||err)})}
+};`;
+function wcall(w,msg,tr){return new Promise((res,rej)=>{const id=++awId;w._p[id]={res,rej};w.postMessage({...msg,id},tr||[])})}
+function newWorker(){
+  const w=new Worker(URL.createObjectURL(new Blob([WSRC],{type:"text/javascript"})),{type:"module"});w._p={};
+  w.onmessage=e=>{const m=e.data;if(m.t=="p"){prog(Math.min(1,m.p/100),`Downloading the speech model, first time only… ${Math.round(m.p)}%`);return}const q=w._p[m.id];if(!q)return;delete w._p[m.id];m.t=="err"?q.rej(new Error(m.msg)):q.res(m)};
+  w.onerror=e=>{Object.values(w._p).forEach(q=>q.rej(new Error(e.message||"worker failed")));w._p={}};
+  return w;
+}
 async function loadASR(){
   if(asrP&&asrKey==S.asrM)return asrP;
   asrKey=S.asrM;
   asrP=(async()=>{
+    if(!workerBad){try{if(aw)aw.terminate();aw=newWorker();await wcall(aw,{t:"load",model:S.asrM});const w=aw;return async(audio,opt)=>{const a=new Float32Array(audio);return(await wcall(w,{t:"run",audio:a,opt},[a.buffer])).chunks}}catch(e){workerBad=true;try{aw&&aw.terminate()}catch(_){}aw=null}}
     const {pipeline,env}=await import("https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2");
     env.allowLocalModels=false;
     const mk=()=>pipeline("automatic-speech-recognition","Xenova/whisper-"+S.asrM,{progress_callback:d=>{if(d.status=="progress")prog(Math.min(1,(d.progress||0)/100),`Downloading the speech model, first time only… ${Math.round(d.progress||0)}%`)}});
-    try{return await mk()}catch(e){env.useBrowserCache=false;return await mk()}
+    let pp;try{pp=await mk()}catch(e){env.useBrowserCache=false;pp=await mk()}
+    return async(audio,opt)=>(await pp(audio,opt)).chunks||[]
   })();
   asrP.catch(()=>{asrP=null});
   return asrP;
 }
 const nrm=w=>w.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\p{L}\p{N}]/gu,"");
-function lev(a,b){const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]==b[j-1]?0:1));p=c}return p[n]}
-const sim=(a,b)=>!a||!b?0:a==b?1:1-lev(a,b)/Math.max(a.length,b.length);
+function lev(a,b){const m=a.length,n=b.length;let p=new Uint16Array(n+1),c=new Uint16Array(n+1);for(let j=0;j<=n;j++)p[j]=j;for(let i=1;i<=m;i++){c[0]=i;const ai=a.charCodeAt(i-1);for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(ai==b.charCodeAt(j-1)?0:1));const t=p;p=c;c=t}return p[n]}
+const sim=(a,b)=>{if(!a||!b)return 0;if(a==b)return 1;const mx=Math.max(a.length,b.length);return Math.abs(a.length-b.length)*2>mx?0:1-lev(a,b)/mx};
 function alignDP(sw,aw){
-  const n=sw.length,m=aw.length,W=m+1,G=-.7,sc=new Float32Array((n+1)*W),tb=new Uint8Array((n+1)*W);
+  const n=sw.length,m=aw.length,W=m+1,G=-.7,B=Math.max(80,Math.ceil(Math.max(n,m)*.25)),sc=new Float32Array((n+1)*W).fill(-1e9),tb=new Uint8Array((n+1)*W);sc[0]=0;
   for(let i=1;i<=n;i++){sc[i*W]=i*G;tb[i*W]=1}
   for(let j=1;j<=m;j++){sc[j]=j*G;tb[j]=2}
-  for(let i=1;i<=n;i++)for(let j=1;j<=m;j++){
+  for(let i=1;i<=n;i++)for(let j=Math.max(1,Math.round(i*m/n)-B),je=Math.min(m,Math.round(i*m/n)+B);j<=je;j++){
     const v=sim(sw[i-1].n,aw[j-1].n),d=sc[(i-1)*W+j-1]+(v>=.5?2*v:-1),u=sc[(i-1)*W+j]+G,l=sc[i*W+j-1]+G;
     if(d>=u&&d>=l){sc[i*W+j]=d;tb[i*W+j]=0}else if(u>=l){sc[i*W+j]=u;tb[i*W+j]=1}else{sc[i*W+j]=l;tb[i*W+j]=2}
   }
@@ -477,7 +520,7 @@ function aligned(){
   const sig=toks.join("\u0001");
   if(M.al&&M.al.sig==sig)return M.al.t;
   const sw=toks.map(w=>({w,n:nrm(w)})),map=alignDP(sw,M.asr);
-  M.al={sig,t:timesFromAlign(sw,M.asr,map,M.buf),matched:map.filter(j=>j>=0).length,total:toks.length};
+  M.al={id:++ALID,sig,t:timesFromAlign(sw,M.asr,map,M.buf),matched:map.filter(j=>j>=0).length,total:toks.length};
   return M.al.t;
 }
 function splitFromWords(){
@@ -511,8 +554,8 @@ async function analyzeWords(){
     if(en<buf.duration){const g=e.gaps.filter(x=>{const c=(x.a+x.b)/2;return c>st+12&&c<=st+SEG}).sort((x,y)=>(y.a+y.b)-(x.a+x.b))[0];if(g)en=(g.a+g.b)/2}
     prog(Math.min(.99,st/buf.duration),`Listening to your voiceover… ${fmt(st)} of ${fmt(buf.duration)}`);
     const opt={return_timestamps:"word",task:"transcribe"};if(S.lang&&S.lang.trim())opt.language=S.lang.trim().toLowerCase();
-    const out=await asr(await resample(buf,st,en),opt);
-    (out.chunks||[]).forEach(c=>{const w=(c.text||"").trim(),t0=c.timestamp&&c.timestamp[0];if(!w||t0==null)return;words.push({t:w,n:nrm(w),a:t0+st,b:(c.timestamp[1]!=null?c.timestamp[1]:t0+.3)+st})});
+    const chs=await asr(await resample(buf,st,en),opt);
+    (chs||[]).forEach(c=>{const w=(c.text||"").trim(),t0=c.timestamp&&c.timestamp[0];if(!w||t0==null)return;words.push({t:w,n:nrm(w),a:t0+st,b:(c.timestamp[1]!=null?c.timestamp[1]:t0+.3)+st})});
     st=en;
   }
   M.asr=words.filter(w=>w.n);M.al=null;
@@ -524,11 +567,17 @@ function vinfo(){
   $("#vinfo").textContent=master()?(M?`${M.name} · voice ${M.buf.duration.toFixed(1)}s · scenes ${T.total.toFixed(1)}s${M.q!=null&&scenes.length?` · ${M.asr?"words matched":"script match"} ${Math.round(M.q*100)}%`:""} · ${M.asr?"exact word timing":"estimated word timing"}`:"No voiceover yet"):"Voices are made per scene";
   $("#upl").hidden=S.vmode!="upload";$("#resplit").hidden=$("#hearM").hidden=!master();$("#asr").hidden=!(master()&&M);
 }
+let wfB=null,wfK=null;
 function drawWF(pt){
   const c=$("#wf"),show=master()&&!!M;c.hidden=!show;$("#wfh").hidden=!show;if(!show)return;
   const dpr=window.devicePixelRatio||1,W=Math.max(300,c.clientWidth)*dpr|0,H=Math.round(84*dpr);if(c.width!=W)c.width=W;if(c.height!=H)c.height=H;
-  const g=c.getContext("2d"),e=envOf(M.buf),n=e.n,dur=M.buf.duration;g.clearRect(0,0,W,H);g.fillStyle="#8FA3BC";
-  for(let x=0;x<W;x++){const i0=Math.floor(x/W*n),i1=Math.max(i0+1,Math.floor((x+1)/W*n));let m=0;for(let i=i0;i<i1;i++)if(e.r[i]>m)m=e.r[i];const h=Math.min(1,m/(e.p90*2.2||.1))*H*.86;g.fillRect(x,(H-h)/2,1,Math.max(1,h))}
+  const g=c.getContext("2d"),e=envOf(M.buf),n=e.n,dur=M.buf.duration;
+  if(!wfB||wfK!==M.buf||wfB.width!=W||wfB.height!=H){
+    const b=document.createElement("canvas");b.width=W;b.height=H;const q=b.getContext("2d");q.fillStyle="#8FA3BC";
+    for(let x=0;x<W;x++){const i0=Math.floor(x/W*n),i1=Math.max(i0+1,Math.floor((x+1)/W*n));let m=0;for(let i=i0;i<i1;i++)if(e.r[i]>m)m=e.r[i];const h=Math.min(1,m/(e.p90*2.2||.1))*H*.86;q.fillRect(x,(H-h)/2,1,Math.max(1,h))}
+    wfB=b;wfK=M.buf;
+  }
+  g.clearRect(0,0,W,H);g.drawImage(wfB,0,0);
   g.font=`${11*dpr}px "DM Sans",sans-serif`;
   scenes.forEach((q,i)=>{const x=T.starts[i]/dur*W;g.fillStyle="#0E7C86";if(i>0)g.fillRect(x-dpr,0,2*dpr,H);g.fillText(String(i+1),x+4*dpr,12*dpr)});
   g.fillStyle="#E4572E88";scenes.forEach(q=>q.words.forEach(w=>g.fillRect(w.a/dur*W,H-6*dpr,dpr,6*dpr)));
@@ -541,19 +590,21 @@ function timeline(){
   scenes.forEach(s=>{const d=eff(s);T.starts.push(t);T.durs.push(d);t+=d});T.total=t;
   const AL=master()&&M&&M.asr?aligned():null,AO=[];{let o=0;scenes.forEach(x=>{AO.push(o);o+=tokens(x.text).length})}
   scenes.forEach((s,i)=>{
+    const m=master(),key=[s.text,T.starts[i].toFixed(3),T.durs[i].toFixed(3),m?(M?M.id:0):(s.audio?s.audio.length:0),AL?M.al.id:0].join("|");
+    if(s._wk===key)return;s._wk=key;
     const ws=tokens(s.text);s.words=[];if(!ws.length)return;if(AL){const o=AO[i];s.words=ws.map((w,k)=>({w,a:AL[o+k].a,b:AL[o+k].b}));return}
-    const m=master(),buf=m?M&&M.buf:s.audio;
+    const buf=m?M&&M.buf:s.audio;
     if(buf){
       const a=m?T.starts[i]:0,b=m?Math.min(buf.duration,T.starts[i]+T.durs[i]):buf.duration,off=m?0:T.starts[i];
       s.words=wordTimes(buf,ws,a,b).map(q=>({w:q.w,a:q.a+off,b:q.b+off}));
     }else{const f=Math.max(.5,T.durs[i]-GAP);s.words=ws.map((w,k)=>({w,a:T.starts[i]+k/ws.length*f,b:T.starts[i]+(k+1)/ws.length*f}))}
   });
 }
-function size(){cv.width=+S.res;cv.height=Math.round(S.res*16/9)}
+const PW=480;function size(full){const w=full?+S.res:Math.min(+S.res,PW);cv.width=w;cv.height=Math.round(w*16/9)}
 function cover(img,k,pan){const W=cv.width,H=cv.height,sc=Math.max(W/img.width,H/img.height)*k,w=img.width*sc,h=img.height*sc;x.drawImage(img,(W-w)/2+pan*W*.04,(H-h)/2,w,h)}
 function layer(i,local,dur,a){
   const s=scenes[i],e=Math.min(1,Math.max(0,local/dur)),W=cv.width,H=cv.height;x.globalAlpha=a;
-  if(s.img)cover(s.img,i%2?1.12-.12*e:1+.12*e,(i%3-1)*(e-.5));
+  if(s.img)cover(s.img,i%2?1.17-.12*e:1.05+.12*e,(i%3-1)*(e-.5));
   else{const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,"#17203A");g.addColorStop(1,"#0E7C86");x.fillStyle=g;x.fillRect(0,0,W,H)}
   x.globalAlpha=1;
 }
@@ -569,6 +620,7 @@ function caption(s,t){
   x.textAlign="left";x.textBaseline="middle";x.lineJoin="round";x.lineWidth=fs*.16;x.strokeStyle="#000";
   chunk.forEach((w,k)=>{x.strokeText(w,px,H*.76);x.fillStyle=k==cur-g?"#FFD23F":"#fff";x.fillText(w,px,H*.76);px+=x.measureText(w).width+sp});
 }
+let _sh=null,_shH=0;const shade=H=>{if(_shH!=H){const g=x.createLinearGradient(0,H*.55,0,H);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,.6)");_sh=g;_shH=H}return _sh};
 function frame(t){
   const W=cv.width,H=cv.height;x.fillStyle="#000";x.fillRect(0,0,W,H);
   if(!scenes.length||!T.total){x.fillStyle="#9aa3bd";x.font=`600 ${W*.05}px "DM Sans",sans-serif`;x.textAlign="center";x.textBaseline="middle";x.fillText("Your reel appears here",W/2,H/2);return}
@@ -576,7 +628,7 @@ function frame(t){
   const local=t-T.starts[i],dur=T.durs[i];
   if(i>0&&local<FADE)layer(i-1,T.durs[i-1],T.durs[i-1],1);
   layer(i,local,dur,i>0?Math.min(1,local/FADE):1);
-  const g=x.createLinearGradient(0,H*.55,0,H);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,.6)");x.fillStyle=g;x.fillRect(0,H*.55,W,H*.45);
+  x.fillStyle=shade(H);x.fillRect(0,H*.55,W,H*.45);
   const s=scenes[i];if(S.caps)caption(s,t);
   x.fillStyle="rgba(255,255,255,.9)";x.fillRect(0,0,W*Math.min(1,t/T.total),H*.006);
   if(S.handle){x.font=`600 ${W*.032}px "DM Sans",sans-serif`;x.fillStyle="rgba(255,255,255,.85)";x.textAlign="center";x.textBaseline="middle";x.fillText(S.handle,W/2,H*.945)}
@@ -592,25 +644,25 @@ function ui(){
 $("#scrub").oninput=()=>{if(!playing)frame($("#scrub").value/1000*T.total)};
 
 /* ---------- play and export ---------- */
-async function run(rec){try{await run0(rec)}catch(e){playing=false;stopFlag=false;prog(null);scenes.forEach(upd);ui();say("Something went wrong: "+(e.message||e))}}
+async function run(rec){try{await run0(rec)}catch(e){playing=false;stopFlag=false;size();frame(0);prog(null);scenes.forEach(upd);ui();say("Something went wrong: "+(e.message||e))}}
 async function run0(rec){
   if(playing){stopFlag=true;return}
   if(!scenes.length)return say("Add a script first.");
   if(master()&&M&&scenes.some(s=>!s.dur))splitByVoice();
-  playing=true;stopFlag=false;scenes.forEach(upd);ui();$("#dl").hidden=true;
-  const a=ac();await a.resume();timeline();
+  playing=true;stopFlag=false;scenes.forEach(upd);ui();$("#dl").hidden=true;if(rec)size(true);
+  const a=ac();await a.resume();timeline();let wl=null;try{if(navigator.wakeLock)wl=await navigator.wakeLock.request("screen")}catch(e){}
   const dest=rec?a.createMediaStreamDestination():null,t0=a.currentTime+.3,srcs=[];
   const go=(buf,at)=>{const n=a.createBufferSource();n.buffer=buf;n.connect(rec?dest:a.destination);n.start(t0+at);srcs.push(n)};
   if(master()){if(M)go(M.buf,0)}else scenes.forEach((s,i)=>s.audio&&go(s.audio,T.starts[i]));
   let mr,chunks=[],mime="",sz=0;
   if(rec){
     const st=cv.captureStream(30);dest.stream.getAudioTracks().forEach(t=>st.addTrack(t));
-    for(const m of [...MIMES.filter(m=>MediaRecorder.isTypeSupported(m)),""]){try{mr=new MediaRecorder(st,m?{mimeType:m,videoBitsPerSecond:8e6}:{});mime=m;break}catch(e){}}
+    for(const m of [...MIMES.filter(m=>MediaRecorder.isTypeSupported(m)),""]){try{mr=new MediaRecorder(st,m?{mimeType:m,videoBitsPerSecond:+S.res>720?8e6:5e6}:{});mime=m;break}catch(e){}}
     if(!mr)throw new Error("This browser can’t record video. Use Chrome or Edge.");
     mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);mr.start(500);
   }
-  await new Promise(res=>{const f=()=>{const t=a.currentTime-t0;if(stopFlag||t>=T.total){res();return}const tt=Math.max(0,t);frame(tt);$("#scrub").value=tt/T.total*1000;drawWF(tt);prog(tt/T.total,`${rec?"Recording":"Playing"} ${Math.round(tt/T.total*100)}% · ${fmt(tt)} of ${fmt(T.total)} · ${Math.ceil(T.total-tt)}s left`);requestAnimationFrame(f)};f()});
-  srcs.forEach(n=>{try{n.stop()}catch(e){}});
+  await new Promise(res=>{let lu=0;const f=()=>{const t=a.currentTime-t0;if(stopFlag||t>=T.total){res();return}const tt=Math.max(0,t);frame(tt);const nw=performance.now();if(nw-lu>200){lu=nw;$("#scrub").value=tt/T.total*1000;drawWF(tt);prog(tt/T.total,`${rec?"Recording":"Playing"} ${Math.round(tt/T.total*100)}% · ${fmt(tt)} of ${fmt(T.total)} · ${Math.ceil(T.total-tt)}s left`)}requestAnimationFrame(f)};f()});
+  srcs.forEach(n=>{try{n.stop()}catch(e){}});try{wl&&wl.release()}catch(e){}
   if(rec){
     prog(1,"Finalizing your file…");await new Promise(r=>{mr.onstop=r;mr.stop()});
     if(!stopFlag){
@@ -619,7 +671,7 @@ async function run0(rec){
       dl.textContent="Download reel (."+ext+")";dl.hidden=false;dl.click();
     }
   }
-  playing=false;scenes.forEach(upd);frame(0);$("#scrub").value=0;ui();
+  playing=false;size();scenes.forEach(upd);frame(0);$("#scrub").value=0;ui();
   prog(null);if(rec&&!stopFlag)say(`Reel exported (${(sz/1048576).toFixed(1)} MB)${(master()?M:scenes.every(s=>s.audio))?"":" without a voiceover"}. Use the download button if it didn’t start.`);
 }
 $("#play").onclick=()=>run(false);
@@ -629,7 +681,7 @@ $("#exp").onclick=()=>run(true);
 let lastCard=null;
 $("#list").addEventListener("focusin",e=>{lastCard=find(e)||lastCard});
 $("#list").addEventListener("click",e=>{lastCard=find(e)||lastCard});
-async function setImg(s,f){s.img=await loadImg(URL.createObjectURL(f));s.err="";upd(s);refresh()}
+async function setImg(s,f){await putImg(s,f);s.err="";upd(s);refresh()}
 document.addEventListener("paste",e=>{
   const f=[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith("image/"));
   if(!f)return;
@@ -691,7 +743,7 @@ $("#vmode").value=S.vmode;
 $("#vmode").onchange=e=>{S.vmode=e.target.value;if(M&&M.src!=(S.vmode=="upload"?"upload":"tts"))M=null;save();scenes.forEach(upd);refresh()};
 $("#vfile").onchange=async e=>{
   const f=e.target.files[0];if(!f)return;say("Reading audio…");
-  try{M={buf:await ac().decodeAudioData(await f.arrayBuffer()),name:f.name,src:"upload"};scenes.forEach(s=>{s.dur=null;s.manual=false});splitByVoice();say(scenes.length?(M.q<.75?"Voiceover analyzed, but the script and the recording don’t match well ("+Math.round(M.q*100)+"%). Edit the script to match what is spoken, or drag the lines in the waveform.":"Voiceover analyzed ("+Math.round(M.q*100)+"% match with the script). Each image lasts as long as its part is spoken. For exact word-by-word captions, press Analyze words."):"Voiceover loaded. Add your script and each scene will be timed to it automatically.")}
+  try{M={id:++MID,buf:await ac().decodeAudioData(await f.arrayBuffer()),name:f.name,src:"upload"};scenes.forEach(s=>{s.dur=null;s.manual=false});splitByVoice();say(scenes.length?(M.q<.75?"Voiceover analyzed, but the script and the recording don’t match well ("+Math.round(M.q*100)+"%). Edit the script to match what is spoken, or drag the lines in the waveform.":"Voiceover analyzed ("+Math.round(M.q*100)+"% match with the script). Each image lasts as long as its part is spoken. For exact word-by-word captions, press Analyze words."):"Voiceover loaded. Add your script and each scene will be timed to it automatically.")}
   catch(err){say("Couldn’t read that audio file. Try MP3 or WAV.")}
 };
 {const wf=$("#wf");let wd=-1;
