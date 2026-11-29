@@ -46,7 +46,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .phone canvas{width:100%;display:block;border-radius:19px;aspect-ratio:9/16;background:#000}
 input[type=range]{padding:0;border:0;accent-color:var(--acc)}
 [hidden]{display:none!important}
-.pw{height:8px;background:#E4E8F1;border-radius:99px;overflow:hidden;margin-top:10px}#pf{height:100%;width:0;background:var(--acc);transition:width .2s}.dur{width:130px}
+#gp{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;width:min(640px,calc(100% - 20px));z-index:50;background:#fff;border:1px solid var(--acc);border-radius:12px;padding:10px 12px;box-shadow:0 6px 22px #17203a33}
+#gp p{margin:6px 0 0;font-size:13.5px;color:var(--ink)}
+.guide ul{margin:6px 0 0;padding-left:18px}.guide li{margin:2px 0}
+.pw{height:8px;background:#E4E8F1;border-radius:99px;overflow:hidden;margin-top:10px}#pf,#gpf{height:100%;width:0;background:var(--acc);transition:width .2s}.dur{width:130px}
 .guide{border:1px dashed var(--acc);border-radius:var(--r);padding:12px 14px;margin-top:12px;background:#F3FAFA}
 .guide p{margin:6px 0 0}
 .drop{border:2px dashed var(--line);border-radius:8px;padding:14px;text-align:center;color:var(--mute);margin-top:10px;cursor:pointer;background:#fff}.drop:focus{border-color:var(--acc);outline:none}
@@ -98,7 +101,10 @@ input[type=range]{padding:0;border:0;accent-color:var(--acc)}
 <section>
 <h2>Scenes</h2>
 <p class="hint">Each scene has an image and a duration (seconds on screen). Edit anything, then redo just that part.</p>
-<div class="bar"><button id="add">Add scene</button><button id="auto">Write missing image prompts</button><button id="copyp">Copy all prompts</button><label class="up">Add images in order<input id="multi" type="file" accept="image/*" multiple hidden></label><span class="sp"></span><button class="pri" id="gen">Generate images</button></div>
+<label style="margin-top:10px">Character &amp; consistency notes (added to the start of every image prompt)<textarea id="bible" rows="3" placeholder="e.g. The main character is always the same adult man, a mailman in a navy uniform and cap with a brown leather bag."></textarea></label>
+<p class="hint" style="margin-top:6px">Check consistency reads the whole script first, works out who the characters are, and corrects every image prompt before any image is made. Generate images runs it automatically.</p>
+<div class="bar"><button class="pri" id="check">Check consistency</button><button id="add">Add scene</button><button id="auto">Write missing image prompts</button><button id="copyp">Copy all prompts</button><label class="up">Add images in order<input id="multi" type="file" accept="image/*" multiple hidden></label><span class="sp"></span><button class="pri" id="gen">Generate images</button></div>
+<div id="rep" class="guide" hidden></div>
 <div id="guide" class="guide" hidden>
 <b id="gtitle"></b> <span class="chip" id="gstat"></span>
 <p class="hint" id="gprompt"></p>
@@ -122,14 +128,15 @@ input[type=range]{padding:0;border:0;accent-color:var(--acc)}
 </aside>
 </div>
 
+<div id="gp" hidden><div class="row" style="margin:0 0 6px"><b id="gpp" class="n"></b><span class="sp"></span><button id="gstopb" hidden>Stop</button></div><div class="pw" style="margin:0"><div id="gpf"></div></div><p id="gpt"></p></div>
 <script>
 const $=s=>document.querySelector(s),LS="reelsStudio.v1",GAP=.4,FADE=.35;
 const MIMES=["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm"];
-let S={key:"",voice:"Enceladus",dir:"Read in a calm, warm, patient teacher’s voice. Keep one steady medium-slow pace, a low even pitch and gentle, consistent energy from start to finish. Never rush, and let each sentence end with a soft, natural fall",vmode:"single",ver:2,style:"Vertical 9:16, cinematic lighting, rich detail, consistent look, no text in the image",res:720,imgSrc:"pollinations",guided:1,auto:1,coff:0,asrM:"base",lang:"tagalog",handle:"",caps:true,ttsM:"gemini-2.5-flash-preview-tts",imgM:"gemini-2.5-flash-image",txtM:"gemini-2.5-flash"};
+let S={key:"",voice:"Enceladus",dir:"Read in a calm, warm, patient teacher’s voice. Keep one steady medium-slow pace, a low even pitch and gentle, consistent energy from start to finish. Never rush, and let each sentence end with a soft, natural fall",vmode:"single",ver:2,style:"Vertical 9:16, cinematic lighting, rich detail, consistent look, no text in the image",res:720,imgSrc:"pollinations",guided:1,auto:1,coff:0,asrM:"base",lang:"tagalog",handle:"",bible:"",caps:true,ttsM:"gemini-2.5-flash-preview-tts",imgM:"gemini-2.5-flash-image",txtM:"gemini-2.5-flash"};
 let scenes=[],uid=0,playing=false,stopFlag=false,working=false,T={starts:[],durs:[],total:0},_ac;
 const ac=()=>_ac||(_ac=new(window.AudioContext||window.webkitAudioContext)());
 const mk=(text="",prompt="")=>({id:++uid,text,prompt,img:null,audio:null,dur:null,words:[],busy:false,err:""});
-const cv=$("#cv"),x=cv.getContext("2d"),say=t=>$("#msg").textContent=t;
+const cv=$("#cv"),x=cv.getContext("2d"),say=t=>{$("#msg").textContent=t;$("#gpt").textContent=t};
 const fmt=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
 
 /* ---------- storage ---------- */
@@ -188,23 +195,23 @@ async function makeMaster(){
 }
 let lastImg=0;const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function makeImage(s){
-  if(S.imgSrc=="gemini")return makeImageGemini(s);
-  const q=encodeURIComponent((s.prompt+". "+S.style).slice(0,900));
+  if(S.imgSrc=="gemini"){s.st="Generating…";upd(s);const g0=Date.now();if(IP)IP.gen0=g0;await makeImageGemini(s);noteGen(g0);return}
+  const q=encodeURIComponent(fp(s).slice(0,1100));
   for(let a=0;a<4;a++){
-    const gap=15500-(Date.now()-lastImg);
-    if(gap>0){say("The free image service allows one image every 15 seconds. Waiting…");await wait(gap)}
-    lastImg=Date.now();
+    let rem;
+    while((rem=15500-(Date.now()-lastImg))>0){s.st="Waiting "+Math.ceil(rem/1000)+"s (free service limit)";upd(s);await wait(Math.min(500,rem))}
+    s.st="Generating…";upd(s);lastImg=Date.now();if(IP)IP.gen0=lastImg;
     let r;
     try{r=await fetch(`https://image.pollinations.ai/prompt/${q}?width=720&height=1280&model=flux&nologo=true&seed=${Math.floor(Math.random()*1e6)}`)}
     catch(e){throw new Error("Couldn’t reach the free image service. Check your connection, or switch Image source in Settings.")}
-    if(r.status==429){await wait(16000);continue}
+    if(r.status==429){s.st="Service busy, retrying…";upd(s);continue}
     if(!r.ok)throw new Error("Free image service error "+r.status+". Try again in a minute.");
-    await putImg(s,await r.blob());return;
+    await putImg(s,await r.blob());noteGen(lastImg);return;
   }
   throw new Error("The free image service is busy. Try again in a minute.");
 }
 async function makeImageGemini(s){
-  const j=await gem(S.imgM,{contents:[{parts:[{text:s.prompt+". "+S.style}]}],generationConfig:{responseModalities:["TEXT","IMAGE"],imageConfig:{aspectRatio:"9:16"}}});
+  const j=await gem(S.imgM,{contents:[{parts:[{text:fp(s)}]}],generationConfig:{responseModalities:["TEXT","IMAGE"],imageConfig:{aspectRatio:"9:16"}}});
   const d=inline(j);if(!d)throw new Error("No image came back. The prompt may have been blocked; try rewording it.");
   await putImg(s,await(await fetch(`data:${d.mimeType};base64,${d.data}`)).blob());
 }
@@ -215,11 +222,100 @@ async function autoPrompts(){
   scenes.forEach((s,i)=>{if(!s.prompt.trim()&&arr[i])s.prompt=String(arr[i])});
 }
 
+/* ---------- consistency check: read the whole script, fix prompts before any image ---------- */
+let hold="",anKey="",anBak=null,IP=null;
+const note=t=>{hold=t;say(t)};
+const textKey=()=>scenes.map(s=>s.text.trim()).join("\u0001");
+const fp=s=>[(S.bible||"").trim(),s.prompt,S.style].map(t=>String(t||"").trim().replace(/[.\s]+$/,"")).filter(Boolean).join(". ");
+const cs=(m,r)=>m[0]!==m[0].toLowerCase()?r[0].toUpperCase()+r.slice(1):r;
+const TO_M=[["women","men"],["woman","man"],["girls","boys"],["girl","boy"],["ladies","gentlemen"],["lady","gentleman"],["female","male"],["she","he"],["herself","himself"]];
+const TO_F=[["men","women"],["man","woman"],["boys","girls"],["boy","girl"],["gentlemen","ladies"],["gentleman","lady"],["male","female"],["he","she"],["himself","herself"]];
+const genderOf=b=>{const m=/\b(man|men|male|boy|mailman|postman|he|his|gentleman)\b/i.test(b),f=/\b(woman|women|female|girl|she|her|lady)\b/i.test(b);return m&&!f?"m":f&&!m?"f":""};
+function fixGender(p,bible,narr){
+  const g=genderOf(bible);if(!g)return[p,false];
+  const other=g=="m"?/\b(babae|ginang|binibini|nanay|ina|she|her|woman|women|girl|lady|mother)\b/i:/\b(lalaki|ginoo|tatay|ama|he|his|man|men|boy|gentleman|father)\b/i;
+  if(other.test(narr||""))return[p,false];
+  let out=p;
+  (g=="m"?TO_M:TO_F).forEach(([a,b])=>{out=out.replace(new RegExp("\\b"+a+"\\b","gi"),m=>cs(m,b))});
+  return[out,out!==p];
+}
+const ROLES=[
+  [/\b(mail ?man|post ?man|kartero)\b/i,"The main character is always the same person: an adult man working as a mailman, in a navy-blue uniform and cap, carrying a brown leather mailbag. Keep his face, build and clothes identical in every image"],
+  [/\b(mail carrier|letter carrier)\b/i,"The main character is always the same person: a mail carrier in a navy-blue uniform and cap, carrying a brown leather mailbag. Keep the face, build and clothes identical in every image"]
+];
+function localAnalyze(){
+  const all=scenes.map(s=>s.text).join(" ");let bible=(S.bible||"").trim(),n="";
+  if(!bible){const r=ROLES.find(r=>r[0].test(all));if(r)bible=r[1];else n="No recurring character was recognized. Describe the main character in the notes box above, then run the check again."}
+  return{bible,note:n,scenes:scenes.map(s=>({prompt:s.prompt.trim()||("Scene showing: "+s.text.trim()),issue:s.prompt.trim()?"":"The image prompt was empty, so one was written from the narration."}))};
+}
+async function aiAnalyze(){
+  const N=scenes.length,list=scenes.map((s,i)=>`${i+1}. NARRATION: ${s.text}\n   CURRENT IMAGE PROMPT: ${s.prompt||"(none)"}`).join("\n");
+  const j=await gem(S.txtM,{contents:[{parts:[{text:`You are checking a vertical short video before its images are generated. Read the WHOLE script first.
+1) Work out who the recurring characters are (job or role, gender, approximate age, clothing, props) and where it takes place, using only what the narration says or clearly implies.
+2) Write character_bible: one to three sentences describing each recurring character and the look of the setting, so an image model draws the same person every time. Always state gender and clothing.
+3) For every scene return a corrected image prompt that matches that scene's narration, shows the right character when the narration is about them, and contradicts nothing in the bible (wrong gender, wrong job, wrong setting). Keep the idea of the current prompt when it is already correct. Describe subject, action, setting, lighting and camera angle. No text, captions or logos. Do not repeat the full character description in each prompt, because the bible is added in front automatically; refer to the character by role, for example "the mailman".
+4) For every scene return issue: one short sentence on what was wrong with the current prompt (for example it showed a woman although the script is about a mailman, or it did not mention the character), or an empty string if it was fine.
+Notes from the user that you must obey: ${(S.bible||"").trim()||"none"}.
+Return JSON only: {"character_bible":string,"scenes":[{"prompt":string,"issue":string}]} with exactly ${N} scenes in the same order.
+
+${list}`}]}],generationConfig:{responseMimeType:"application/json"}});
+  const o=JSON.parse(j.candidates[0].content.parts[0].text);
+  if(!o||!Array.isArray(o.scenes)||o.scenes.length!=N)throw new Error("the answer did not cover every scene");
+  return{bible:String(o.character_bible||""),note:"",scenes:o.scenes};
+}
+async function analyze(){
+  if(!scenes.some(s=>s.text.trim()))return say("Add the script first.");
+  const nap=()=>new Promise(r=>setTimeout(r,40));
+  prog(.05,"Consistency check, step 1 of 3: reading the whole script…");await nap();
+  let res=null,src="offline check",warn="";
+  if(S.key){
+    prog(.25,"Consistency check, step 2 of 3: Gemini is reviewing every scene…");
+    try{res=await aiAnalyze();src="Gemini review"}catch(e){warn="Gemini review failed ("+(e.message||e)+"), so the offline check was used. "}
+  }
+  if(!res){prog(.5,"Consistency check, step 2 of 3: checking every prompt against the script…");await nap();res=localAnalyze()}
+  prog(.85,"Consistency check, step 3 of 3: applying corrections…");await nap();
+  anBak={bible:S.bible||"",p:scenes.map(s=>s.prompt)};
+  const had=(S.bible||"").trim(),bible=had||(res.bible||"").trim();
+  S.bible=bible;$("#bible").value=bible;
+  const issues=[],stale=[];let fixed=0;
+  scenes.forEach((s,i)=>{
+    const r=res.scenes[i]||{};let np=String(r.prompt||s.prompt||"").trim(),iss=String(r.issue||"").trim();
+    const [g,ch]=fixGender(np,bible,s.text);if(ch){np=g;iss=iss||"The prompt showed the wrong gender for the character, so it was corrected."}
+    if(np!==s.prompt.trim()){s.prompt=np;fixed++}
+    if(iss){issues.push(`Scene ${i+1}: ${iss}`)}
+    if(s.img&&(iss||(!had&&bible)))stale.push(s);
+  });
+  if(res.note)issues.unshift(res.note);
+  if(stale.length&&confirm(`${stale.length} image(s) were made before the character was described, so they may show the wrong person.\nOK removes them so they are generated again. Cancel keeps them.`))stale.forEach(s=>{s.img=null;s.thumb=""});
+  anKey=textKey();save();renderAll();showReport({fixed,bible,issues,src});prog(null);
+  note(`${warn}Checked ${scenes.length} scenes (${src}): ${fixed} prompt${fixed==1?"":"s"} corrected.${src=="offline check"&&!S.key?" Add a Gemini key in Settings for a deeper review.":""}`);
+}
+function showReport(o){
+  const r=$("#rep");r.hidden=false;r.textContent="";
+  const mkE=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+  r.append(mkE("b","",`Consistency check: ${scenes.length} scenes reviewed, ${o.fixed} prompt${o.fixed==1?"":"s"} corrected (${o.src})`));
+  r.append(mkE("p","hint","Character added to every prompt: "+(o.bible||"none found")));
+  const ul=mkE("ul");(o.issues.length?o.issues:["No problems found."]).forEach(t=>ul.append(mkE("li","",t)));r.append(ul);
+  const bar=mkE("div","bar"),u=mkE("button","","Undo these changes");u.onclick=undoAn;bar.append(u);r.append(bar);
+}
+function undoAn(){
+  if(!anBak)return;S.bible=anBak.bible;$("#bible").value=S.bible;
+  scenes.forEach((s,i)=>{if(anBak.p[i]!=null)s.prompt=anBak.p[i]});
+  anKey=textKey();anBak=null;$("#rep").hidden=true;save();renderAll();say("Prompts and notes restored.");
+}
+function renderIP(){
+  if(!IP)return;const c=IP.cur,n=c?scenes.indexOf(c)+1:0;
+  const gen=c&&IP.gen0?Math.min(.9,(Date.now()-IP.gen0)/((IP.genAvg||10)*1000)):0;
+  const left=Math.max(0,Math.round((IP.total-IP.done-gen)*(IP.avg||0)));
+  prog((IP.done+gen)/IP.total,`${IP.done} of ${IP.total} images done${c?` · scene ${n}: ${c.st||"starting"}`:""}${IP.done?` · about ${fmt(left)} left`:""}`);
+}
+const noteGen=g0=>{if(IP){const d=(Date.now()-g0)/1000;IP.genAvg=IP.genAvg?(IP.genAvg+d)/2:d}};
+
 /* ---------- scene list ---------- */
 function card(s,i){
   const el=document.createElement("article");el.className="card";el.dataset.id=s.id;
   el.innerHTML=`<div class="thumb"><img alt="" hidden decoding="async"><span>No image yet</span></div>
-  <div><div class="row"><b class="n">Scene ${i+1}</b><span class="chip cv">No voice</span><span class="sp"></span><button data-a="up" title="Move up">↑</button><button data-a="down" title="Move down">↓</button><button data-a="del" title="Delete scene">Delete</button></div>
+  <div><div class="row"><b class="n">Scene ${i+1}</b><span class="chip cv">No voice</span><span class="chip ci">No image</span><span class="sp"></span><button data-a="up" title="Move up">↑</button><button data-a="down" title="Move down">↓</button><button data-a="del" title="Delete scene">Delete</button></div>
   <label>Narration<textarea data-f="text" rows="3" placeholder="What the voice says"></textarea></label>
   <label>Image prompt<textarea data-f="prompt" rows="2" placeholder="What the viewer sees"></textarea></label>
   <div class="row"><label class="dur">Duration (s)<input data-f="dur" type="number" min="0.5" step="0.1" placeholder="auto"></label><button data-a="voice">Make voice</button><button data-a="hear">Listen</button><button data-a="img">Generate image</button><button data-a="paste">Paste image</button><label class="up">Upload image<input type="file" accept="image/*" hidden></label></div>
@@ -239,9 +335,10 @@ function upd(s){
   el.querySelector('[data-a=img]').textContent=S.imgSrc=="manual"?"Copy prompt":(s.img?"Regenerate image":"Generate image");
   el.querySelector('[data-a=hear]').disabled=!s.audio;
   el.querySelectorAll("button").forEach(b=>b.disabled=b.dataset.a=="hear"?!s.audio:(s.busy||working||playing));
+  {const ci=el.querySelector(".ci"),t=s.st||(s.img?"Image ready":"No image");ci.textContent=t;ci.classList.toggle("ok",!!s.img&&!s.st)}
   el.querySelector(".err").textContent=s.err;
 }
-async function job(s,fn){s.busy=true;s.err="";upd(s);try{await fn()}catch(e){s.err=e.message||String(e)}s.busy=false;upd(s);refresh()}
+async function job(s,fn){s.busy=true;s.err="";s.st="";upd(s);try{await fn()}catch(e){s.err=e.message||String(e)}s.busy=false;s.st="";upd(s);refresh()}
 const find=e=>{const c=e.target.closest(".card");return c&&scenes.find(s=>s.id==c.dataset.id)};
 
 let _lz;const lazy=()=>{clearTimeout(_lz);_lz=setTimeout(refresh,200)};
@@ -267,7 +364,7 @@ $("#list").addEventListener("click",e=>{
   else if(a=="voice"){if(!s.text.trim())return say("Write the narration first.");job(s,()=>makeVoice(s))}
   else if(a=="img"){
     if(!s.prompt.trim())return say("Write an image prompt first.");
-    if(S.imgSrc=="manual"){navigator.clipboard.writeText(s.prompt+". "+S.style).then(()=>say("Prompt copied to the clipboard."),()=>say("Couldn’t copy automatically. Select the prompt text and copy it."));lastCard=s;return}
+    if(S.imgSrc=="manual"){navigator.clipboard.writeText(fp(s)).then(()=>say("Prompt copied to the clipboard."),()=>say("Couldn’t copy automatically. Select the prompt text and copy it."));lastCard=s;return}
     job(s,()=>makeImage(s));
   }
   else if(a=="paste"){pasteClip(s)}
@@ -313,7 +410,7 @@ $("#split").onclick=()=>{
 };
 $("#clear").onclick=()=>{if(scenes.length&&confirm("Remove all scenes?")){scenes=[];save();renderAll()}};
 $("#add").onclick=()=>{scenes.push(mk());save();renderAll()};
-async function guard(fn){if(working||playing)return;working=true;scenes.forEach(upd);try{await fn()}catch(e){say(e.message||String(e))}working=false;scenes.forEach(upd);ui()}
+async function guard(fn){if(working||playing)return;working=true;hold="";scenes.forEach(upd);try{await fn()}catch(e){say(e.message||String(e))}working=false;scenes.forEach(upd);ui()}
 $("#auto").onclick=()=>guard(async()=>{
   if(!scenes.some(s=>s.text.trim()))return say("Add narration first.");
   say("Writing image prompts…");await autoPrompts();save();renderAll();say("Image prompts ready. Edit any you want.");
@@ -335,24 +432,29 @@ $("#gen").onclick=()=>{
   if(imgRun){stopImg=true;say("Stopping after the current image…");return}
   guard(async()=>{
     const todo=scenes.filter(x=>x.text.trim());if(!todo.length)return say("Add a script first.");
-    if(todo.some(x=>!x.prompt.trim()&&!x.img)){say("Writing image prompts…");await autoPrompts();save();renderAll()}
+    if(anKey!==textKey()||todo.some(x=>!x.prompt.trim()&&!x.img))await analyze();
     if(S.imgSrc=="manual"){
-      const t=scenes.map((x,i)=>`Image ${i+1}: ${x.prompt}. ${S.style}`).join("\n\n");
+      const t=scenes.map((x,i)=>`Image ${i+1}: ${fp(x)}`).join("\n\n");
       try{await navigator.clipboard.writeText(t)}catch(e){}
       return say("Prompts are ready and copied. Make the images in your Gemini tab, then use Paste image for each scene.");
     }
     const pend=todo.filter(x=>!x.img&&x.prompt.trim());
     if(!pend.length)return say("Every scene already has an image.");
-    imgRun=true;stopImg=false;ui();let n=0,done=0;
+    imgRun=true;stopImg=false;ui();let done=0;
+    IP={total:pend.length,done:0,t0:Date.now(),gen0:0,cur:null,avg:0,genAvg:0};
+    pend.forEach(x=>{x.st="Queued";upd(x)});
+    const tick=setInterval(renderIP,400);renderIP();
     for(const x of pend){
       if(stopImg)break;
-      n++;prog((n-1)/pend.length,`Generating image ${n} of ${pend.length} (scene ${scenes.indexOf(x)+1})…`);
+      IP.cur=x;IP.gen0=0;renderIP();
       for(let a=0;a<3&&!x.img&&!stopImg;a++){if(a)await wait(3000);await job(x,()=>makeImage(x))}
-      if(x.img)done++;
+      if(x.img){done++;IP.done=done;IP.avg=(Date.now()-IP.t0)/done}
+      x.st="";IP.cur=null;upd(x);
     }
+    clearInterval(tick);IP=null;pend.forEach(x=>{x.st="";upd(x)});
     imgRun=false;prog(null);ui();
     const bad=pend.filter(x=>!x.img).length;
-    say(stopImg?`Stopped. ${done} image(s) made.`:bad?`${bad} image(s) failed after 3 tries. Press Retry failed images, or edit that scene’s prompt.`:"All images ready. Press play to check it.");
+    note(stopImg?`Stopped. ${done} image(s) made.`:bad?`${bad} image(s) failed after 3 tries. Press Retry failed images, or edit that scene’s prompt.`:"All images ready. Press play to check it.");
   });
 };
 
@@ -362,7 +464,7 @@ let M=null,MID=0,ALID=0;
 const master=()=>S.vmode!="scene",HOP=.01,envC=new WeakMap(),tokens=t=>t.trim().split(/\s+/).filter(w=>/[\p{L}\p{N}]/u.test(w));
 const nsyl=w=>{const l=w.replace(/[^\p{L}\p{N}]/gu,"");if(!l)return 1;if(/^[A-Z0-9]{2,}$/.test(l))return l.length;let c=(l.match(/[aeiouáéíóúàèìòùâêîôû]/gi)||[]).length;if(c&&l.length>2&&/[^aeiouyáéíóúàèìòùâêîôû]y$/i.test(l))c++;return Math.max(1,c)};
 const syl=w=>nsyl(w)+w.length*.12;
-function prog(p,label){$("#pw").hidden=p==null;if(p!=null)$("#pf").style.width=Math.round(p*100)+"%";if(label)say(label)}
+function prog(p,label){$("#pw").hidden=$("#gp").hidden=p==null;if(p!=null){const w=Math.round(p*100)+"%";$("#pf").style.width=$("#gpf").style.width=w;$("#gpp").textContent=w}if(label)say(label)}
 function envOf(buf){
   if(envC.has(buf))return envC.get(buf);
   const d=buf.getChannelData(0),h=Math.round(buf.sampleRate*HOP),n=Math.floor(d.length/h),r=new Float32Array(n);
@@ -638,8 +740,8 @@ function ui(){
   const ready=scenes.length&&(master()?!!M:scenes.every(s=>s.audio));
   $("#play").textContent=playing?"Stop":"Play preview";$("#play").disabled=!playing&&!scenes.length;
   $("#exp").disabled=playing||!scenes.length;
-  $("#gen").textContent=imgRun?"Stop":S.imgSrc=="manual"?"Prepare image prompts":(scenes.some(x=>x.err&&!x.img)?"Retry failed images":"Generate all images");$("#genv").hidden=S.vmode=="upload";guideUpdate();drawWF();$("#genv").disabled=working||playing;vinfo();$("#gen").disabled=(working&&!imgRun)||playing;$("#auto").disabled=working||playing;
-  if(!playing&&!working&&scenes.length)say(`${scenes.length} scene${scenes.length>1?"s":""} · ${fmt(T.total)}${ready?"":" · no voiceover yet, so preview and export are silent"}`);
+  $("#gen").textContent=imgRun?"Stop":S.imgSrc=="manual"?"Prepare image prompts":(scenes.some(x=>x.err&&!x.img)?"Retry failed images":"Generate all images");$("#genv").hidden=S.vmode=="upload";guideUpdate();drawWF();$("#genv").disabled=working||playing;vinfo();$("#gen").disabled=(working&&!imgRun)||playing;$("#auto").disabled=$("#check").disabled=working||playing;$("#gstopb").hidden=!imgRun;
+  if(!playing&&!working&&scenes.length)say(hold||`${scenes.length} scene${scenes.length>1?"s":""} · ${fmt(T.total)}${ready?"":" · no voiceover yet, so preview and export are silent"}`);
 }
 $("#scrub").oninput=()=>{if(!playing)frame($("#scrub").value/1000*T.total)};
 
@@ -702,7 +804,7 @@ $("#multi").onchange=async e=>{
 };
 const gSkip=new Set();
 function guideScene(){return scenes.find(x=>!x.img&&!gSkip.has(x.id))||(gSkip.clear(),scenes.find(x=>!x.img))}
-async function gCopy(sc){try{await navigator.clipboard.writeText(sc.prompt+". "+S.style);say("Prompt copied. Paste it into Gemini.")}catch(e){say("Couldn’t copy automatically. Select the prompt text above and copy it.")}}
+async function gCopy(sc){try{await navigator.clipboard.writeText(fp(sc));say("Prompt copied. Paste it into Gemini.")}catch(e){say("Couldn’t copy automatically. Select the prompt text above and copy it.")}}
 function guideUpdate(){
   const g=$("#guide");g.hidden=!(S.imgSrc=="manual"&&scenes.length);if(g.hidden)return;
   const sc=guideScene(),done=scenes.filter(x=>x.img).length;
@@ -728,7 +830,7 @@ $("#gskip").onclick=()=>{const sc=guideScene();if(sc){gSkip.add(sc.id);guideUpda
 $("#gpaste").addEventListener("dragover",e=>e.preventDefault());
 $("#gpaste").addEventListener("drop",e=>{e.preventDefault();const f=[...e.dataTransfer.files].find(f=>f.type.startsWith("image/")),sc=guideScene();if(f&&sc)setImg(sc,f).then(guidePasted)});
 $("#copyp").onclick=()=>{
-  const t=scenes.map((s,i)=>`Image ${i+1}: ${s.prompt}. ${S.style}`).join("\n\n");
+  const t=scenes.map((s,i)=>`Image ${i+1}: ${fp(s)}`).join("\n\n");
   navigator.clipboard.writeText(t).then(()=>say("All prompts copied."));
 };
 
@@ -766,6 +868,9 @@ $("#asr").onclick=()=>guard(async()=>{
 });
 $("#coff").value=S.coff||0;$("#coff").oninput=e=>{S.coff=+e.target.value;save();refresh()};
 $("#imgSrc").value=S.imgSrc;$("#imgSrc").onchange=e=>{S.imgSrc=e.target.value;save();scenes.forEach(upd);ui()};
+$("#bible").value=S.bible||"";$("#bible").oninput=e=>{S.bible=e.target.value;save()};
+$("#check").onclick=()=>guard(()=>analyze());
+$("#gstopb").onclick=()=>{if(imgRun){stopImg=true;say("Stopping after the current image…")}};
 $("#caps").checked=S.caps;$("#caps").onchange=e=>{S.caps=e.target.checked;save();refresh()};
 $("#set").open=!S.key;
 size();renderAll();
