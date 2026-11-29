@@ -101,8 +101,8 @@ input[type=range]{padding:0;border:0;accent-color:var(--acc)}
 <section>
 <h2>Scenes</h2>
 <p class="hint">Each scene has an image and a duration (seconds on screen). Edit anything, then redo just that part.</p>
-<label style="margin-top:10px">Character &amp; consistency notes (added to the start of every image prompt)<textarea id="bible" rows="3" placeholder="e.g. The main character is always the same adult man, a mailman in a navy uniform and cap with a brown leather bag."></textarea></label>
-<p class="hint" style="margin-top:6px">Check consistency reads the whole script first, works out who the characters are, and corrects every image prompt before any image is made. Generate images runs it automatically.</p>
+<label style="margin-top:10px">Main character description (added after each scene prompt)<textarea id="bible" rows="3" placeholder="e.g. an adult man, a mailman with short dark hair, navy uniform and cap, brown leather bag"></textarea></label>
+<p class="hint" style="margin-top:6px">Check consistency reads the whole script, writes one short description of the main character, and adds it after each scene prompt so the character looks the same. Your own scene prompts are not rewritten. Generate images runs it automatically the first time.</p>
 <div class="bar"><button class="pri" id="check">Check consistency</button><button id="add">Add scene</button><button id="auto">Write missing image prompts</button><button id="copyp">Copy all prompts</button><label class="up">Add images in order<input id="multi" type="file" accept="image/*" multiple hidden></label><span class="sp"></span><button class="pri" id="gen">Generate images</button></div>
 <div id="rep" class="guide" hidden></div>
 <div id="guide" class="guide" hidden>
@@ -226,7 +226,7 @@ async function autoPrompts(){
 let hold="",anKey="",anBak=null,IP=null;
 const note=t=>{hold=t;say(t)};
 const textKey=()=>scenes.map(s=>s.text.trim()).join("\u0001");
-const fp=s=>[(S.bible||"").trim(),s.prompt,S.style].map(t=>String(t||"").trim().replace(/[.\s]+$/,"")).filter(Boolean).join(". ");
+const fp=s=>[s.prompt,(S.bible||"").trim()&&"Any person shown is this same character: "+(S.bible||"").trim(),S.style].map(t=>String(t||"").trim().replace(/[.\s]+$/,"")).filter(Boolean).join(". ");
 const cs=(m,r)=>m[0]!==m[0].toLowerCase()?r[0].toUpperCase()+r.slice(1):r;
 const TO_M=[["women","men"],["woman","man"],["girls","boys"],["girl","boy"],["ladies","gentlemen"],["lady","gentleman"],["female","male"],["she","he"],["herself","himself"]];
 const TO_F=[["men","women"],["man","woman"],["boys","girls"],["boy","girl"],["gentlemen","ladies"],["gentleman","lady"],["male","female"],["he","she"],["himself","herself"]];
@@ -240,61 +240,47 @@ function fixGender(p,bible,narr){
   return[out,out!==p];
 }
 const ROLES=[
-  [/\b(mail ?man|post ?man|kartero)\b/i,"The main character is always the same person: an adult man working as a mailman, in a navy-blue uniform and cap, carrying a brown leather mailbag. Keep his face, build and clothes identical in every image"],
-  [/\b(mail carrier|letter carrier)\b/i,"The main character is always the same person: a mail carrier in a navy-blue uniform and cap, carrying a brown leather mailbag. Keep the face, build and clothes identical in every image"]
+  [/\b(mail ?man|post ?man|kartero)\b/i,"an adult man, a mailman with short dark hair, navy-blue uniform and cap, brown leather mailbag"],
+  [/\b(mail carrier|letter carrier)\b/i,"a mail carrier with short dark hair, navy-blue uniform and cap, brown leather mailbag"]
 ];
-function localAnalyze(){
-  const all=scenes.map(s=>s.text).join(" ");let bible=(S.bible||"").trim(),n="";
-  if(!bible){const r=ROLES.find(r=>r[0].test(all));if(r)bible=r[1];else n="No recurring character was recognized. Describe the main character in the notes box above, then run the check again."}
-  return{bible,note:n,scenes:scenes.map(s=>({prompt:s.prompt.trim()||("Scene showing: "+s.text.trim()),issue:s.prompt.trim()?"":"The image prompt was empty, so one was written from the narration."}))};
-}
-async function aiAnalyze(){
-  const N=scenes.length,list=scenes.map((s,i)=>`${i+1}. NARRATION: ${s.text}\n   CURRENT IMAGE PROMPT: ${s.prompt||"(none)"}`).join("\n");
-  const j=await gem(S.txtM,{contents:[{parts:[{text:`You are checking a vertical short video before its images are generated. Read the WHOLE script first.
-1) Work out who the recurring characters are (job or role, gender, approximate age, clothing, props) and where it takes place, using only what the narration says or clearly implies.
-2) Write character_bible: one to three sentences describing each recurring character and the look of the setting, so an image model draws the same person every time. Always state gender and clothing.
-3) For every scene return a corrected image prompt that matches that scene's narration, shows the right character when the narration is about them, and contradicts nothing in the bible (wrong gender, wrong job, wrong setting). Keep the idea of the current prompt when it is already correct. Describe subject, action, setting, lighting and camera angle. No text, captions or logos. Do not repeat the full character description in each prompt, because the bible is added in front automatically; refer to the character by role, for example "the mailman".
-4) For every scene return issue: one short sentence on what was wrong with the current prompt (for example it showed a woman although the script is about a mailman, or it did not mention the character), or an empty string if it was fine.
-Notes from the user that you must obey: ${(S.bible||"").trim()||"none"}.
-Return JSON only: {"character_bible":string,"scenes":[{"prompt":string,"issue":string}]} with exactly ${N} scenes in the same order.
-
-${list}`}]}],generationConfig:{responseMimeType:"application/json"}});
-  const o=JSON.parse(j.candidates[0].content.parts[0].text);
-  if(!o||!Array.isArray(o.scenes)||o.scenes.length!=N)throw new Error("the answer did not cover every scene");
-  return{bible:String(o.character_bible||""),note:"",scenes:o.scenes};
+const localCharacter=()=>{const all=scenes.map(s=>s.text).join(" "),r=ROLES.find(r=>r[0].test(all));return r?r[1]:""};
+async function aiCharacter(){
+  const list=scenes.map((s,i)=>(i+1)+". "+s.text).join("\n");
+  const j=await gem(S.txtM,{contents:[{parts:[{text:`Read this whole script for a short vertical video. Identify the single main recurring character and describe their fixed appearance in ONE short phrase of at most 30 words: gender, approximate age, job or role, hair, clothing and one prop. Use only what the script says or clearly implies. Do not describe any scene, action or setting. Return JSON only: {"character":string}. If there is no recurring character return {"character":""}.\n\n${list}`}]}],generationConfig:{responseMimeType:"application/json"}});
+  return String(JSON.parse(j.candidates[0].content.parts[0].text).character||"").trim();
 }
 async function analyze(){
   if(!scenes.some(s=>s.text.trim()))return say("Add the script first.");
-  const nap=()=>new Promise(r=>setTimeout(r,40));
-  prog(.05,"Consistency check, step 1 of 3: reading the whole script…");await nap();
-  let res=null,src="offline check",warn="";
-  if(S.key){
-    prog(.25,"Consistency check, step 2 of 3: Gemini is reviewing every scene…");
-    try{res=await aiAnalyze();src="Gemini review"}catch(e){warn="Gemini review failed ("+(e.message||e)+"), so the offline check was used. "}
-  }
-  if(!res){prog(.5,"Consistency check, step 2 of 3: checking every prompt against the script…");await nap();res=localAnalyze()}
-  prog(.85,"Consistency check, step 3 of 3: applying corrections…");await nap();
-  anBak={bible:S.bible||"",p:scenes.map(s=>s.prompt)};
-  const had=(S.bible||"").trim(),bible=had||(res.bible||"").trim();
-  S.bible=bible;$("#bible").value=bible;
+  const nap=()=>new Promise(r=>setTimeout(r,40)),had=(S.bible||"").trim();
+  prog(.1,"Step 1 of 2: reading the whole script to find the main character…");await nap();
+  let ch="",src="offline check",warn="";
+  if(!had){
+    if(S.key){prog(.3,"Step 1 of 2: Gemini is describing the main character…");try{ch=await aiCharacter();src="Gemini"}catch(e){warn="Gemini failed ("+(e.message||e)+"), so the offline check was used. "}}
+    if(!ch)ch=localCharacter();
+  }else src="your notes";
+  const bible=had||ch;S.bible=bible;$("#bible").value=bible;
+  prog(.7,"Step 2 of 2: checking each image prompt against the character…");await nap();
+  anBak={bible:had,p:scenes.map(s=>s.prompt)};
+  if(S.key&&scenes.some(s=>s.text.trim()&&!s.prompt.trim())){try{await autoPrompts()}catch(e){}}
   const issues=[],stale=[];let fixed=0;
+  if(!bible)issues.push("No recurring character was recognized. Describe the main character in the notes box, then run the check again.");
   scenes.forEach((s,i)=>{
-    const r=res.scenes[i]||{};let np=String(r.prompt||s.prompt||"").trim(),iss=String(r.issue||"").trim();
-    const [g,ch]=fixGender(np,bible,s.text);if(ch){np=g;iss=iss||"The prompt showed the wrong gender for the character, so it was corrected."}
+    let np=s.prompt.trim(),iss="";
+    if(!np&&s.text.trim()){np="Scene showing: "+s.text.trim();iss="The image prompt was empty, so one was written from the narration."}
+    const [g,ch2]=fixGender(np,bible,s.text);if(ch2){np=g;iss="The prompt showed the wrong gender for the character, so it was corrected."}
     if(np!==s.prompt.trim()){s.prompt=np;fixed++}
-    if(iss){issues.push(`Scene ${i+1}: ${iss}`)}
-    if(s.img&&(iss||(!had&&bible)))stale.push(s);
+    if(iss)issues.push(`Scene ${i+1}: ${iss}`);
+    if(s.img&&(ch2||(!had&&bible)))stale.push(s);
   });
-  if(res.note)issues.unshift(res.note);
   if(stale.length&&confirm(`${stale.length} image(s) were made before the character was described, so they may show the wrong person.\nOK removes them so they are generated again. Cancel keeps them.`))stale.forEach(s=>{s.img=null;s.thumb=""});
   anKey=textKey();save();renderAll();showReport({fixed,bible,issues,src});prog(null);
-  note(`${warn}Checked ${scenes.length} scenes (${src}): ${fixed} prompt${fixed==1?"":"s"} corrected.${src=="offline check"&&!S.key?" Add a Gemini key in Settings for a deeper review.":""}`);
+  note(`${warn}Character ready (${src}). Your scene prompts were kept${fixed?`, ${fixed} fixed`:""}.`);
 }
 function showReport(o){
   const r=$("#rep");r.hidden=false;r.textContent="";
   const mkE=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-  r.append(mkE("b","",`Consistency check: ${scenes.length} scenes reviewed, ${o.fixed} prompt${o.fixed==1?"":"s"} corrected (${o.src})`));
-  r.append(mkE("p","hint","Character added to every prompt: "+(o.bible||"none found")));
+  r.append(mkE("b","",`Character check (${o.src}): your scene prompts were kept, ${o.fixed} fixed`));
+  r.append(mkE("p","hint","Added after each scene prompt: "+(o.bible||"none found")));
   const ul=mkE("ul");(o.issues.length?o.issues:["No problems found."]).forEach(t=>ul.append(mkE("li","",t)));r.append(ul);
   const bar=mkE("div","bar"),u=mkE("button","","Undo these changes");u.onclick=undoAn;bar.append(u);r.append(bar);
 }
