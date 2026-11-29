@@ -6,6 +6,9 @@
   <meta name="theme-color" content="#2D5BE8" />
   <meta name="description" content="JIA POS: offline-ready point of sale with multi-branch stock, team chat, Bluetooth receipts and an optional online store. Created by A. Abande." />
   <title>JIA POS | Plans &amp; Pricing</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -42,7 +45,7 @@
   <header class="bg-white/95 backdrop-blur-md border-b border-porcelain-200 sticky top-0 z-40" style="padding-top:env(safe-area-inset-top,0px)">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
       <a href="#" class="flex items-center gap-3 min-w-0">
-        <span class="w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br from-brand-600 to-terra-600 text-white font-extrabold text-lg flex items-center justify-center shadow-sm">J</span>
+        <img src="./icon.svg" onerror="this.onerror=null;this.src='./icon.png';" alt="JIA POS Logo" class="w-10 h-10 shrink-0 rounded-xl object-cover shadow-sm" />
         <span class="flex flex-col min-w-0">
           <span class="font-extrabold text-slate-900 text-base sm:text-lg leading-tight tracking-tight truncate">JIA POS</span>
           <span class="text-[11px] font-medium text-slate-500 truncate">Created by A. Abande</span>
@@ -54,10 +57,10 @@
         <a href="#estimator" class="hover:text-brand-600 transition-colors">Cost estimator</a>
       </nav>
       <div class="flex items-center gap-2">
-        <button type="button" onclick="openDownloadModal()" class="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] rounded-xl text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 shadow-sm transition cursor-pointer">
-          <svg class="w-4 h-4 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span>Download</span>
-        </button>
+        <a href="https://abande.site" target="_self" class="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] rounded-xl text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 shadow-sm transition">
+          <svg class="w-4 h-4 text-brand-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>Creator</span>
+        </a>
       </div>
     </div>
     <!-- quick links for small screens -->
@@ -146,7 +149,7 @@
         <div class="max-w-2xl">
           <span class="text-brand-600 text-xs font-bold uppercase tracking-widest">4 plans</span>
           <h2 class="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Pick the plan that fits your shop</h2>
-          <p class="mt-2 text-sm sm:text-base text-slate-600">Branch counts are the total across all your businesses. The online store is a separate add-on that works with any plan.</p>
+          <p class="mt-2 text-sm sm:text-base text-slate-600">All plans include Customer Owner Central Chat with poll creation. The online store is a separate add-on that works with any plan.</p>
         </div>
 
         <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 items-stretch">
@@ -156,14 +159,14 @@
             <span class="text-[11px] font-bold uppercase tracking-widest text-slate-500">Free forever</span>
             <h3 class="mt-1 text-xl font-extrabold text-slate-900">Free</h3>
             <div class="mt-3 flex items-end gap-1.5"><span class="text-4xl font-extrabold text-slate-900">&#8369;0</span><span class="text-sm text-slate-500 pb-1">/ month</span></div>
-            <p class="mt-2 text-sm text-slate-600">Everything you need to run one shop at the counter.</p>
+            <p class="mt-2 text-sm text-slate-600">Everything you need to run one main shop at the counter.</p>
             <ul class="mt-5 space-y-2.5 text-sm text-slate-700 flex-1">
-              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span><b>1 business</b> with <b>2 branches</b> in total</span></li>
-              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Up to <b>100 products</b> in the POS</span></li>
+              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span><b>1 main business</b> only (cannot add extra branches)</span></li>
+              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Up to <b>2 employees</b> and <b>50 products</b></span></li>
               <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Offline register, barcode scanning, Senior/PWD discount</span></li>
-              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Bluetooth receipt printing with your logo and tagline</span></li>
-              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Excel import and export, earnings reports</span></li>
-              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Team chat (text only, kept 1 day)</span></li>
+              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Bluetooth receipt printing, Excel import/export &amp; reports</span></li>
+              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Team &amp; central chat: text only, polls enabled, kept <b>1 day</b> (no images, files, or product sharing)</span></li>
+              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Support feed: receive system notifications &amp; updates</span></li>
             </ul>
             <button type="button" onclick="openDownloadModal('Free')" class="mt-6 min-h-[48px] rounded-xl bg-white border border-slate-300 hover:bg-porcelain-50 text-slate-900 text-sm font-semibold transition cursor-pointer">Download and start free</button>
           </article>
@@ -176,10 +179,10 @@
             <div class="mt-3 flex items-end gap-1.5"><span class="text-4xl font-extrabold text-brand-600">0.47%</span><span class="text-sm text-slate-500 pb-1">per completed sale</span></div>
             <p class="mt-2 text-sm text-slate-600">&#8369;0 base. You pay only &#8369;4.70 for every &#8369;1,000 sold, and nothing on days with no sales.</p>
             <ul class="mt-5 space-y-2.5 text-sm text-slate-700 flex-1">
-              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>All Premium features</span></li>
-              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span><b>3 businesses</b> with <b>5 branches</b> in total</span></li>
-              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Up to <b>350 products</b> in the POS</span></li>
-              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Premium chat: images, files, polls, profile picture, 15-day history</span></li>
+              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span><b>2 businesses &amp; 2 branches</b> (1 branch per business, or 1 business with main + 1st &amp; 2nd branch)</span></li>
+              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Up to <b>5 employees</b> and <b>100 products</b></span></li>
+              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Chat: send <b>pictures</b> &amp; create polls, kept <b>8 days</b> (no file attachments)</span></li>
+              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Support feed: receive system notifications &amp; updates</span></li>
               <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Best while your monthly sales are below &#8369;79,787</span></li>
             </ul>
             <button type="button" onclick="openDownloadModal('Partner (0.47%)')" class="mt-6 min-h-[48px] rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">Download and join Partner</button>
@@ -192,11 +195,11 @@
             <div class="mt-3 flex items-end gap-1.5"><span class="text-4xl font-extrabold text-terra-600">&#8369;375</span><span class="text-sm text-slate-500 pb-1">/ month</span></div>
             <p class="mt-2 text-sm text-slate-600">Keep 100% of every sale. Best once your monthly sales pass &#8369;79,787.</p>
             <ul class="mt-5 space-y-2.5 text-sm text-slate-700 flex-1">
-              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span><b>3 businesses</b> with <b>5 branches</b> in total</span></li>
-              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Up to <b>350 products</b> in the POS</span></li>
-              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Send images and files in team chat, create polls</span></li>
-              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Profile picture and Premium badge in chat</span></li>
-              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Team chat kept for 15 days</span></li>
+              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span><b>3 to 5 businesses</b> with <b>2 branches each</b></span></li>
+              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Up to <b>15 employees</b> and <b>300 products</b></span></li>
+              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Full chat: send messages, images, files &amp; polls, kept up to <b>16 days</b></span></li>
+              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span><b>Dedicated Support Chat</b>: direct chat with Super Admin</span></li>
+              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Profile picture &amp; Premium badge in chat</span></li>
               <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>0% transaction share, no per-sale fee</span></li>
             </ul>
             <button type="button" onclick="openDownloadModal('Premium (₱375/mo)')" class="mt-6 min-h-[48px] rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition cursor-pointer">Download and choose Premium</button>
@@ -209,10 +212,10 @@
             <div class="mt-3 flex items-end gap-1.5"><span class="text-4xl font-extrabold">Custom</span></div>
             <p class="mt-2 text-sm text-slate-300">For bigger operations. We size it to the users, businesses and branches you need.</p>
             <ul class="mt-5 space-y-2.5 text-sm text-slate-200 flex-1">
-              <li class="flex gap-2"><span class="text-emerald-400 font-bold">&#10003;</span><span>Up to <b>5 businesses</b> and <b>15 branches</b> in total</span></li>
-              <li class="flex gap-2"><span class="text-emerald-400 font-bold">&#10003;</span><span><b>500 to 1,000 products</b>, depending on your needs</span></li>
-              <li class="flex gap-2"><span class="text-emerald-400 font-bold">&#10003;</span><span>Everything in Premium</span></li>
-              <li class="flex gap-2"><span class="text-emerald-400 font-bold">&#10003;</span><span>Price depends on the number of users you need</span></li>
+              <li class="flex gap-2"><span class="text-emerald-400 font-bold">&#10003;</span><span>Custom businesses, branches, employees &amp; product limits</span></li>
+              <li class="flex gap-2"><span class="text-emerald-400 font-bold">&#10003;</span><span>Everything in Premium included</span></li>
+              <li class="flex gap-2"><span class="text-emerald-400 font-bold">&#10003;</span><span><b>Dedicated Support Chat</b>: direct chat with Super Admin</span></li>
+              <li class="flex gap-2"><span class="text-emerald-400 font-bold">&#10003;</span><span>Price tailored to your team size and volume</span></li>
               <li class="flex gap-2"><span class="text-emerald-400 font-bold">&#10003;</span><span>Online stores for each business, set up for you</span></li>
             </ul>
             <button type="button" onclick="openDownloadModal('Customize')" class="mt-6 min-h-[48px] rounded-xl bg-white hover:bg-porcelain-100 text-slate-900 text-sm font-semibold transition cursor-pointer">Download and ask for a quote</button>
@@ -253,10 +256,10 @@
         </div>
         <p class="mt-2 text-xs text-slate-500 sm:hidden">Swipe the table sideways to see every plan.</p>
         <div class="mt-5 scroll-x rounded-2xl border border-porcelain-200">
-          <table class="w-full min-w-[640px] text-sm text-left border-collapse">
+          <table class="w-full min-w-[680px] text-sm text-left border-collapse">
             <thead>
               <tr class="bg-porcelain-50 text-slate-800">
-                <th class="matrix-sticky-col bg-porcelain-50 px-4 py-3 font-bold w-40 sm:w-56">Feature</th>
+                <th class="matrix-sticky-col bg-porcelain-50 px-4 py-3 font-bold w-44 sm:w-56">Feature</th>
                 <th class="px-4 py-3 font-bold">Free</th>
                 <th class="px-4 py-3 font-bold text-brand-700">Partner</th>
                 <th class="px-4 py-3 font-bold text-terra-700">Premium</th>
@@ -266,20 +269,23 @@
             <tbody class="divide-y divide-porcelain-200 text-slate-700">
               <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Monthly fee</td><td class="px-4 py-3">&#8369;0</td><td class="px-4 py-3">&#8369;0</td><td class="px-4 py-3">&#8369;375</td><td class="px-4 py-3">Custom</td></tr>
               <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Share of sales</td><td class="px-4 py-3">0%</td><td class="px-4 py-3">0.47% per sale</td><td class="px-4 py-3">0%</td><td class="px-4 py-3">Quoted</td></tr>
-              <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Businesses</td><td class="px-4 py-3">1</td><td class="px-4 py-3">Up to 3</td><td class="px-4 py-3">Up to 3</td><td class="px-4 py-3">Up to 5</td></tr>
-              <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Branches (total)</td><td class="px-4 py-3">2</td><td class="px-4 py-3">5</td><td class="px-4 py-3">5</td><td class="px-4 py-3">Up to 15</td></tr>
-              <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Products in the POS</td><td class="px-4 py-3">Up to 100</td><td class="px-4 py-3">Up to 350</td><td class="px-4 py-3">Up to 350</td><td class="px-4 py-3">500 to 1,000</td></tr>
-              <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Online store</td><td class="px-4 py-3">Add-on &#8369;275</td><td class="px-4 py-3">Add-on &#8369;275</td><td class="px-4 py-3">Add-on &#8369;275</td><td class="px-4 py-3">Set up for you</td></tr>
+              <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Businesses</td><td class="px-4 py-3">1 (Main only)</td><td class="px-4 py-3">Up to 2</td><td class="px-4 py-3">3 to 5</td><td class="px-4 py-3">Custom</td></tr>
+              <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Branches</td><td class="px-4 py-3">Main only (no extra)</td><td class="px-4 py-3">2 total (1 per business, or 2 under 1 business)</td><td class="px-4 py-3">2 per business</td><td class="px-4 py-3">Custom</td></tr>
+              <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Employees</td><td class="px-4 py-3">Up to 2</td><td class="px-4 py-3">Up to 5</td><td class="px-4 py-3">Up to 15</td><td class="px-4 py-3">Custom</td></tr>
+              <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Products in the POS</td><td class="px-4 py-3">Up to 50</td><td class="px-4 py-3">Up to 100</td><td class="px-4 py-3">Up to 300</td><td class="px-4 py-3">Custom</td></tr>
+              <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Super Admin Support</td><td class="px-4 py-3">Notifications &amp; updates only</td><td class="px-4 py-3">Notifications &amp; updates only</td><td class="px-4 py-3 font-semibold text-terra-700">Dedicated Support Chat (direct)</td><td class="px-4 py-3 font-semibold text-slate-900">Dedicated Support Chat (direct)</td></tr>
+              <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Chat retention &amp; media</td><td class="px-4 py-3">1 day &bull; Text only (no images/files/product share)</td><td class="px-4 py-3">8 days &bull; Pictures allowed (no files)</td><td class="px-4 py-3">Up to 16 days &bull; Messages, images &amp; files</td><td class="px-4 py-3">16+ days &bull; Full media &amp; files</td></tr>
+              <tr class="extra-matrix-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Customer Owner Central Chat</td><td class="px-4 py-3">&#10003; Included + Create polls</td><td class="px-4 py-3">&#10003; Included + Create polls</td><td class="px-4 py-3">&#10003; Included + Create polls</td><td class="px-4 py-3">&#10003; Included + Create polls</td></tr>
+              <tr class="extra-matrix-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Online store</td><td class="px-4 py-3">Add-on &#8369;275</td><td class="px-4 py-3">Add-on &#8369;275</td><td class="px-4 py-3">Add-on &#8369;275</td><td class="px-4 py-3">Set up for you</td></tr>
               <tr class="extra-matrix-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Offline register and auto-sync</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td></tr>
               <tr class="extra-matrix-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Bluetooth receipts with logo</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td></tr>
               <tr class="extra-matrix-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Senior / PWD 20% VAT-exempt</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td></tr>
               <tr class="extra-matrix-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Excel import and export</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td></tr>
-              <tr class="extra-matrix-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Team chat</td><td class="px-4 py-3">Text, kept 1 day</td><td class="px-4 py-3">Images, files, polls; 15 days</td><td class="px-4 py-3">Images, files, polls; 15 days</td><td class="px-4 py-3">Images, files, polls; 15 days</td></tr>
-              <tr class="extra-matrix-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Profile picture and badge in chat</td><td class="px-4 py-3">&mdash;</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td></tr>
+              <tr class="extra-matrix-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Profile picture and badge in chat</td><td class="px-4 py-3">&mdash;</td><td class="px-4 py-3">&mdash;</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td></tr>
             </tbody>
           </table>
         </div>
-        <p class="mt-3 text-xs text-slate-500">Every plan includes barcode scanning, reservations, packages and cost and earnings reports for owners and managers.</p>
+        <p class="mt-3 text-xs text-slate-500">Every plan includes barcode scanning, reservations, packages, cost &amp; earnings reports, and poll creation in Customer Owner Central Chat.</p>
       </div>
     </section>
 
@@ -321,7 +327,7 @@
               <div id="recommendedPlanNote" class="text-[11px] text-slate-300 mt-1">Break-even is &#8369;79,787 in monthly sales.</div>
             </div>
           </div>
-          <p class="mt-4 text-xs text-slate-500">Free is &#8369;0 with 1 business, 2 branches and 100 products. Partner and Premium allow 3 businesses, 5 branches and 350 products.</p>
+          <p class="mt-4 text-xs text-slate-500">Free is &#8369;0 (1 main business, 2 employees, 50 products). Partner allows 2 businesses, 2 branches, 5 employees and 100 products. Premium unlocks 3–5 businesses, 2 branches each, 15 employees, 300 products, and Dedicated Support Chat.</p>
         </div>
       </div>
     </section>
@@ -330,8 +336,8 @@
   <footer class="bg-white border-t border-porcelain-200 py-8" style="padding-bottom:calc(2rem + env(safe-area-inset-bottom,0px))">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
       <div class="flex items-center gap-2.5">
-        <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-brand-600 to-terra-600 text-white font-bold flex items-center justify-center">J</span>
-        <span><span class="font-semibold text-slate-800">JIA POS</span> &bull; Created by A. Abande</span>
+        <img src="./icon.svg" onerror="this.onerror=null;this.src='./icon.png';" alt="JIA POS Logo" class="w-7 h-7 rounded-lg object-cover" />
+        <span><span class="font-semibold text-slate-800">JIA POS</span> &bull; Created by <a href="https://abande.site" target="_self" class="underline hover:text-brand-600">A. Abande</a></span>
       </div>
       <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
         <button type="button" onclick="openDownloadModal()" class="min-h-[44px] font-semibold text-slate-700 hover:text-brand-600 cursor-pointer">Download Windows / Android</button>
