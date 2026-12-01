@@ -37,7 +37,7 @@ service cloud.firestore {
     // team room (never the owner's support channel).
     function roomOk(d) {
       return isAdmin() || (isStaff() && staffData().get('chatEnabled', true) != false
-        && d.get('business', '') == staffData().business && d.get('recipient', 'team') != 'super-admin');
+        && d.get('recipient', 'team') == 'team');
     }
 
     // Premium = the owner's premiumUntil (ms) is in the future. Set only by a super admin or the redeemCoupon function.
@@ -303,11 +303,16 @@ service cloud.firestore {
 
     match /attendance/{id} {
       allow delete: if isSuper();
-      allow create, update: if isTeam() && request.resource.data.email == me()
-        && request.resource.data.adminEmail == tenant();
+      allow create, update: if (isTeam() && request.resource.data.email == me()
+                                && request.resource.data.adminEmail == tenant())
+        // The owner and managers may correct OTHER employees' records (never their own); the change is stamped with who made it.
+        || (isMgr() && request.resource.data.adminEmail == tenant() && request.resource.data.email != me()
+            && request.resource.data.get('editedBy', '') == me()
+            && (resource == null || (resource.data.adminEmail == tenant() && resource.data.email == request.resource.data.email)));
       allow read: if isSuper()
         || (signedIn() && resource.data.email == me())
-        || (isAdmin() && resource.data.adminEmail == me());
+        || (isAdmin() && resource.data.adminEmail == me())
+        || (isMgr() && resource.data.adminEmail == tenant());
     }
 
     // Packages: several items sold together at one price.
@@ -358,6 +363,15 @@ service cloud.firestore {
       allow delete: if isSuper() || storeOwned(resource.data.storeKey);
     }
 
+    // Notices to one employee (for example: their time record was corrected). Only the recipient reads or removes them.
+    match /notices/{id} {
+      allow create: if isMgr() && request.resource.data.adminEmail == tenant() && request.resource.data.by == me()
+        && request.resource.data.to is string && request.resource.data.get('text', '').size() <= 600;
+      allow read: if signedIn() && (resource.data.to == me() || isSuper());
+      allow delete: if signedIn() && resource.data.to == me();
+      allow update: if false;
+    }
+
     match /messages/{id} {
       // Images/files and polls are Premium features (except the Support channel, where everyone may attach bug screenshots).
       // Staff can never post to Business Owners Central.
@@ -372,7 +386,6 @@ service cloud.firestore {
             && (!('att' in request.resource.data) || request.resource.data.get('recipient', 'team') == 'super-admin' || premiumOf(tenant()))
             && (!('poll' in request.resource.data) || premiumOf(tenant()))
             && (isAdmin() || (staffData().get('chatEnabled', true) != false
-                              && request.resource.data.business == staffData().business
                               && request.resource.data.get('recipient', 'team') == 'team'
                               && request.resource.data.get('room', '') == '')));
       allow read: if canReadMsg(resource.data);
