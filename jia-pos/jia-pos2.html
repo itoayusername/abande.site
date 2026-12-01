@@ -404,6 +404,11 @@ select.xn{display:none!important}
 .xsel{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:10px 14px;border-radius:12px;background:var(--card);border:1px solid var(--bd);color:var(--tx);font:inherit;cursor:pointer;min-height:42px}
 .xsel span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xsel svg{flex:none;opacity:.6}
 .xsel:focus-visible,.xsel.open{border-color:var(--ac);box-shadow:0 0 0 3px var(--soft)}.xsel.dis{opacity:.5;pointer-events:none}
+@media (max-width:700px){
+.xsel.biz-xsel{width:42px;min-width:42px;height:42px;min-height:42px;padding:0;justify-content:center;border-radius:14px;flex:none}
+.xsel.biz-xsel span,.xsel.biz-xsel svg{display:none}
+.xsel.biz-xsel::before{content:'';width:18px;height:18px;display:block;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7'/%3E%3Cpath d='M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8'/%3E%3Cpath d='M2 7h20'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7'/%3E%3Cpath d='M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8'/%3E%3Cpath d='M2 7h20'/%3E%3C/svg%3E") center/contain no-repeat}
+}
 #xsh{position:fixed;inset:0;z-index:96;background:rgba(10,12,30,.55);display:flex;align-items:flex-end;justify-content:center}
 #xsh .xp{width:100%;max-width:520px;max-height:72vh;max-height:72dvh;background:var(--card);border-radius:22px 22px 0 0;padding:8px 8px calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;box-shadow:0 -12px 40px rgba(0,0,0,.4);animation:xup .22s ease-out}
 @keyframes xup{from{transform:translateY(28px);opacity:0}}
@@ -577,7 +582,7 @@ function render(){
  if(tab==='sales'||tab==='rep'||tab==='exp'){finSub=tab;tab='fin'}
  if(!tabs().some(t=>t[0]===tab))tab='reg';nav();const T=tabs().find(t=>t[0]===tab)[2];
  $('main').innerHTML=`<div class="top"><div><h2>${T}</h2><div class="mu">${esc(biz()||'All businesses')} · ${esc(U.name)} (${esc(roleLabel(U.role||'Employee'))})${prem()?' <span class="pbd">★ Premium</span>':''}</div></div><div class="tools"><span id="net" class="pill"></span><button class="pill ghost ib" onclick="SET.mute=!SET.mute;saveLS();render()" aria-label="Sound" title="Sound">${ic(SET.mute?'bellOff':'bell',18)}</button>${bizSel()}<button class="pill ghost ib" onclick="setM()" aria-label="Settings" title="Settings">${ic('settings',18)}</button></div></div>`+({reg:vReg,ord:vOrd,sales:vSales,stock:vStock,clock:vClock,prod:vProd,rep:vRep,staff:vStaff,biz:vBiz,msg:vMsg,store:vStore,desk:vDesk,team:vTeam,fin:vFin}[tab])();
- if(tab==='reg'){grid();cartUI()}else{$('fab').className='';if(tab==='msg')msgLog()}
+ iftab==='reg';cartUI()}else{$('fab').className='';if(tab==='msg')msgLog()}
  netUI();fitTables();hdr();animIn();if(ctab()==='cc')ccSync();else if(ccUnsub){ccUnsub();ccUnsub=null}
 }
 /* ---------- register ---------- */
@@ -804,8 +809,8 @@ function saveSet(){SET={vat:Number($('s1').value)||0,inc:$('s2').value==='1',tag
 const isAd=()=>!!U.isAd,me=()=>U.adminEmail||U.email,mt=m=>m.createdAt&&m.createdAt.toMillis?m.createdAt.toMillis():(m.timestamp||0);
 function refilter(){const f=!biz();P=PR.filter(p=>f||p.business===biz()||p.storeName===biz());S=SR.filter(s=>f||s.business===biz()).sort((a,b)=>b.tsMs-a.tsMs).slice(0,300)}
 let rq=0;
-function upd(...t){if(!U||!t.includes(ctab())||rq)return;rq=requestAnimationFrame(()=>{rq=0;if(tab==='reg'){grid();cartUI()}else if(tab==='msg')msgLog();else render()})}
-function bizSel(){return isAd()&&B.length?`<select onchange="BIZ=this.value;refilter();cart=[];render()">${B.map(b=>`<option ${b.name===BIZ?'selected':''}>${esc(b.name)}</option>`).join('')}</select>`:''}
+function upd(...t){if(!U||!t.includes(ctab())||rq)return;rq=requestAnimationFrame(()=>{rq=0;iftab==='reg';cartUI()}else if(tab==='msg')msgLog();else render()})}
+function bizSel(){return isAd()&&B.length?`<select class="biz-sel" aria-label="Select business" title="Select business" onchange="BIZ=this.value;refilter();cart=[];render()">${B.map(b=>`<option ${b.name===BIZ?'selected':''}>${esc(b.name)}</option>`).join('')}</select>`:''}
 const SECQ=["What was the name of your first pet?","What is your mother's maiden name?","What city were you born in?","What was the name of your elementary school?","What was your childhood nickname?","What is the name of your favorite teacher?","What was the make of your first car or motorbike?","What is your favorite food?","What street did you grow up on?","What is the name of your best childhood friend?"];
 function regM(){const qs=i=>`<label>Security question ${i+1}</label><select id="rq${i}">${SECQ.map((q,k)=>`<option value="${k}" ${k===i?'selected':''}>${esc(q)}</option>`).join('')}</select><input id="ra${i}" placeholder="Your answer" maxlength="60" autocomplete="off" style="margin-top:6px">`;
  openM(`<h3>Register as business owner</h3><p class="mu">Your account is activated right away, and we will send you a welcome gift.</p><div class="two"><div><label>First name</label><input id="r1" autocomplete="given-name"></div><div><label>Last name</label><input id="r2" autocomplete="family-name"></div></div><label>Personal email</label><input id="r3" type="email" autocomplete="email" autocapitalize="off"><label>Phone number</label><input id="r4" type="tel" autocomplete="tel"><label>Username (optional; leave blank to sign in with your email)</label><input id="r5" maxlength="24" autocomplete="off" autocapitalize="off" placeholder="e.g. juan.store"><div class="two"><div><label>Password (6+ characters)</label><input id="r6" type="password" autocomplete="new-password"></div><div><label>Confirm password</label><input id="r7" type="password" autocomplete="new-password"></div></div><h4 style="margin:16px 0 0">Account recovery</h4><p class="mu" style="margin:2px 0 0">If you forget your password, answering all 3 correctly lets you set a new one.</p>${[0,1,2].map(qs).join('')}<div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="regGo()">Submit</button></div>`)}
@@ -1091,7 +1096,7 @@ function pollM(){if(!prem())return premToast('Creating polls');openM(`<h3>Create
 async function pollGo(){const q=$('pq').value.trim(),o=[0,1,2,3,4,5].map(i=>$('po'+i).value.trim()).filter(Boolean);if(!q)return toast('Type the poll question');if(o.length<2)return toast('Add at least 2 options');
  if(await postMsg({text:'',poll:{q,opts:o},votes:{}}))closeM()}
 /* share a product from inventory (owners, Owners Central) */
-function shareProdM(){if(chan===SUP)return;if(!prem())return toast('Sharing products in chat needs Premium.');const L=[...PR].sort((a,b)=>String(a.name).localeCompare(b.name));
+function shareProdM(){if(chan===SUP)return;if(!prem())return toast('Sharing products in chat needs Premium.');const L=[...PR].sort((a,b)=>String(a.name).localeCompare(String(b.name)));
  openM(`<h3>Share a product</h3><p class="mu" style="margin:0">Pick a product from your inventory. Its price, stock, category and photo are shared with the other owners.</p><label>Note (optional)</label><input id="spn" maxlength="140" placeholder="e.g. Looking for a supplier like this"><input id="sps" placeholder="Search products" oninput="shareFilter()" style="margin-top:8px"><div class="spl" id="spl"></div><div class="act"><button class="ghost" onclick="closeM()">Cancel</button></div>`);window.SHL=L;shareFilter()}
 function shareFilter(){const k=($('sps').value||'').toLowerCase(),L=(window.SHL||[]).filter(p=>!k||String(p.name).toLowerCase().includes(k)||String(p.barcode||'').includes(k));
  $('spl').innerHTML=L.slice(0,60).map(p=>`<button type="button" class="ghost" onclick="shareGo('${esc(p.id)}')"><b style="flex:1">${esc(p.name)}</b><span>${fmt(p.price)}</span></button>`).join('')||'<p class="mu">No products found.</p>'}
@@ -1197,530 +1202,375 @@ function vStore0(){const a=AD||{};
 const PREM_TXT='Thank you for requesting the Premium online store! 🎉 To set it up, please reply here with the store name you would like. An admin will reply as soon as available.';
 async function reqPremium(){const note=($('pn')||{}).value?$('pn').value.trim():'';
  try{await db.collection('admins').doc(U.email).update({premiumRequested:true,premiumRequestedAt:FV.serverTimestamp(),premiumNote:note,plan:'Premium'})}catch(e){return toast(fmsg(e))}
- toast('Request sent');
- try{const old=chan;chan=SUP;await postMsg({text:'Premium online store request.'+(note?' Contact/note: '+note:''),auto:true});chan=old;
-  await db.collection('messages').add({adminEmail:me(),sender:'super',senderName:'System',recipient:'super-admin',auto:true,timestamp:Date.now()+1,text:PREM_TXT})}catch(e){console.warn('premium PM',e&&e.code)}}
-const roleLabel=r=>/^admin/i.test(String(r||''))?'Owner':r;
-function logout(){ask('Log out?'+(cart.length||held.length?' Your current order will be cleared.':''),null,()=>{cart=[];held=[];disc='none';cust='';curTask='';curOrder='';cartOpen=false;tab='reg';try{localStorage.removeItem('jia-cart');sessionStorage.removeItem('jia-sk')}catch(e){}auth.signOut()},null,'Log out')}
+ toast('Request sent. Opening your chat...');
+ try{await db.collection('messages').add({adminEmail:U.email,sender:'admin',senderName:U.name,recipient:'super-admin',timestamp:Date.now(),text:'Requested Premium online store'+(note?': '+note:'')});
+  await db.collection('messages').add({adminEmail:U.email,sender:'super',senderName:'System',recipient:'super-admin',auto:true,timestamp:Date.now()+500,text:PREM_TXT})}catch(e){}
+ chan='super';chatView='thread';chatToggle(true);render()}
+function vCatalog(){return`<div class="card wrap" style="margin-top:14px"><h3 style="margin:0 0 4px">Store catalog</h3><p class="mu" style="margin:0 0 12px">Items shown on your store. Edit prices, stock, or reservation options in the Products tab, or add rentals and pre-orders below.</p><table><tr><th>Item</th><th>Category</th><th>Price</th><th>Stock</th><th>Store</th></tr>${PR.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td>${esc(pcat(p))}</td><td>${fmt(p.price)}</td><td class="${trk(p)&&p.stock<=5?'low':''}">${trk(p)?p.stock:'—'}</td><td>${p.fulfillmentType==='reservation_only'?'Reservation only':(p.reservable?'Buy &amp; reserve':'Buy only')}</td></tr>`).join('')||'<tr><td colspan="5" class="mu">No items yet.</td></tr>'}</table></div>`}
 
-/* ================= icons ================= */
-const IC={cart:'<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
-bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
-receipt:'<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/>',
-box:'<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
-chart:'<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
-users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
-building:'<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>',
-store:'<path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/><path d="M22 7v3a2 2 0 0 1-2 2 2.7 2.7 0 0 1-2-.8 2.7 2.7 0 0 1-4 0 2.7 2.7 0 0 1-4 0 2.7 2.7 0 0 1-4 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7"/>',
-clock:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
-msg:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
-logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
-settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
-clipboard:'<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
-wifi:'<path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.86a10 10 0 0 1 14 0"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/>',
-wifiOff:'<path d="M12 20h.01"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/><path d="M5 12.86a10 10 0 0 1 5.17-2.69"/><path d="M19 12.86a10 10 0 0 0-2-1.52"/><path d="M2 8.82a15 15 0 0 1 4.18-2.64"/><path d="M22 8.82a15 15 0 0 0-11.29-3.76"/><path d="m2 2 20 20"/>',
-plus:'<path d="M5 12h14"/><path d="M12 5v14"/>',x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
-wallet:'<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
-bellOff:'<path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5"/><path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="m2 2 20 20"/>',
-scan:'<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 7v10"/><path d="M12 7v10"/><path d="M17 7v10"/>',
-swap:'<path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/>'};
-const ic=(n,s=20)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]||''}</svg>`;
-Object.assign(IC,{download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',left:'<path d="m15 18-6-6 6-6"/>',share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98"/><path d="m15.41 6.51-6.82 3.98"/>',printer:'<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',bluetooth:'<path d="m7 7 10 10-5 5V2l5 5L7 17"/>',reply:'<polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>',clip:'<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',send:'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>'});
-$('lo').innerHTML='<span>'+ic('logout',22)+'</span>Log out';
-/* ================= connectivity ================= */
-(function(){try{const D=firebase.firestore.DocumentReference.prototype,C=firebase.firestore.CollectionReference.prototype;
- const wrap=(o,m)=>{const f=o[m];o[m]=function(...a){const p=f.apply(this,a);if(navigator.onLine)return p;p.catch(e=>toast(fmsg(e)));return Promise.resolve()}};
- ['set','update','delete'].forEach(m=>wrap(D,m));wrap(C,'add')}catch(e){}})();
-addEventListener('online',()=>{netUI();setTimeout(syncOB,1500)});addEventListener('offline',netUI);setInterval(syncOB,30000);
-if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
-/* ================= tasks ================= */
-const tt=t=>t.createdAt&&t.createdAt.toMillis?t.createdAt.toMillis():(t.createdMs||0),fin=t=>['Completed','Cancelled'].includes(t.status);
-const myOpen=()=>TK.filter(t=>t.assignee===U.email&&!fin(t));
-const STC={Pending:'pn','In progress':'ip',Completed:'dn',Cancelled:'cx'};
-const who=em=>{const s=ST.find(x=>x.email===em);return s?s.name:(em===me()?'Owner':em)};
-function targets(skip){const L=ST.filter(s=>String(s.status||'Active').toLowerCase()==='active').map(s=>({email:s.email,name:s.name}));if(!L.some(s=>s.email===me()))L.push({email:me(),name:'Owner'});return L.filter(o=>o.email!==skip)}
-const hi=(action,x)=>FV.arrayUnion({action,by:U.name,time:Date.now(),...(x||{})});
-const tUp=(id,o)=>db.collection('tasks').doc(id).update(o);
-function vTasks(){
- const L=TK.filter(t=>tf==='mine'?(t.assignee===U.email&&!fin(t)):tf==='open'?!fin(t):tf==='done'?(fin(t)&&(isMgr()||t.assignee===U.email)):isMgr()).sort((a,b)=>tt(b)-tt(a));
- const ch=[['mine','My tasks'],['done','Cancelled']].concat(isMgr()?[['open','All open'],['all','All']]:[]);
- return`<div class="act" style="margin:0 0 12px;flex-wrap:wrap"><div class="chips" style="margin:0;flex:1">${ch.map(c=>`<button class="${tf===c[0]?'on':''}" onclick="tf='${c[0]}';render()">${c[1]}</button>`).join('')}</div>${isMgr()?`<button class="pri" style="flex:none" onclick="taskM()">${ic('plus',15)} New task</button>`:''}</div><div class="tgrid">${L.map(tcard).join('')||'<p class="mu">No tasks here yet.</p>'}</div>`}
-function tcard(t){const open=!fin(t),mineT=t.assignee===U.email,items=t.items||[],cal=calc(items,t.ds||'none'),last=[...(t.history||[])].reverse().find(h=>h.action==='Transferred');
- return`<div class="card tcard"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b style="font-size:15px">${esc(t.title)}</b><div class="mu">${t.customerName?'Customer: '+esc(t.customerName)+' · ':''}Assigned to ${esc(t.assigneeName||who(t.assignee))}${t.dueDate?' · Due '+esc(t.dueDate):''}</div></div><span class="st ${STC[t.status]||'pn'}">${esc(t.status)}</span></div>
- ${t.description?`<div>${esc(t.description)}</div>`:''}<div class="mu">${items.map(i=>esc(i.name)+' ×'+i.qty+(i.pk?' (package)':'')).join(', ')}</div>
- <div><span class="mu">Amount to finish:</span> <b>${fmt(cal.total)}</b>${cal.d>0?` <span class="mu">(discount −${fmt(cal.d)})</span>`:''}</div>
- ${last&&open&&mineT?`<div class="note"><b>Transferred from ${esc(last.fromName||last.from)}</b>${last.note?': '+esc(last.note):''}</div>`:''}
- <details><summary class="mu" style="cursor:pointer">History</summary><ul class="hist">${(t.history||[]).map(h=>`<li>${esc(new Date(h.time).toLocaleString('en-PH'))} · ${esc(h.action)}${h.by?' · '+esc(h.by):''}${h.note?' — '+esc(h.note):''}</li>`).join('')}</ul></details>
- ${open&&(mineT||isMgr())?`<div class="act" style="flex-wrap:wrap;margin-top:4px">${t.status==='Pending'&&mineT?`<button class="ghost" onclick="tStatus('${t.id}','In progress')">Start</button>`:''}<button class="pri" style="flex:none" onclick="tReg('${t.id}')">Open in register</button><button onclick="tXfer('${t.id}')">${ic('swap',15)} Transfer</button>${isMgr()?`<button class="dg" onclick="tCancel('${t.id}')">Cancel</button>`:''}</div>`:''}</div>`}
-async function tStatus(id,s){try{await tUp(id,{status:s,history:hi('Status: '+s)})}catch(e){toast(fmsg(e))}}
-function tReg(id){const t=TK.find(x=>x.id===id);if(!t)return;const miss=[];cart=[];
- (t.items||[]).forEach(i=>{
-  if(i.pre){cart.push({...i});return}
-  if(i.comps){const k=PK.find(x=>x.id===i.pk),its=k?k.items:i.comps;let ok=true;its.forEach(c=>{const p=P.find(x=>x.id===c.id);if(!p||(trk(p)&&stk(p)<c.qty*i.qty))ok=false});
-   if(!ok){miss.push(i.name);return}cart.push({id:i.id,pk:i.pk,name:i.name,price:k?ep(k):i.price,qty:i.qty,comps:its.map(c=>({id:c.id,name:c.name,qty:c.qty}))});return}
-  const p=P.find(x=>x.id===i.id);if(!p){miss.push(i.name);return}const q=trk(p)?Math.min(i.qty,stk(p)):i.qty;if(q>0)cart.push({id:p.id,name:p.name,price:ep(p),qty:q});if(q<i.qty)miss.push(i.name)});
- cust=t.customerName||'';disc=t.ds||'none';curTask=id;curOrder=t.orderId||'';tab='reg';render();
- if(miss.length)toast('Not enough stock for: '+miss.join(', '));if(t.status==='Pending')tStatus(id,'In progress')}
-function tCancel(id){ask('Cancel this task?','Reason',async v=>{if(!v)return;try{await tUp(id,{status:'Cancelled',history:hi('Cancelled',{note:v})})}catch(e){toast(fmsg(e))}},'text','Cancel task')}
-function tXfer(id){const t=TK.find(x=>x.id===id),to=targets(t.assignee);if(!to.length)return toast('There is no one else to transfer to.');
- openM(`<h3>Transfer task</h3><p class="mu">${esc(t.title)}</p><label>Transfer to</label><select id="x1">${to.map(o=>`<option value="${esc(o.email)}">${esc(o.name)}</option>`).join('')}</select><label>Reason (the receiver will see this)</label><input id="x2" maxlength="200" placeholder="e.g. Going on break, customer is waiting"><div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="tXferGo('${id}')">Transfer</button></div>`)}
-async function tXferGo(id){const note=$('x2').value.trim();if(!note)return toast('Please add a reason for the transfer.');
- const t=TK.find(x=>x.id===id),to=$('x1').value,nm=$('x1').selectedOptions[0].text;
- try{await tUp(id,{assignee:to,assigneeName:nm,previousAssignee:t.assignee,transferNote:note,status:'Pending',history:hi('Transferred',{from:t.assignee,fromName:t.assigneeName||who(t.assignee),to,toName:nm,note})});closeM();toast('Task transferred to '+nm)}catch(e){toast(fmsg(e))}}
-function taskM(){TI=[];const to=targets('');
- openM(`<h3>New task</h3><label>Task title</label><input id="k1" maxlength="100" placeholder="e.g. Deliver order to Maria"><div class="two"><div><label>Customer name</label><input id="k2" maxlength="80"></div><div><label>Assign to</label><select id="k3"><option value="__auto">Auto-assign (next employee)</option>${to.map(o=>`<option value="${esc(o.email)}">${esc(o.name)}</option>`).join('')}</select></div><div><label>Due date</label><input id="k4" type="date"></div><div><label>Amount to finish</label><input id="k5" type="number" inputmode="decimal" min="0" step="0.01"></div></div>
- <label>Items from your POS (optional)</label><div style="display:flex;gap:6px"><select id="k6" style="flex:1;min-width:0">${P.map(p=>`<option value="${p.id}">${esc(p.name)} — ${fmt(p.price)}</option>`).join('')}</select><input id="k7" type="number" min="1" value="1" style="width:72px"><button class="ghost" onclick="tiAdd()">${ic('plus',15)}</button></div><div id="kl"></div>
- <label>Notes</label><input id="k8" maxlength="300"><div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="taskGo()">Create task</button></div>`)}
-function tiAdd(){const id=$('k6').value,p=P.find(x=>x.id===id),q=Math.max(1,Math.floor(Number($('k7').value)||1));if(!p)return;const e=TI.find(x=>x.id===id);e?e.qty+=q:TI.push({id,name:p.name,price:Number(p.price),qty:q});tiUI()}
-function tiUI(){$('kl').innerHTML=TI.map((i,k)=>`<div class="line"><div><b>${esc(i.name)}</b> ×${i.qty}</div><b>${fmt(i.price*i.qty)}</b><button class="dg" onclick="TI.splice(${k},1);tiUI()">${ic('x',14)}</button></div>`).join('');if(TI.length)$('k5').value=TI.reduce((a,i)=>a+i.price*i.qty,0).toFixed(2)}
-async function taskGo(){const ti=$('k1').value.trim();if(!ti)return toast('Give the task a title.');const nm=$('k3').selectedOptions[0].text;
- try{await db.collection('tasks').add({kind:'task',title:ti,description:$('k8').value.trim(),customerName:$('k2').value.trim(),items:TI,amount:Number($('k5').value)||0,assignee:$('k3').value==='__auto'?'':$('k3').value,assigneeName:$('k3').value==='__auto'?'':nm,autoAssign:$('k3').value==='__auto',dueDate:$('k4').value,status:'Pending',adminEmail:me(),createdBy:U.name,createdByEmail:U.email,createdAt:FV.serverTimestamp(),createdMs:Date.now(),history:[{action:'Created',by:U.name,time:Date.now()}]});closeM();toast('Task created')}catch(e){toast(fmsg(e))}}
+/* ================= rentals & pre-orders + tasks + notifications + floating chat ================= */
+let RP=[],TK=[],tf='mine',curTask='',TI=[],AD={},boot=false;
+const ep=p=>{if(p.pre){const r=RP.find(x=>x.id===p.preId);return r?Number(r.price):Number(p.price)}const x=RP.find(r=>r.active!==false&&r.productId===p.id);return x?Number(x.price):Number(p.price)};
+function rpCard(){return`<div class="card wrap" style="margin-top:14px"><h3 style="margin:0 0 4px">Rentals &amp; pre-orders</h3><p class="mu" style="margin:0 0 12px">Offer an item on your online store for rent or pre-order, with its own price, deposit, and lead time.</p><div class="act" style="margin:0 0 12px"><button class="pri" style="flex:none" onclick="rpM('')">${ic('plus',15)} New rental / pre-order</button></div><table><tr><th>Item</th><th>Type</th><th>Price</th><th>Deposit</th><th>Lead time</th><th>Status</th><th></th></tr>${RP.map(r=>`<tr><td><b>${esc(r.name)}</b></td><td>${r.type==='rent'?'Rental':'Pre-order'}</td><td>${fmt(r.price)}</td><td>${fmt(r.deposit)}</td><td>${esc(r.leadTime||'—')}</td><td>${r.active===false?'<span class="st cx">Paused</span>':'<span class="st dn">Active</span>'}</td><td style="white-space:nowrap"><button class="ghost ib" onclick="shareOpen('rentpre','${r.id}')" aria-label="Share" title="Share">${ic('share',18)}</button> <button class="ghost" onclick="rpM('${r.id}')">Edit</button> <button onclick="rpTog('${r.id}')">${r.active===false?'Activate':'Pause'}</button> <button class="dg" onclick="rpDel('${r.id}')">Delete</button></td></tr>`).join('')||'<tr><td colspan="7" class="mu">None yet.</td></tr>'}</table></div>`}
+function rpM(id){const r=id?RP.find(x=>x.id===id):{type:'rent',active:true};if(!r)return;const bz=r.business||biz()||(B[0]&&B[0].name)||'';
+ openM(`<h3>${id?'Edit':'New'} rental / pre-order</h3><label>Name</label><input id="rp1" value="${esc(r.name||'')}"><div class="two"><div><label>Type</label><select id="rp2"><option value="rent" ${r.type==='rent'?'selected':''}>Rental</option><option value="preorder" ${r.type==='preorder'?'selected':''}>Pre-order</option></select></div><div><label>Price</label><input id="rp3" type="number" min="0" step="0.01" value="${esc(r.price??'')}"></div><div><label>Deposit</label><input id="rp4" type="number" min="0" step="0.01" value="${esc(r.deposit??0)}"></div><div><label>Lead time / rental period</label><input id="rp5" value="${esc(r.leadTime||'')}" placeholder="e.g. 3 days / 2 weeks"></div></div><label>Link to product (optional — uses its photo and price if left blank)</label><select id="rp6"><option value="">None</option>${P.filter(p=>!bz||p.business===bz).map(p=>`<option value="${p.id}" ${r.productId===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select><label>Description</label><input id="rp7" value="${esc(r.description||'')}" maxlength="300"><div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="rpSave('${id}','${esc(bz)}')">Save</button></div>`)}
+async function rpSave(id,bz){const n=$('rp1').value.trim(),pr=$('rp3').value;if(!n||pr==='')return toast('Name and price are required');
+ const pid=$('rp6').value,p=P.find(x=>x.id===pid),o={name:n,type:$('rp2').value,price:Number(pr),deposit:Number($('rp4').value)||0,leadTime:$('rp5').value.trim(),productId:pid,image:(p&&p.image)||'',description:$('rp7').value.trim(),business:bz,adminEmail:me(),active:id?(RP.find(x=>x.id===id)||{}).active!==false:true};
+ try{if(id)await db.collection('rentpre').doc(id).update(o);else await db.collection('rentpre').add(o);closeM();toast('Saved')}catch(e){toast(fmsg(e))}}
+async function rpTog(id){const r=RP.find(x=>x.id===id);if(!r)return;try{await db.collection('rentpre').doc(id).update({active:r.active===false})}catch(e){toast(fmsg(e))}}
+function rpDel(id){ask('Remove this item?',null,async()=>{try{await db.collection('rentpre').doc(id).delete()}catch(e){toast(fmsg(e))}},null,'Remove')}
 
-/* ================= v9: tasks, packages, expenses, alerts, chat ================= */
-const SEEN={};const saveLS=()=>{try{localStorage.setItem('jia-pos-set',JSON.stringify(SET))}catch(e){}};
-function applyTheme(){const t=SET.theme||'auto';let d=t==='dark';if(t==='auto'){try{d=matchMedia('(prefers-color-scheme: dark)').matches}catch(e){}}document.documentElement.dataset.theme=d?'dark':'light'}
-function setTheme(v){SET.theme=['auto','light','dark'].includes(v)?v:'auto';saveLS();applyTheme()}
-try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if((SET.theme||'auto')==='auto')applyTheme()})}catch(e){}
-applyTheme();
-function dsel(v){if(v==='amt'){ask('Manual discount','Discount amount ('+SET.cur+')',x=>{const a=Number(x);disc=a>0?'amt:'+a:'none';cartUI()},'number','Apply');cartUI();return}disc=v;cartUI()}
-const selOpts=pk=>(pk&&PKv().filter(pkOk).length?`<optgroup label="Packages">${PKv().filter(pkOk).map(k=>`<option value="pk:${k.id}">${esc(k.name)} — ${fmt(k.price)}</option>`).join('')}</optgroup>`:'')+`<optgroup label="Items">${P.map(p=>`<option value="${p.id}">${esc(p.name)} — ${fmt(p.price)}</option>`).join('')}</optgroup>`;
-function lineFor(id,q){if(id.startsWith('pk:')){const k=PK.find(x=>x.id===id.slice(3));return k?{id,pk:k.id,name:k.name,price:ep(k),qty:q,comps:k.items.map(c=>({id:c.id,name:c.name,qty:c.qty}))}:null}const p=P.find(x=>x.id===id);return p?{id,name:p.name,price:Number(p.price),qty:q}:null}
-function taskM(){TI=[];const to=targets('').sort((a,b)=>(b.email===U.email)-(a.email===U.email));
- openM(`<h3>New task</h3><label>Task title</label><input id="k1" maxlength="100" placeholder="e.g. Deliver order to Maria"><div class="two"><div><label>Customer name</label><input id="k2" maxlength="80"></div><div><label>Assign to</label><select id="k3"><option value="__auto">Auto-assign (next employee)</option>${to.map(o=>`<option value="${esc(o.email)}">${esc(o.name)}</option>`).join('')}</select></div><div><label>Due date</label><input id="k4" type="date"></div><div><label>Discount amount (optional)</label><input id="k9" type="number" inputmode="decimal" min="0" step="0.01" oninput="tkTot()"></div></div>
- <label>Add items or packages from your POS</label><div style="display:flex;gap:6px"><select id="k6" style="flex:1;min-width:0">${selOpts(true)}</select><input id="k7" type="number" min="1" value="1" style="width:72px"><button class="ghost" onclick="tiAdd()">${ic('plus',15)}</button></div><div id="kl"></div><div class="row"><b>Amount to finish</b><b id="kt">${fmt(0)}</b></div>
- <label>Notes</label><input id="k8" maxlength="300"><div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="taskGo()">Create task</button></div>`)}
-function tiAdd(){const id=$('k6').value,q=Math.max(1,Math.floor(Number($('k7').value)||1)),l=lineFor(id,q);if(!l)return;const e=TI.find(x=>x.id===id);e?e.qty+=q:TI.push(l);tiUI()}
-function tiUI(){$('kl').innerHTML=TI.map((i,k)=>`<div class="line"><div><b>${esc(i.name)}</b> ×${i.qty}${i.pk?' <span class="mu">(package)</span>':''}</div><b>${fmt(i.price*i.qty)}</b><button class="dg" onclick="TI.splice(${k},1);tiUI()">${ic('x',14)}</button></div>`).join('');
- if($('k5')&&!$('k5').dataset.m)$('k5').value=TI.reduce((a,i)=>a+i.price*i.qty,0).toFixed(2);if($('kt'))tkTot()}
-function tkTot(){const d=Math.max(0,Number($('k9').value)||0);$('kt').textContent=fmt(calc(TI,d>0?'amt:'+d:'none').total)}
-async function taskGo(){const ti=$('k1').value.trim();if(!ti)return toast('Give the task a title.');if(!TI.length)return toast('Add at least one item or package.');
- const nm=$('k3').selectedOptions[0].text,d=Math.max(0,Number($('k9').value)||0),ds=d>0?'amt:'+d:'none';
- try{await db.collection('tasks').add({kind:'task',title:ti,description:$('k8').value.trim(),customerName:$('k2').value.trim(),items:TI,ds,amount:calc(TI,ds).total,assignee:$('k3').value==='__auto'?'':$('k3').value,assigneeName:$('k3').value==='__auto'?'':nm,autoAssign:$('k3').value==='__auto',dueDate:$('k4').value,status:'Pending',adminEmail:me(),createdBy:U.name,createdByEmail:U.email,createdAt:FV.serverTimestamp(),createdMs:Date.now(),history:[{action:'Created',by:U.name,time:Date.now()}]});closeM();toast('Task created')}catch(e){toast(fmsg(e))}}
-function saveTaskM(){if(!cart.length)return;const to=targets('').sort((a,b)=>(b.email===U.email)-(a.email===U.email));
- openM(`<h3>Save as task</h3><p class="mu">The items wait here until the task is paid at the register.</p><label>Title</label><input id="s1" maxlength="100" value="${esc(cust?'Order for '+cust:'Order')}"><label>Assign to</label><select id="s2"><option value="__auto">Auto-assign (next employee)</option>${to.map(o=>`<option value="${esc(o.email)}">${esc(o.name)}</option>`).join('')}</select><label>Notes</label><input id="s3" maxlength="300"><div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="saveTaskGo()">Save task</button></div>`)}
-async function saveTaskGo(){const ti=$('s1').value.trim()||'Order',nm=$('s2').selectedOptions[0].text,lines=cart.map(l=>({...l})),c=calc(lines,disc);
- try{await db.collection('tasks').add({kind:'task',title:ti,description:$('s3').value.trim(),customerName:cust.trim(),items:lines,ds:disc,amount:c.total,assignee:$('s2').value==='__auto'?'':$('s2').value,assigneeName:$('s2').value==='__auto'?'':nm,autoAssign:$('s2').value==='__auto',orderId:curOrder||'',status:'Pending',adminEmail:me(),createdBy:U.name,createdByEmail:U.email,createdAt:FV.serverTimestamp(),createdMs:Date.now(),history:[{action:'Created',by:U.name,time:Date.now()}]});
-  if(curOrder)tUp(curOrder,{status:'Task created',history:hi('Saved as a task')}).catch(()=>{});
-  cart=[];disc='none';cust='';curOrder='';curTask='';cartOpen=false;closeM();render();toast('Saved as task for '+nm)}catch(e){toast(fmsg(e))}}
+/* tasks */
+const fin=t=>t.status==='Completed'||t.status==='Cancelled';
+const myOpen=()=>TK.filter(t=>!fin(t)&&(t.assignee===U.email||(isMgr()&&(!t.assignee||t.assignee==='__auto'||!targets('').some(o=>o.email===t.assignee)))));
+const who=em=>em==='__auto'||!em?'Unassigned':(ST.find(s=>s.email===em)||{}).name||(em===U.email?U.name:em);
+const hi=a=>FV.arrayUnion({action:a,by:U.name,time:Date.now()});
+const tUp=(id,d)=>db.collection('tasks').doc(id).update(d);
+const stCls=s=>s==='Completed'?'dn':s==='In progress'?'ip':s==='Cancelled'?'cx':'pn';
+function vTasks(){const L=TK.filter(t=>tf==='mine'?t.assignee===U.email:tf==='open'?!fin(t):tf==='done'?fin(t):true);
+ return`<div class="chips"><button class="${tf==='mine'?'on':''}" onclick="tf='mine';render()">My tasks (${TK.filter(t=>!fin(t)&&t.assignee===U.email).length})</button><button class="${tf==='open'?'on':''}" onclick="tf='open';render()">All open (${TK.filter(t=>!fin(t)).length})</button><button class="${tf==='done'?'on':''}" onclick="tf='done';render()">Completed (${TK.filter(t=>fin(t)).length})</button><button class="${tf==='all'?'on':''}" onclick="tf='all';render()">All</button><button class="pri" style="margin-left:auto" onclick="taskM()">${ic('plus',15)} New task</button></div>
+ <div class="tgrid">${L.map(t=>{const mine=t.assignee===U.email,can=mine||isMgr()||!t.assignee||t.assignee==='__auto';
+  return`<div class="card tcard"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(t.title)}</b><span class="st ${stCls(t.status)}">${esc(t.status)}</span></div>
+  <div class="mu">Assigned to: <b>${esc(t.assigneeName||who(t.assignee))}</b> · By ${esc(t.createdBy||'')}</div>${t.description?`<div>${esc(t.description)}</div>`:''}
+  ${t.customerName?`<div class="mu">Customer: ${esc(t.customerName)}${t.amount?' · '+fmt(t.amount):''}</div>`:''}
+  ${(t.items||[]).length?`<div class="mu">${t.items.map(i=>esc(i.name)+' ×'+i.qty).join(', ')}</div>`:''}
+  ${t.note?`<div class="note"><b>Note:</b> ${esc(t.note)}</div>`:''}${t.transferNote?`<div class="note"><b>Transfer note:</b> ${esc(t.transferNote)}</div>`:''}
+  <div class="act" style="flex-wrap:wrap">${!fin(t)&&can?`<button class="ghost" onclick="tProg('${t.id}')">${t.status==='In progress'?'Add note':'Start / note'}</button>`:''}
+  ${!fin(t)&&can&&(t.items||[]).length?`<button class="pri" onclick="tPay('${t.id}')">Take payment</button>`:''}
+  ${!fin(t)&&can&&!(t.items||[]).length?`<button class="pri" onclick="tDone('${t.id}')">Complete</button>`:''}
+  ${!fin(t)&&can?`<button onclick="tTrans('${t.id}')">Transfer</button>`:''}
+  ${!fin(t)&&isMgr()?`<button class="dg" onclick="tCancel('${t.id}')">Cancel</button>`:''}</div>
+  ${(t.history||[]).length?`<ul class="hist">${t.history.slice(-3).map(h=>`<li>${esc(h.action)} — ${esc(h.by)} · ${tmd(h.time)}</li>`).join('')}</ul>`:''}</div>`}).join('')||'<p class="mu">No tasks here.</p>'}</div>`}
+function targets(ex){const a=[];if(U.adminEmail&&U.adminEmail!==ex)a.push({email:U.adminEmail,name:'Owner ('+(U.adminEmail)+')'});
+ ST.filter(s=>String(s.status||'Active').toLowerCase()==='active'&&s.email!==ex).forEach(s=>a.push({email:s.email,name:s.name+' ('+s.role+')'}));return a}
+function taskM(){const to=targets('');openM(`<h3>New task</h3><label>Title</label><input id="tk1"><label>Details</label><input id="tk2"><label>Assign to</label><select id="tk3"><option value="__auto">Auto-assign (next employee)</option>${to.map(o=>`<option value="${esc(o.email)}">${esc(o.name)}</option>`).join('')}</select><div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="taskGo()">Create</button></div>`)}
+async function taskGo(){const tl=$('tk1').value.trim();if(!tl)return toast('Title is required');const em=$('tk3').value,nm=$('tk3').selectedOptions[0].text;
+ try{await db.collection('tasks').add({kind:'task',title:tl,description:$('tk2').value.trim(),assignee:em,assigneeName:nm,status:'Pending',adminEmail:me(),createdBy:U.name,createdByEmail:U.email,createdAt:FV.serverTimestamp(),createdMs:Date.now(),history:[{action:'Created',by:U.name,time:Date.now()}]});closeM();toast('Task created')}catch(e){toast(fmsg(e))}}
+function tProg(id){const t=TK.find(x=>x.id===id)||{};openM(`<h3>Update task</h3><label>Note</label><input id="tn" value="${esc(t.note||'')}"><div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="tProgGo('${id}')">Save</button></div>`)}
+async function tProgGo(id){const n=$('tn').value.trim();try{await tUp(id,{status:'In progress',note:n,history:hi(n?'Updated: '+n:'Started')});closeM()}catch(e){toast(fmsg(e))}}
+function tPay(id){const t=TK.find(x=>x.id===id);if(!t)return;cart=t.items.map(i=>({...i}));cust=t.customerName||'';disc=t.ds||'none';curTask=id;curOrder=t.orderId||'';tab='reg';closeM();render()}
+async function tDone(id){try{await tUp(id,{status:'Completed',completedAt:Date.now(),history:hi('Completed')})}catch(e){toast(fmsg(e))}}
+function tTrans(id){const t=TK.find(x=>x.id===id)||{},to=targets(t.assignee);
+ openM(`<h3>Transfer task</h3><label>Send to</label><select id="tt1">${to.map(o=>`<option value="${esc(o.email)}">${esc(o.name)}</option>`).join('')}</select><label>Reason / note</label><input id="tt2"><div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="tTransGo('${id}')">Transfer</button></div>`)}
+async function tTransGo(id){const t=TK.find(x=>x.id===id)||{},em=$('tt1').value,nm=$('tt1').selectedOptions[0].text,rs=$('tt2').value.trim();
+ try{await tUp(id,{previousAssignee:t.assignee||'',assignee:em,assigneeName:nm,transferNote:rs,status:'Pending',history:hi('Transferred to '+nm+(rs?': '+rs:''))});closeM();toast('Transferred to '+nm)}catch(e){toast(fmsg(e))}}
+function tCancel(id){ask('Cancel this task?','Reason',async r=>{try{await tUp(id,{status:'Cancelled',cancelReason:r,history:hi('Cancelled'+(r?': '+r:''))})}catch(e){toast(fmsg(e))}})}
 
-/* ================= customer chats (online store) ================= */
-function vCC(){const L=CC.filter(ccMine);const c=CC.find(x=>x.id===ccOpen&&ccMine(x));
- const list=L.length?L.map(x=>`<button class="card" style="width:100%;text-align:left;cursor:pointer;margin-bottom:8px;${x.id===ccOpen?'border-color:var(--ac)':''}" onclick="ccPick(this.dataset.i)" data-i="${esc(x.id)}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(x.customerName||x.customerEmail)}</b>${x.status==='ended'?'<span class="mu" style="font-size:11px">Ended</span>':x.unreadStaff?'<span class="bd" style="position:static">new</span>':''}</div><div class="mu" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.lastText||'')}</div><div class="mu" style="font-size:11px">${x.assignee?'Handled by '+esc(x.assigneeName||who(x.assignee)):'Assigning...'} · ${x.lastAt?tmd(x.lastAt):''}</div></button>`).join(''):'<div class="card mu">No customer messages yet. When a customer chats from your online store, the conversation is handed to one team member automatically.</div>';
- return`<div class="ccw" style="display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:12px"><div class="ccl" style="${c?'':''}">${list}</div><div class="card ccp" style="display:flex;flex-direction:column;min-height:55vh">${c?`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b>${esc(c.customerName||c.customerEmail)}</b><div class="mu" style="font-size:12px">${esc(c.customerEmail)} · ${c.assignee?'Handled by '+esc(c.assigneeName||who(c.assignee)):'Unassigned'}</div>${c.transferNote&&c.previousAssignee?`<div class="mu" style="font-size:12px">Transferred from ${esc(who(c.previousAssignee))}: ${esc(c.transferNote)}</div>`:''}</div><div style="display:flex;gap:6px">${c.status!=='ended'?`<button class="pill ghost" onclick="ccXfer()">Transfer</button><button class="pill ghost" onclick="ccEnd()">End chat</button>`:''}${isMgr()&&c.status!=='ended'?`<button class="pill ghost" onclick="ccReassign()">Reassign</button>`:''}</div></div><div id="ccm" style="flex:1;overflow-y:auto;margin:10px 0;display:flex;flex-direction:column;gap:6px;max-height:50vh"></div>${c.status==='ended'?'<div class="mu" style="text-align:center">This chat has ended. If the customer writes again, a new chat starts and is assigned automatically.</div>':'<form onsubmit="ccSend(event)" style="display:flex;gap:8px"><input id="cct" placeholder="Reply to customer..." maxlength="1000" autocomplete="off" style="flex:1"><button class="pill" type="submit">Send</button></form>'}`:'<div class="mu" style="margin:auto">Select a conversation.</div>'}</div></div><style>@media(max-width:760px){.ccw{grid-template-columns:1fr!important}}
-/* ---- scrolling fixes + hidden scrollbars (keeps the per-device layouts above) ---- */
-html,body{overflow-x:clip;overscroll-behavior-y:auto}
-/* Tables and chip rows only scroll sideways; they must never trap vertical page scrolling. */
-.wrap,.chips,.tools,#nav{overflow-y:hidden;overscroll-behavior:auto;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
-.md{overscroll-behavior:contain}
-.cart,.spl,#mlog,#ccm{overscroll-behavior:auto}
-#main{overflow:visible}
-/* Hide scrollbars on the side menu, menu strip, chips and toolbars (they still scroll by touch, wheel and drag) */
-#side,#nav,.chips,.tools,.wrap{scrollbar-width:none;-ms-overflow-style:none}
-#side::-webkit-scrollbar,#nav::-webkit-scrollbar,.chips::-webkit-scrollbar,.tools::-webkit-scrollbar,.wrap::-webkit-scrollbar{display:none;width:0;height:0}
-@media (min-width:701px){#side{overflow-y:auto;overflow-x:hidden;overscroll-behavior:auto}}
-@media (max-width:700px){.wrap{overflow:visible}}
+/* round-robin auto-assign for new orders and unassigned tasks */
+let rrBusy=false;
+async function rrAssign(){if(rrBusy||!U||!navigator.onLine||!STL)return;
+ const pool=ST.filter(s=>String(s.status||'Active').toLowerCase()==='active').map(s=>s.email);if(!pool.length)return;
+ const need=[...O.filter(o=>!o.assignee&&!['Completed','Task created'].includes(o.status)),...TK.filter(t=>!fin(t)&&(!t.assignee||t.assignee==='__auto'))];if(!need.length)return;
+ rrBusy=true;try{const ref=db.collection('meta').doc((me()+'_rr').replace(/[^\w]/g,'_'));
+  for(const item of need){await db.runTransaction(async tx=>{const tr=db.collection('tasks').doc(item.id),[ts,ms]=await Promise.all([tx.get(tr),tx.get(ref)]);if(!ts.exists)return;const d=ts.data();if(d.assignee&&d.assignee!=='__auto')return;
+   const idx=((ms.exists?ms.data().idx:0)||0)%pool.length,em=pool[idx],nm=who(em);
+   tx.set(ref,{idx:idx+1,adminEmail:me()},{merge:true});
+   tx.update(tr,{assignee:em,assigneeName:nm,autoAssigned:true,history:FV.arrayUnion({action:'Auto-assigned to '+nm,by:'System',time:Date.now()})})})}
+ }catch(e){}finally{rrBusy=false}}
 
-/* Barcode scanner: a compact window instead of taking over the screen. The dim backdrop is the box-shadow. */
-#sc{inset:auto!important;left:50%;top:50%;transform:translate(-50%,-50%);width:min(94vw,460px);max-height:min(90dvh,600px);border-radius:18px;overflow:hidden;box-shadow:0 0 0 100vmax rgba(0,0,0,.6),0 20px 50px rgba(0,0,0,.5);background:#0b0b0b}
-#sc .sc-top{padding:12px 14px 8px}
-#sc .sc-box{flex:none;height:clamp(190px,32dvh,280px);border-radius:12px;margin:0 12px}
-#sc .sc-line{left:8%;right:8%}
-#sc .sc-s{padding:8px 14px;font-size:13px}
-#sc .sc-bt{padding:4px 12px 12px}
-@media (max-height:480px){#sc{width:min(78vw,520px)}#sc .sc-box{height:clamp(120px,40dvh,200px)}}
+/* notifications */
+function notify(kind,title,body,go){
+ if(!SET.mute){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.type=kind==='msg'?'sine':'triangle';o.frequency.setValueAtTime(kind==='msg'?660:523,a.currentTime);o.frequency.exponentialRampToValueAtTime(kind==='msg'?880:784,a.currentTime+.14);g.gain.setValueAtTime(.14,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.28);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.3)}catch(e){}}
+ if(navigator.vibrate)try{navigator.vibrate(kind==='msg'?[80,50,80]:[140,60,140])}catch(e){}
+ const n=$('nt');if(n){n.innerHTML=`<b>${esc(title)}</b><span>${esc(body||'')}</span>`;n.onclick=()=>{n.classList.remove('show');if(go)go()};n.classList.add('show');clearTimeout(n.t);n.t=setTimeout(()=>n.classList.remove('show'),4500)}
+ try{if('Notification'in window&&Notification.permission==='granted'&&document.hidden){const bn=new Notification(title,{body:body||''});bn.onclick=()=>{window.focus();if(go)go()}}}catch(e){}}
+function askPush(){if('Notification'in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{})}
+addEventListener('pointerdown',askPush,{once:true});
 
-/* ---- no visible scrollbars anywhere (scrolling itself still works by wheel, touch, keyboard and drag) ---- */
-*{scrollbar-width:none;-ms-overflow-style:none}
-*::-webkit-scrollbar{display:none;width:0;height:0}
-</style>`}
-function ccRefresh(){if(!U||ctab()!=='cc')return;const i=$('cct'),v=i?i.value:'',f=i&&document.activeElement===i;render();const j=$('cct');if(j&&v){j.value=v;if(f)j.focus()}}
-function ccPick(id){ccOpen=id;render();ccSync()}
-let ccUnsub=null;
-function ccSync(){if(ccUnsub){ccUnsub();ccUnsub=null}CCO=0;const c=CC.find(x=>x.id===ccOpen&&ccMine(x));if(!c||ctab()!=='cc')return;CCO=1;
- ccUnsub=db.collection('custMsgs').where('adminEmail','==',me()).where('cid','==',c.id).onSnapshot(s=>{CCM=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.timestamp||0)-(b.timestamp||0));ccPaint();
-  const cc=CC.find(x=>x.id===ccOpen);if(cc&&cc.unreadStaff&&(isMgr()||cc.assignee===U.email)&&ccUn!==cc.id+'|'+cc.lastAt){ccUn=cc.id+'|'+cc.lastAt;db.collection('custChats').doc(cc.id).update({unreadStaff:false}).catch(()=>{})}},e=>toast(fmsg(e)))}
-function ccPaint(){const el=$('ccm');if(!el)return;el.innerHTML=CCM.length?CCM.map(m=>m.system?`<div class="mu" style="align-self:center;font-size:11px">${esc(m.text)} · ${tmd(m.timestamp)}</div>`:`<div style="align-self:${m.sender==='staff'?'flex-end':'flex-start'};max-width:80%;background:${m.sender==='staff'?'var(--ac2)':'var(--soft)'};color:${m.sender==='staff'?'#fff':'var(--tx)'};padding:8px 12px;border-radius:14px"><div style="font-size:11px;opacity:.75;font-weight:700">${esc(m.senderName||'')}</div><div style="white-space:pre-wrap;word-break:break-word">${esc(m.text)}</div>${m.prod?`<div class="pcard" style="margin-top:6px;background:#fff;color:#241b14">${/^https:/.test(m.prod.image||'')?`<img src="${esc(m.prod.image)}" alt="" onclick="lbOpen(this.src)">`:''}<div><b>${esc(m.prod.name)}</b><div>${fmt(m.prod.price||0)}</div>${/^https:\/\//.test(m.prod.url||'')?`<a href="${esc(m.prod.url)}" target="_blank" rel="noopener" style="font-size:12px;font-weight:700">Open in store</a>`:''}</div></div>`:''}<div style="font-size:10px;opacity:.7;margin-top:2px">${tmd(m.timestamp)}</div></div>`).join(''):'<div class="mu" style="margin:auto">No messages yet.</div>';el.scrollTop=el.scrollHeight}
-function ccXfer(){const c=CC.find(x=>x.id===ccOpen);if(!c)return;if(!(isMgr()||c.assignee===U.email))return toast('This customer is assigned to '+(c.assigneeName||who(c.assignee)));
- const to=targets(c.assignee);if(!to.length)return toast('There is no one else to transfer to.');
- openM(`<h3>Transfer chat</h3><label>Hand ${esc(c.customerName||'this customer')} to</label><select id="cx1">${to.map(o=>`<option value="${esc(o.email)}">${esc(o.name||o.email)}</option>`).join('')}</select><label>Note for them (optional)</label><input id="cx2" maxlength="140" placeholder="e.g. asking about a refund"><div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="ccXferGo()">Transfer</button></div>`)}
-async function ccXferGo(){const c=CC.find(x=>x.id===ccOpen),em=$('cx1').value,p=targets(c?c.assignee:'').find(o=>o.email===em),note=$('cx2').value.trim();if(!c||!p)return;const now=Date.now(),nm=p.name||em;
- try{const b=db.batch();b.update(db.collection('custChats').doc(c.id),{assignee:em,assigneeName:nm,previousAssignee:c.assignee||U.email,transferNote:note,autoAssigned:false,unreadStaff:true,lastAt:now});
-  b.set(db.collection('custMsgs').doc(),{cid:c.id,adminEmail:me(),customerEmail:c.customerEmail,sender:'staff',senderName:U.name||'Staff',senderEmail:U.email,system:true,text:'Chat transferred from '+(U.name||'staff')+' to '+nm,timestamp:now});
-  await b.commit();closeM();toast('Chat transferred to '+nm)}catch(er2){toast(fmsg(er2))}}
-async function ccEnd(){const c=CC.find(x=>x.id===ccOpen);if(!c||c.status==='ended')return;if(!(isMgr()||c.assignee===U.email))return toast('This customer is assigned to '+(c.assigneeName||who(c.assignee)));
- ask('End this chat?',null,async()=>{const now=Date.now();
-  try{const b=db.batch();b.update(db.collection('custChats').doc(c.id),{status:'ended',endedBy:U.email,endedAt:now,lastText:'Chat ended by '+(U.name||'staff'),lastAt:now,unreadCust:true,unreadStaff:false});
-   b.set(db.collection('custMsgs').doc(),{cid:c.id,adminEmail:me(),customerEmail:c.customerEmail,sender:'staff',senderName:U.name||'Staff',senderEmail:U.email,system:true,text:'Chat ended by '+(U.name||'staff'),timestamp:now});await b.commit();toast('Chat ended')}catch(er2){toast(fmsg(er2))}},null,'End chat')}
-async function ccSend(e){e.preventDefault();const c=CC.find(x=>x.id===ccOpen);if(c&&c.status==='ended')return toast('This chat has ended.');const inp=$('cct');const t=(inp.value||'').trim();if(!c||!t)return;
- if(!isMgr()&&c.assignee!==U.email)return toast('This customer is assigned to '+(c.assigneeName||who(c.assignee)));
- inp.value='';const now=Date.now();
- try{const b=db.batch();b.update(db.collection('custChats').doc(c.id),{lastText:t.slice(0,200),lastAt:now,unreadCust:true,unreadStaff:false});
-  b.set(db.collection('custMsgs').doc(),{cid:c.id,adminEmail:me(),customerEmail:c.customerEmail,sender:'staff',senderName:U.name||'Staff',senderEmail:U.email,text:t,timestamp:now});await b.commit()}catch(er2){inp.value=t;toast(fmsg(er2))}}
-function ccReassign(){const c=CC.find(x=>x.id===ccOpen);if(!c)return;const to=targets('');
- openM(`<h3>Reassign chat</h3><label>Hand ${esc(c.customerName||'this customer')} to</label><select id="ccr">${to.map(o=>`<option value="${esc(o.email)}" ${o.email===c.assignee?'selected':''}>${esc(o.name||o.email)}</option>`).join('')}</select><div class="row" style="margin-top:12px"><button class="pill ghost" onclick="closeM()">Cancel</button><button class="pill" onclick="ccReassignGo()">Reassign</button></div>`)}
-async function ccReassignGo(){const c=CC.find(x=>x.id===ccOpen),em=$('ccr').value,p=targets('').find(o=>o.email===em);if(!c||!p)return;
- try{await db.collection('custChats').doc(c.id).update({assignee:em,assigneeName:p.name||em,unreadStaff:true});closeM();toast('Chat reassigned to '+(p.name||em))}catch(er2){toast(fmsg(er2))}}
-
-/* ================= team: staff + businesses + time clock + payroll ================= */
-let PRA=[],PRM=null,PAYH=[];
-/* sale price: saleType 'amt' (price off) or 'pct' (% off) + saleVal, set in the Store catalog; used by the register and the online store */
-const ep=x=>{const p=Number(x.price)||0,v=Number(x.saleVal)||0;if(!v||!x.saleType)return p;return Math.max(0,Math.round((x.saleType==='pct'?p*(1-Math.min(100,v)/100):p-v)*100)/100)};
-function vTeam(){const subs=isAd()?[['clock','Time clock & payroll'],['staff','Employees'],['biz','Businesses']]:[];
- if(!subs.some(x=>x[0]===teamSub))teamSub='clock';
- return(subs.length?`<div class="chips" style="margin:0 0 12px">${subs.map(x=>`<button class="${teamSub===x[0]?'on':''}" onclick="teamSub='${x[0]}';render()">${x[1]}</button>`).join('')}</div>`:'')+({clock:vClock,staff:vStaff,biz:vBiz}[teamSub])()}
-const payOf=(email,pr)=>{const rate=Number(pr.rate)||0,ot=Number(pr.otRate)||0,lim=Number(pr.otAfter)||8,from=Number(pr.payStart)||0;
- const R=(email===U.email&&!isAd()?A:AA).filter(x=>x.email===email&&x.timeOut&&Number(x.totalMs)>0&&(x.timeIn||0)>=from);let reg=0,o=0;
- R.forEach(x=>{const h=x.totalMs/36e5;reg+=Math.min(h,lim);o+=Math.max(0,h-lim)});
- return{rate,otRate:ot,lim,from,days:R.length,reg,ot:o,regPay:reg*rate,otPay:o*ot,total:reg*rate+o*ot}};
-const fdt=ms=>ms?new Date(ms).toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'}):'—';
-function payMine(){if(isAd())return'';
- if(!PRM)return`<div class="card" style="margin-top:14px"><h3 style="margin:0 0 4px">Payroll</h3><p class="mu" style="margin:0">Your hourly rate has not been set yet. Ask your owner to add it.</p></div>`;
- const p=payOf(U.email,PRM);
- return`<div class="card" style="margin-top:14px"><h3 style="margin:0 0 4px">Payroll</h3><div class="mu">Pay period started ${fdt(p.from)} · counts until you mark your payroll as received</div>
- <div class="row" style="margin-top:8px"><span>Regular hours (${p.days} day${p.days===1?'':'s'})</span><b>${p.reg.toFixed(2)} h × ${fmt(p.rate)} = ${fmt(p.regPay)}</b></div>
- <div class="row"><span>Overtime (over ${p.lim} h a day)</span><b>${p.ot.toFixed(2)} h × ${fmt(p.otRate)} = ${fmt(p.otPay)}</b></div>
- <div class="row" style="margin-top:6px"><b>Total to receive</b><span class="tot">${fmt(p.total)}</span></div>
- <div class="act"><button class="pri" ${p.total>0?'':'disabled'} onclick="recvM()">Received payroll</button></div>
- ${PAYH.length?`<h4 style="margin:14px 0 6px">Past payrolls</h4><table><tr><th>Received</th><th>Period</th><th>Hours</th><th>Amount</th></tr>${PAYH.slice(0,12).map(x=>`<tr><td>${fdt(x.receivedAt)}</td><td>${fdt(x.from)} – ${fdt(x.to)}</td><td>${(x.regHours||0).toFixed(2)} + ${(x.otHours||0).toFixed(2)} OT</td><td>${fmt(x.total)}</td></tr>`).join('')}</table>`:''}</div>`}
-function recvM(){if(!PRM)return;const p=payOf(U.email,PRM);if(!(p.total>0))return toast('Nothing to receive yet.');
- openM(`<h3>Did you receive your payroll?</h3><p class="mu">Period ${fdt(p.from)} to today</p><div class="row"><span>Regular ${p.reg.toFixed(2)} h</span><b>${fmt(p.regPay)}</b></div><div class="row"><span>Overtime ${p.ot.toFixed(2)} h</span><b>${fmt(p.otPay)}</b></div><div class="row"><b>Total</b><span class="tot">${fmt(p.total)}</span></div><p class="mu" style="margin-top:8px">Tap <b>Yes</b> only if you were already paid this amount. Your next pay period will start right now.</p><div class="act"><button class="ghost" onclick="closeM()">No</button><button class="pri" id="rcy" onclick="recvGo()">Yes, I received it</button></div>`,1)}
-async function recvGo(){const b=$('rcy');if(b){if(b.disabled)return;b.disabled=true}if(!PRM)return;const p=payOf(U.email,PRM);if(!(p.total>0)){closeM();return}const now=Date.now();
- try{if(!navigator.onLine)throw Error('Reconnect to the internet to confirm your payroll.');const bt=db.batch();
-  bt.set(db.collection('payrolls').doc(),{adminEmail:me(),email:U.email,name:U.name||U.email,from:p.from,to:now,days:p.days,regHours:p.reg,otHours:p.ot,rate:p.rate,otRate:p.otRate,regPay:p.regPay,otPay:p.otPay,total:p.total,receivedAt:now});
-  bt.update(db.collection('payRates').doc(U.email),{payStart:now});await bt.commit();closeM();toast('Payroll marked as received')}catch(e){if(b)b.disabled=false;toast(fmsg(e))}}
-function payTeam(){if(!isAd())return'';
- const rows=ST.map(s=>{const pr=PRA.find(x=>x.id===s.email);if(!pr)return`<tr><td><b>${esc(s.name)}</b></td><td colspan="6" class="mu">No rate set. Tap Edit on the Employees tab.</td></tr>`;const p=payOf(s.email,pr);
-  return`<tr><td><b>${esc(s.name)}</b></td><td>${fmt(p.rate)} / ${fmt(p.otRate)}</td><td>${fdt(p.from)}</td><td>${p.reg.toFixed(2)}</td><td>${p.ot.toFixed(2)}</td><td><b>${fmt(p.total)}</b></td><td></td></tr>`}).join('');
- return`<h3 style="margin:18px 0 8px">Payroll (accrued, not yet received)</h3><div class="card wrap"><p class="mu" style="margin:0 0 8px">Calculated from time-clock hours since each employee's last confirmed payroll (or their start). Employees confirm receipt on their own Time clock tab.</p><table><tr><th>Employee</th><th>Rate / OT rate per hour</th><th>Period start</th><th>Reg h</th><th>OT h</th><th>Due</th><th></th></tr>${rows||'<tr><td colspan="7" class="mu">No employees yet.</td></tr>'}</table></div>
- <h3 style="margin:18px 0 8px">Payroll received</h3><div class="card wrap"><table><tr><th>Received</th><th>Employee</th><th>Period</th><th>Hours</th><th>Amount</th></tr>${PAYH.slice(0,40).map(x=>`<tr><td>${fdt(x.receivedAt)}</td><td>${esc(x.name||x.email)}</td><td>${fdt(x.from)} – ${fdt(x.to)}</td><td>${(x.regHours||0).toFixed(2)} + ${(x.otHours||0).toFixed(2)} OT</td><td>${fmt(x.total)}</td></tr>`).join('')||'<tr><td colspan="5" class="mu">Nothing received yet.</td></tr>'}</table></div>`}
-
-/* ================= sales + expenses + reports (with employee salaries) ================= */
-function vFin(){const subs=[['sales','Sales'],['exp','Expenses']].concat(isMgr()?[['rep','Reports & profit']]:[]);if(!subs.some(x=>x[0]===finSub))finSub='sales';
- return`<div class="chips" style="margin:0 0 12px">${subs.map(x=>`<button class="${finSub===x[0]?'on':''}" onclick="finSub='${x[0]}';render()">${x[1]}</button>`).join('')}</div>`+({sales:vSales,exp:vExp,rep:vRep}[finSub])()}
-/* Employee salary cost for a period, from time-clock hours x each employee's rates (owner only: rates are private).
-   Regular hours up to the daily OT threshold are paid at the hourly rate, hours beyond it at the OT rate. */
-function salaryCost(s0){const o={total:0,reg:0,ot:0,regPay:0,otPay:0,noRate:0,people:0};if(!isAd())return o;
- const inBiz=em=>{if(!biz())return true;const st=ST.find(x=>x.email===em);return !st||st.business===biz()};
- const seen=new Set();
- AA.filter(x=>x.timeOut&&Number(x.totalMs)>0&&(x.timeIn||0)>=s0&&inBiz(x.email)).forEach(x=>{const pr=PRA.find(p=>p.id===x.email);if(!pr){seen.add('!'+x.email);return}
-  seen.add(x.email);const rate=Number(pr.rate)||0,ot=Number(pr.otRate)||0,lim=Number(pr.otAfter)||8,h=x.totalMs/36e5,r=Math.min(h,lim),w=Math.max(0,h-lim);
-  o.reg+=r;o.ot+=w;o.regPay+=r*rate;o.otPay+=w*ot});
- o.total=o.regPay+o.otPay;o.people=[...seen].filter(k=>k[0]!=='!').length;o.noRate=[...seen].filter(k=>k[0]==='!').length;return o}
-
-/* ================= unified store catalog: products + packages + rent/pre-order + listings ================= */
-function catRows(){const ok=x=>!biz()||!x.business||x.business===biz();
- return[...P.filter(ok).map(x=>({c:'products',t:'Product',x,n:x.name,img:x.image})),...PK.filter(ok).map(x=>({c:'packages',t:'Package',x,n:x.name})),
-  ...RP.filter(ok).map(x=>({c:'rentpre',t:x.type==='rent'?'For rent':'Pre-order',x,n:x.name,img:x.image,unit:x.type==='rent'?' / h':''})),
-  ...LS.map(x=>({c:'listings',t:'Listing',x,n:x.title,img:x.images&&x.images[0],nop:1}))]}
-function vCatalog(){const R=catRows();
- return`<div class="card wrap" style="margin-top:14px"><h3 style="margin:0 0 4px">Store catalog</h3><p class="mu" style="margin:0 0 12px">Everything in your POS shows here and in your online store: products, packages, rent and pre-order items and listings. Mark any item out of stock or not available, or put it on sale with a price off. Changes appear in the store right away.</p>
- <table><tr><th>Item</th><th>Type</th><th>Price</th><th>Online store</th><th></th></tr>${R.map(r=>{const x=r.x,st=x.storeStatus||'on',e=r.nop?0:ep(x),sale=!r.nop&&e<(Number(x.price)||0);
-  return`<tr><td>${r.img?`<img src="${esc(r.img)}" alt="" loading="lazy" style="width:34px;height:34px;object-fit:cover;border-radius:8px;vertical-align:middle;margin-right:8px">`:''}<b>${esc(r.n||'')}</b></td><td>${r.t}</td><td>${r.nop?'—':sale?`<s class="mu">${fmt(x.price)}</s> <b class="ok">${fmt(e)}</b>${x.saleType==='pct'?` <span class="st ip">${esc(x.saleVal)}% off</span>`:` <span class="st ip">${fmt(x.saleVal)} off</span>`}`:fmt(x.price)}${r.unit||''}</td>
-  <td><select onchange="catSt('${r.c}','${x.id}',this.value)" style="min-width:150px"><option value="on" ${st==='on'?'selected':''}>Available</option><option value="out" ${st==='out'?'selected':''}>Out of stock</option><option value="off" ${st==='off'?'selected':''}>Not available (hidden)</option></select></td>
-  <td style="white-space:nowrap"><button class="ghost ib" onclick="shareOpen('${r.c}','${x.id}')" aria-label="Share" title="Share">${ic('share',18)}</button> ${r.nop?'':`<button class="ghost" onclick="catSale('${r.c}','${x.id}')">${sale?'Edit sale':'Put on sale'}</button>`}</td></tr>`}).join('')||'<tr><td colspan="5" class="mu">Nothing in your catalog yet. Add products, packages or rent items in the Products tab.</td></tr>'}</table></div>`}
-async function catSt(c,id,v){try{await db.collection(c).doc(id).update({storeStatus:v==='on'?FV.delete():v});toast(v==='on'?'Available in the store':v==='out'?'Marked out of stock':'Hidden from the store')}catch(e){toast(fmsg(e));render()}}
-function catSale(c,id){const r=catRows().find(x=>x.c===c&&x.x.id===id);if(!r)return;const x=r.x;
- openM(`<h3>Sale: ${esc(r.n)}</h3><p class="mu">Regular price ${fmt(x.price)}${r.unit||''}</p><label>Discount type</label><select id="sl1"><option value="amt" ${x.saleType!=='pct'?'selected':''}>Price off (${esc(SET.cur)})</option><option value="pct" ${x.saleType==='pct'?'selected':''}>Percent off (%)</option></select><label>Amount off</label><input id="sl2" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(x.saleVal||'')}" oninput="slPrev(${Number(x.price)||0})"><div id="slp" class="mu" style="margin-top:6px"></div><div class="act">${x.saleVal?`<button class="dg" onclick="catSaleGo('${c}','${id}',1)">Remove sale</button>`:''}<button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="catSaleGo('${c}','${id}')">Save sale</button></div>`);$('sl1').onchange=()=>slPrev(Number(x.price)||0);slPrev(Number(x.price)||0)}
-function slPrev(p){const t=$('sl1').value,v=Number($('sl2').value)||0;const e=v?ep({price:p,saleType:t,saleVal:v}):p;$('slp').innerHTML=v?`New price: <b>${fmt(e)}</b>`:''}
-async function catSaleGo(c,id,rm){try{if(rm){await db.collection(c).doc(id).update({saleType:FV.delete(),saleVal:FV.delete()});closeM();return toast('Sale removed')}
- const t=$('sl1').value,v=Number($('sl2').value),r=catRows().find(x=>x.c===c&&x.x.id===id),p=Number(r.x.price)||0;
- if(!(v>0))return toast('Enter how much is taken off.');if(t==='pct'&&v>=100)return toast('Percent off must be under 100.');if(t==='amt'&&v>=p)return toast('Price off must be less than the price ('+fmt(p)+').');
- await db.collection(c).doc(id).update({saleType:t,saleVal:Math.round(v*100)/100});closeM();toast('Sale saved')}catch(e){toast(fmsg(e))}}
-/* round-robin ("call center") assignment, done by whichever team member's app is online first */
-let STL=0,RRB=0;
-async function rrOne(t){const biz=((t.items||[]).find(i=>i&&i.business)||{}).business||'',act=s=>String(s.status||'Active').toLowerCase()!=='inactive';
- let team=ST.filter(s=>act(s)&&(!biz||s.business===biz));if(!team.length)team=ST.filter(act);if(!team.length)team=[{email:me(),name:'Owner'}];
- team=team.map(s=>({email:s.email,name:s.name||s.email})).sort((a,b)=>a.email.localeCompare(b.email));
- const ref=db.collection('tasks').doc(t.id),cr=db.collection('counters').doc((me()+'_rr_'+(biz||'all')).replace(/[^\w]/g,'_'));
- await db.runTransaction(async tx=>{const ts=await tx.get(ref);if(!ts.exists||ts.data().assignee)return;const cs=await tx.get(cr),n=cs.exists?(cs.data().next||0):0,p=team[n%team.length];
-  tx.set(cr,{next:n+1,adminEmail:me(),updatedAt:Date.now()},{merge:true});
-  tx.update(ref,{assignee:p.email,assigneeName:p.name,autoAssigned:true,history:FV.arrayUnion({action:'Auto-assigned to '+p.name,by:'System',time:Date.now()})})})}
-let deskSub='ord',teamSub='clock',finSub='sales';const ctab=()=>tab==='desk'?deskSub:tab==='team'?teamSub:tab==='fin'?finSub:tab;
-function vDesk(){const n={ord:pend().length,tasks:myOpen().length,cc:ccUnread(),res:resOpen().length},lb={ord:'Online orders',tasks:'Tasks',cc:'Customer chats',res:'Reservations'};
- return`<div class="chips" style="margin:0 0 12px">${['cc','ord','tasks','res'].map(k=>`<button class="${deskSub===k?'on':''}" onclick="deskSub='${k}';render()">${lb[k]}${n[k]?` <span class="bd" style="position:static;margin-left:4px">${n[k]}</span>`:''}</button>`).join('')}</div>`+({ord:vOrd,tasks:vTasks,cc:vCC,res:vRes}[deskSub])()}
-let CC=[],CCL=0,CCO=0,ccOpen='',CCM=[],ccUn=null;
-const ccMine=c=>isMgr()||c.assignee===U.email,ccUnread=()=>CC.filter(c=>c.unreadStaff&&ccMine(c)&&(c.assignee||isMgr())).length;
-async function rrChat(c){const act=s=>String(s.status||'Active').toLowerCase()!=='inactive';let team=ST.filter(act);if(c.business){const tb=team.filter(s=>s.business===c.business);if(tb.length)team=tb}if(!team.length)team=[{email:me(),name:'Owner'}];
- team=team.map(s=>({email:s.email,name:s.name||s.email})).sort((a,b)=>a.email.localeCompare(b.email));
- const ref=db.collection('custChats').doc(c.id),cr=db.collection('counters').doc((me()+'_rr_chat'+(c.business?'_'+c.business:'')).replace(/[^\w]/g,'_'));
- await db.runTransaction(async tx=>{const cs0=await tx.get(ref);if(!cs0.exists||cs0.data().assignee)return;const cs=await tx.get(cr),n=cs.exists?(cs.data().next||0):0,p=team[n%team.length];
-  tx.set(cr,{next:n+1,adminEmail:me(),updatedAt:Date.now()},{merge:true});tx.update(ref,{assignee:p.email,assigneeName:p.name,autoAssigned:true})})}
-async function rrAssign(){if(RRB||!U||!STL||!navigator.onLine)return;
- const chats=CC.filter(c=>!c.assignee&&c.status!=='ended');if(chats.length){RRB=1;for(const c of chats){try{await rrChat(c)}catch(e){console.warn('Chat assign',e.code||e.message)}}RRB=0}
- const todo=[...O,...RS,...TK].filter(t=>!t.assignee&&!fin(t)&&(t.autoAssign===true||t.kind==='reservation'||String(t.title||'').startsWith('Online Order'))).sort((a,b)=>tt(a)-tt(b));if(!todo.length)return;
- RRB=1;for(const t of todo){try{await rrOne(t)}catch(e){console.warn('Auto-assign',e.code||e.message)}}RRB=0}
-/* reservations */
-let rf='open';
-const resMine=()=>RS.filter(r=>isMgr()||r.assignee===U.email);
-const resOpen=()=>resMine().filter(r=>r.status==='Pending');
-const resOpts=sel=>targets('').map(o=>`<option value="${esc(o.email)}" ${o.email===sel?'selected':''}>${esc(o.name)}</option>`).join('');
-function vRes(){const L=resMine().filter(r=>rf==='open'?!fin(r):fin(r)).sort((a,b)=>String((a.resDate||'')+(a.resTime||'')).localeCompare((b.resDate||'')+(b.resTime||'')));
- return`<div class="chips" style="margin:0 0 12px"><button class="${rf==='open'?'on':''}" onclick="rf='open';render()">Upcoming</button><button class="${rf==='done'?'on':''}" onclick="rf='done';render()">Completed / cancelled</button></div><div class="tgrid">${L.map(rcard).join('')||'<p class="mu">No reservations here.</p>'}</div>`}
-function rcard(r){const td=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10),open=!fin(r),can=isMgr()||r.assignee===U.email;
- return`<div class="card tcard"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b style="font-size:15px">${esc(r.title)}</b><div class="mu">${esc(r.customerName||'Customer')}${r.customerPhone&&r.customerPhone!=='N/A'?' · '+esc(r.customerPhone):''}</div></div><span class="st ${STC[r.status]||'pn'}">${esc(r.status)}</span></div>
- <div style="font-weight:700;color:${r.resDate===td&&open?'var(--dg)':'var(--ac)'}">${ic('clock',15)} ${esc(r.resDate||'—')} · ${esc(r.resTime||'—')}${r.resDate===td&&open?' (today)':''}</div>
- <div class="mu">${(r.items||[]).map(i=>esc(i.name)+' ×'+(i.quantity||i.qty||1)).join(', ')} · ${fmt(r.totalPrice||0)}</div><div class="mu">Assigned to ${esc(r.assigneeName||who(r.assignee))}${r.saleInv?' · Recorded as sale '+esc(r.saleInv):''}</div>
- ${open&&can?`<div class="act" style="margin:4px 0 0">${r.status==='Pending'?`<button class="ghost" onclick="resAct('${r.id}','Confirmed')">Confirm</button>`:''}<button class="pri" onclick="resReg('${r.id}')">Complete &amp; pay</button><button class="ghost" onclick="resAct('${r.id}','Cancelled')">Cancel</button></div>`:''}</div>`}
-function resReg(id){const r=RS.find(x=>x.id===id);if(!r)return;
- if(!(isMgr()||r.assignee===U.email))return toast('This reservation is assigned to '+(r.assigneeName||who(r.assignee)));
- if(!(r.items||[]).length)return toast('This reservation has no items.');
- cart=oq(r).map(i=>({...i,pre:true}));cust=r.customerName||'';disc='none';curOrder=id;curTask='';tab='reg';
- const u={history:hi('Opened in register to complete')};if(r.status==='Pending')u.status='Confirmed';tUp(id,u).catch(()=>{});render()}
-async function resAct(id,st){try{const o={status:st,history:hi(st)};if(st==='Cancelled'){const r0=RS.find(x=>x.id===id);if(r0&&r0.slotId)db.collection('rentSlots').doc(r0.slotId).update({status:'cancelled'}).catch(()=>{})}if(st==='Completed')o.completedAt=Date.now();await tUp(id,o);toast('Reservation '+st.toLowerCase())}catch(e){toast(fmsg(e))}}
-
-/* ================= rent & pre-order items ================= */
-let RP=[];
-const rpTxt=k=>k.type==='rent'?fmt(k.price)+' / hour':fmt(k.price);
-function rpCard(){const L=RP.filter(k=>!biz()||k.business===biz());return`<div class="card wrap" style="margin-top:14px"><div class="act" style="margin:0 0 12px"><h3 style="margin:0;flex:1">Rent &amp; pre-order items</h3><button class="pri" style="flex:none" onclick="rpM('')">${ic('plus',15)} New item</button></div><p class="mu" style="margin:0 0 10px">Rental items are charged per hour and can have several units. Pre-order items are reserved before they are in stock. Both appear in your online store.</p><table><tr><th>Item</th><th>Type</th><th>Price</th><th>Units</th><th></th></tr>${L.map(k=>`<tr><td>${k.image?`<img src="${esc(k.image)}" alt="" loading="lazy" style="width:34px;height:34px;object-fit:cover;border-radius:8px;vertical-align:middle;margin-right:8px">`:''}<b>${esc(k.name)}</b>${k.active===false?' <span class="mu">(hidden)</span>':''}</td><td>${k.type==='rent'?'Rent':'Pre-order'}${k.type!=='rent'&&k.expected?'<div class="mu" style="font-size:11px">Ready '+esc(k.expected)+'</div>':''}</td><td>${rpTxt(k)}</td><td>${k.type==='rent'?(Number(k.units)||1):'—'}</td><td><button class="ghost" onclick="rpM('${k.id}')">Edit</button></td></tr>`).join('')||'<tr><td colspan="5" class="mu">No rent or pre-order items yet.</td></tr>'}</table></div>`}
-function rpM(id){if(!isMgr())return toast('Only managers and owners can do that.');if(!biz())return toast('Choose a business first.');
- const k=id?RP.find(x=>x.id===id):{type:'rent',name:'',price:'',units:1,expected:'',description:'',active:true};if(!k)return;PIMG=id?(k.image||''):'';PIMGD='';
- openM(`<h3>${id?'Edit':'New'} rent / pre-order item</h3><label>Type</label><select id="rp0" onchange="rpType()"><option value="rent" ${k.type==='rent'?'selected':''}>Rent (charged per hour)</option><option value="preorder" ${k.type==='preorder'?'selected':''}>Pre-order</option></select><label>Name</label><input id="rp1" maxlength="80" value="${esc(k.name)}"><div class="two"><div><label id="rp2l">${k.type==='rent'?'Rate per hour':'Price'}</label><input id="rp2" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(k.price)}"></div><div id="rp3w"><label>Units available to rent</label><input id="rp3" type="number" min="1" step="1" value="${esc(k.units||1)}"></div></div><div id="rp4w"><label>Expected ready date (shown to customers)</label><input id="rp4" type="date" value="${esc(k.expected||'')}"></div><label>Description</label><textarea id="rp5" maxlength="400" rows="3">${esc(k.description||'')}</textarea><label>Photo</label><div id="pimgw" style="display:flex;align-items:center;gap:10px;margin-bottom:6px"></div>${ghCfg()?`<input id="p8" type="file" accept="image/*" onchange="pickImg(this)">`:`<p class="mu">Photo upload is not set up. Tap <b>Photo upload setup</b> in the Products tab first.</p>`}<label><input id="rp6" type="checkbox" style="width:auto" ${k.active!==false?'checked':''}> Show in the online store</label>
- <div class="act">${id?`<button class="dg" onclick="rpDel('${id}')">Delete</button>`:''}<button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="rpGo('${id}')">Save</button></div>`);pimgUI();rpType()}
-function rpType(){const r=$('rp0').value==='rent';$('rp3w').style.display=r?'':'none';$('rp4w').style.display=r?'none':'';$('rp2l').textContent=r?'Rate per hour':'Price'}
-async function rpGo(id){const n=$('rp1').value.trim(),pv=$('rp2').value,pr=Number(pv),ty=$('rp0').value;if(!n||pv===''||!(pr>=0))return toast('Name and price are required.');
- const u=Math.floor(Number($('rp3').value)||0);if(ty==='rent'&&u<1)return toast('Enter how many units can be rented (at least 1).');
- const o={type:ty,name:n,price:pr,units:ty==='rent'?u:0,expected:ty==='rent'?'':$('rp4').value,description:$('rp5').value.trim(),active:$('rp6').checked,business:biz(),adminEmail:me()};
- let img=PIMG;if(PIMGD){try{toast('Uploading photo...');img=await ghUpload(PIMGD)}catch(e){return toast(fmsg(e))}}
- if(img)o.image=img;else if(id)o.image=FV.delete();
- try{if(id)await db.collection('rentpre').doc(id).update(o);else await db.collection('rentpre').add(o);PIMG='';PIMGD='';closeM();toast('Item saved')}catch(e){toast(fmsg(e))}}
-function rpDel(id){ask('Delete this item?',null,async()=>{try{await db.collection('rentpre').doc(id).delete();toast('Item deleted')}catch(e){toast(fmsg(e))}},null,'Delete')}
-/* packages */
-function pkgCard(){const L=PK.filter(k=>!biz()||k.business===biz());return`<div class="card wrap" style="margin-top:14px"><div class="act" style="margin:0 0 12px"><h3 style="margin:0;flex:1">Packages</h3><button class="pri" style="flex:none" onclick="pkgM('')">${ic('plus',15)} New package</button></div><table><tr><th>Package</th><th>Includes</th><th>Price</th><th></th></tr>${L.map(k=>`<tr><td><b>${esc(k.name)}</b></td><td>${k.items.map(i=>esc(i.name)+' ×'+i.qty).join(', ')}</td><td>${fmt(k.price)}</td><td><button class="ghost" onclick="pkgM('${k.id}')">Edit</button></td></tr>`).join('')||'<tr><td colspan="4" class="mu">No packages yet. A package sells several items together at one price.</td></tr>'}</table></div>`}
-function pkgM(id){const k=id?PK.find(x=>x.id===id):null;if(!biz())return toast('Choose a business first.');
- TI=k?k.items.map(c=>{const p=P.find(x=>x.id===c.id);return{id:c.id,name:c.name,price:p?Number(p.price):0,qty:c.qty}}):[];
- openM(`<h3>${k?'Edit':'New'} package</h3><label>Package name</label><input id="k1" maxlength="80" value="${esc(k?k.name:'')}"><label>Package price</label><input id="k5" type="number" inputmode="decimal" min="0" step="0.01" ${k?'data-m="1"':''} oninput="this.dataset.m=1" value="${k?esc(k.price):''}"><label>Items in this package</label><div style="display:flex;gap:6px"><select id="k6" style="flex:1;min-width:0">${selOpts(false)}</select><input id="k7" type="number" min="1" value="1" style="width:72px"><button class="ghost" onclick="tiAdd()">${ic('plus',15)}</button></div><div id="kl"></div><label><input id="k8" type="checkbox" style="width:auto" ${!k||k.reservable!==false?'checked':''}> Customers can reserve this package (date &amp; time)</label><p class="mu" style="margin:2px 0 0">Reservations are given automatically to the business's employees, one at a time.</p>
- <div class="act">${k?`<button class="dg" onclick="delPkg('${k.id}')">Delete</button>`:''}<button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="pkgGo('${k?k.id:''}')">Save</button></div>`);tiUI()}
-async function pkgGo(id){const n=$('k1').value.trim(),pv=$('k5').value,pr=Number(pv);if(!n||pv===''||!(pr>=0))return toast('Name and price are required.');if(!TI.length)return toast('Add at least one item.');
- const o={name:n,price:pr,items:TI.map(i=>({id:i.id,name:i.name,qty:i.qty})),business:biz(),adminEmail:me(),active:true,reservable:$('k8').checked};
- try{if(id)await db.collection('packages').doc(id).update(o);else await db.collection('packages').add(o);closeM();toast('Package saved')}catch(e){toast(fmsg(e))}}
-function delPkg(id){ask('Delete this package?',null,async()=>{try{await db.collection('packages').doc(id).delete()}catch(e){toast(fmsg(e))}},null,'Delete')}
-/* expenses */
-const EXv=()=>EX.filter(x=>!biz()||x.business===biz());
-function vExp(){const L=EXv(),d0=new Date();d0.setHours(0,0,0,0);const td=L.filter(x=>x.tsMs>=+d0).reduce((a,x)=>a+x.amount,0);
- return`<div class="card"><form onsubmit="addExp(event)"><div class="two"><div><label>What was it for?</label><input id="e1" maxlength="120" placeholder="e.g. Ice, gas, delivery fee"></div><div><label>Amount (${esc(SET.cur)})</label><input id="e2" type="number" inputmode="decimal" min="0" step="0.01"></div></div><label>Category</label><select id="e3">${['Supplies','Utilities','Transport','Food','Maintenance','Other'].map(c=>`<option>${c}</option>`).join('')}</select><div class="act"><button class="pri">${ic('plus',15)} Add expense</button></div></form></div>
- <div class="stats" style="margin-top:14px"><div class="card stat"><span class="mu">Today</span><b>${fmt(td)}</b></div><div class="card stat"><span class="mu">Entries</span><b>${L.length}</b></div></div>
- <div class="card wrap"><table><tr><th>When</th><th>For</th><th>Category</th><th>By</th><th>Amount</th><th></th></tr>${L.slice(0,200).map(x=>`<tr><td>${new Date(x.tsMs).toLocaleString('en-PH')}</td><td>${esc(x.desc)}</td><td>${esc(x.category||'')}</td><td>${esc(x.byName||'')}</td><td>${fmt(x.amount)}</td><td>${isMgr()?`<button class="dg" onclick="delExp('${x.id}')">${ic('x',14)}</button>`:''}</td></tr>`).join('')||'<tr><td colspan="6" class="mu">No expenses yet.</td></tr>'}</table></div>`}
-async function addExp(e){e.preventDefault();const d=$('e1').value.trim(),a=Number($('e2').value);if(!d||!(a>0))return toast('Enter what it was for and the amount.');
- try{await db.collection('expenses').add({adminEmail:me(),business:biz()||'Main',branch:U.branch||'',by:U.email,byName:U.name,desc:d,amount:Math.round(a*100)/100,category:$('e3').value,tsMs:Date.now(),createdAt:FV.serverTimestamp()});$('e1').value='';$('e2').value='';toast('Expense saved')}catch(x){toast(fmsg(x))}}
-function delExp(id){ask('Delete this expense?',null,async()=>{try{await db.collection('expenses').doc(id).delete()}catch(e){toast(fmsg(e))}},null,'Delete')}
-/* alerts: banner + sound + vibration */
-let AC=null;const unlock=()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}};
-['click','touchstart','keydown'].forEach(ev=>document.addEventListener(ev,unlock,{passive:true}));
-function beep(kind){if(!AC||SET.mute)return;const t0=AC.currentTime,seq=kind==='scan'?[1300]:kind==='order'?[880,660,880]:kind==='msg'?[740,988]:[660,880];
- seq.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;o.connect(g);g.connect(AC.destination);const s=t0+i*.17;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.3,s+.02);g.gain.exponentialRampToValueAtTime(.0001,s+.16);o.start(s);o.stop(s+.17)})}
-function notify(kind,title,body,go){beep(kind);try{if(!SET.mute&&navigator.vibrate)navigator.vibrate([120,60,120])}catch(e){}
- const n=$('nt');n.innerHTML='<b>'+esc(title)+'</b><span>'+esc(body)+'</span>';n.onclick=()=>{n.className='';go&&go()};n.className='show';clearTimeout(notify.t);notify.t=setTimeout(()=>{n.className=''},7000)}
-/* floating chat */
-const SUP='__support';
-const CEN='__central';
-const roomOf=m=>m.room==='central'?CEN:(m.recipient==='super-admin'||m.sender==='super')?SUP:(m.business||'');
-const myRooms=()=>isAd()?[...B.map(b=>b.name),CEN,SUP]:(U.business&&U.chatEnabled!==false?[U.business,...B.map(b=>b.name).filter(n=>n&&n!==U.business)]:[]);
-const inRoom=(m,r)=>r===CEN?m.room==='central':(m.adminEmail===me()&&roomOf(m)===r);
-const chanOK=m=>m.room==='central'?isAd():(m.adminEmail===me()&&myRooms().includes(roomOf(m)));
-const seenMap=()=>{try{return JSON.parse(localStorage.getItem('jia-ms2-'+(U?U.email:''))||'{}')}catch(e){return{}}};
-const markSeen=r=>{try{const m=seenMap();let t=Date.now();M.forEach(x=>{if(inRoom(x,r)){const v=mt(x);if(v>t)t=v}});m[r]=t;localStorage.setItem('jia-ms2-'+U.email,JSON.stringify(m))}catch(e){}};
-const unreadIn=r=>{const s=seenMap()[r]||0;return M.filter(m=>m.senderEmail!==U.email&&inRoom(m,r)&&mt(m)>s).length};
-const unreadN=()=>U?myRooms().reduce((a,r)=>a+(muted(r)?0:unreadIn(r)),0):0;
-let chatOpen=false;
-function chatToggle(f){chatOpen=f===true?true:!chatOpen;if(chatOpen&&f!==true)chatView=myRooms().length>1?'list':'thread';if(chatOpen)placeCp();$('cp').classList.toggle('hide',!chatOpen);if(chatOpen){chatUI();setTimeout(()=>{const i=$('mi');i&&i.focus()},60)}chatRefresh()}
-const roomName=r=>r===SUP?'Support':r===CEN?'Owners Central':r;
-let chatView='list';
+/* floating chat (owner: each business + Owners Central + Support; staff: team chat only; customer chat is in Customer desk) */
+const SUP='__support__',CEN='__central__';
+let chatOpen=false,chatView='list',cfMoved=false;
+const myRooms=()=>isAd()?[...B.map(b=>b.name),CEN,SUP]:(U.business?[U.business]:[]);
+const roomOf=m=>m.room==='central'?CEN:(m.recipient==='super-admin'||m.sender==='super')?SUP:(m.business||(B[0]&&B[0].name)||'');
+const inRoom=(m,r)=>roomOf(m)===r&&m.adminEmail===me();
+const chanOK=m=>myRooms().includes(roomOf(m));
+const LSR='jia-chat-seen_';
+const seenAt=r=>{try{return Number(localStorage.getItem(LSR+(U?U.email:'')+'_'+r)||0)}catch(e){return 0}};
+const markSeen=r=>{try{localStorage.setItem(LSR+(U?U.email:'')+'_'+r,String(Date.now()))}catch(e){}};
+const unreadR=r=>M.filter(m=>inRoom(m,r)&&m.senderEmail!==U.email&&mt(m)>seenAt(r)).length;
+const unreadN=()=>myRooms().reduce((a,r)=>a+unreadR(r),0);
 const muted=r=>!!(SET.muted&&SET.muted[r]);
-const chatAgo=t=>{if(!t)return'';const d=Date.now()-t;if(d<6e4)return'now';if(d<36e5)return Math.floor(d/6e4)+'m';if(d<864e5)return Math.floor(d/36e5)+'h';return new Date(t).toLocaleDateString('en-PH',{month:'short',day:'numeric'})};
-const roomHue=r=>{let h=0;for(const c of String(r))h=(h*31+c.charCodeAt(0))%360;return h};
-function chatList(){const rooms=myRooms();
- $('cpc').innerHTML=`<div class="cl">${rooms.map(r=>{const L=M.filter(m=>inRoom(m,r)),m=L[L.length-1],n=unreadIn(r),mu=muted(r);
-  const pv=m?((m.senderEmail===U.email?'You: ':'')+(m.text||(m.att?(m.att.type==='image'?'Photo':'File'):m.prod?'Product: '+m.prod.name:m.poll?'Poll: '+m.poll.q:''))):'No messages yet';
-  const bg=r===SUP?'#2d5be8':r===CEN?'#9a5b3b':`hsl(${roomHue(r)} 42% 40%)`;
-  return`<button type="button" class="cr" onclick="chatOpenRoom(this.dataset.r)" data-r="${esc(r)}"><span class="cav" style="background:${bg}">${esc(roomName(r).slice(0,1).toUpperCase())}</span><span class="crt"><b>${esc(roomName(r))}</b><small class="${n&&!mu?'un':''}">${esc(pv.slice(0,70))}</small></span><span class="crm"><small>${m?chatAgo(mt(m)):''}</small>${n?`<span class="bd${mu?' mt':''}" style="position:static">${n>9?'9+':n}</span>`:''}${mu?`<span class="mi" title="Muted">${ic('bellOff',14)}</span>`:''}</span></button>`}).join('')||'<p class="mu" style="padding:14px">No chats yet.</p>'}</div>`}
-function chatOpenRoom(r){chan=r;chatView='thread';chatUI();chatRefresh();setTimeout(()=>{const i=$('mi');i&&i.focus()},60)}
-function chatBack(){chatView='list';chatUI();chatRefresh()}
-function roomMute(){SET.muted=SET.muted||{};if(SET.muted[chan])delete SET.muted[chan];else SET.muted[chan]=true;saveLS();chatUI();chatRefresh();toast((muted(chan)?'Muted ':'Unmuted ')+roomName(chan))}
-function chatUI(){REPLY=null;replyUI();const rooms=myRooms();if(!rooms.includes(chan))chan=isAd()?(BIZ||SUP):(U.business||'');
- if(rooms.length<2)chatView='thread';
- const list=chatView==='list';
- $('cp').classList.toggle('listv',list);
- $('cpb').classList.toggle('hide',list||rooms.length<2);$('cpm').classList.toggle('hide',list||!rooms.length);$('cpt').textContent=list?'Messages':(rooms.length?roomName(chan):'Messages');
- $('mlog').classList.toggle('hide',list);$('cpform').classList.toggle('hide',list);
- if(!rooms.length){$('cpc').innerHTML='<div class="mu" style="padding:14px">'+esc(U.business||'No business assigned')+' · no chat is available for your account.</div>';return}
- if(list){chatList();$('cpp').classList.add('hide');$('cpd').classList.add('hide');return}
- $('cpm').innerHTML=ic(muted(chan)?'bellOff':'bell',20);$('cpm').title=muted(chan)?'Unmute notifications':'Mute notifications';
- $('cpc').innerHTML=(chan===CEN?`<div class="mu" style="padding:6px 14px;font-size:12px">Business owners only. System is the super admin. Messages are kept 30 days.${prem()?'':' <span class="lockn">Images and polls need Premium.</span>'}</div>`:chan===SUP?'<div class="mu" style="padding:6px 14px;font-size:12px">Support. Please attach a screenshot for bug reports. This chat stays until support clears it.</div>':'<div class="mu" style="padding:6px 14px;font-size:12px">'+(prem()?'Team chat is kept for 15 days.':'Team chat is deleted after 1 day. Premium keeps it 15 days.')+'</div>');
- $('cpp').classList.toggle('hide',chan===SUP);$('cpd').classList.toggle('hide',chan===SUP||!prem());msgLog()}
-function chatRefresh(){if(!U)return;if(chatOpen){if(chatView==='thread'){markSeen(chan);msgLog()}else chatList()}
- const n=unreadN(),b=$('cfb');b.textContent=n>9?'9+':String(n);b.style.display=n?'':'none';$('cf').classList.toggle('pulse',n>0);nav()}
-$('cfi').innerHTML=ic('msg',26);$('cpx').innerHTML=ic('x',20);$('cpb').innerHTML=ic('left',22);$('cpa').innerHTML=ic('clip',20);$('cpp').innerHTML=ic('chart',20);$('cpd').innerHTML=ic('box',20);$('cps').innerHTML=ic('send',20);$('rplx').innerHTML=ic('x',16);document.querySelector('.rpi').innerHTML=ic('reply',16);$('lbx').innerHTML=ic('x',24);
+function roomMute(){if(!chan)return;SET.muted=SET.muted||{};SET.muted[chan]=!SET.muted[chan];saveLS();muteUI();toast(SET.muted[chan]?'Notifications muted for this chat':'Notifications on for this chat')}
+function muteUI(){const b=$('cpm');if(!b)return;const m=muted(chan);b.innerHTML=ic(m?'bellOff':'bell',18);b.title=m?'Unmute notifications':'Mute notifications';b.setAttribute('aria-label',b.title)}
+function chatBack(){chatView='list';replyUI();chatUI()}
+function chatToggle(force){if(force===true)chatOpen=true;else if(force===false)chatOpen=false;else chatOpen=!chatOpen;
+ const p=$('cp');if(!chatOpen){p.classList.add('hide');return}
+ if(!isAd())chan=U.business||'';
+ else if(!myRooms().includes(chan))chan=BIZ||B[0]?.name||SUP;
+ chatView=isAd()?'list':'thread';p.classList.remove('hide');chatUI()}
+function chatUI(){const p=$('cp');if(!p||p.classList.contains('hide'))return;
+ const multi=isAd()&&chatView==='list',f=$('cpform'),bk=$('cpb'),mtb=$('cpm');
+ p.classList.toggle('listv',multi);if(bk)bk.classList.toggle('hide',!isAd()||multi);if(mtb)mtb.classList.toggle('hide',multi);
+ f.classList.toggle('hide',multi);if($('cpp'))$('cpp').classList.toggle('hide',multi||!prem());if($('cpd'))$('cpd').classList.toggle('hide',multi||chan===SUP);
+ if(multi){$('cpt').textContent='Messages';$('cpc').innerHTML='';$('mlog').innerHTML='';const rs=myRooms();
+  $('cpc').innerHTML=`<div class="cl">${rs.map(r=>{const u=unreadR(r),lm=[...M].reverse().find(m=>inRoom(m,r)&&(!mt(m)||Date.now()-mt(m)<=keepMs(m))),nm=r===SUP?'Support':r===CEN?'Owners Central':r,av=r===SUP?'S':r===CEN?'★':nm.trim().charAt(0).toUpperCase(),bg=r===SUP?'#2d5be8':r===CEN?'#9a5b3b':hue(nm),prev=lm?(lm.text||(lm.poll?'📊 '+lm.poll.q:lm.prod?'🛍 '+lm.prod.name:lm.att?'📎 '+(lm.att.name||'Attachment'):'')):'No messages yet';
+   return`<button type="button" class="cr" onclick="chan='${r}';chatView='thread';chatUI()"><span class="cav" style="background:${bg}">${esc(av)}</span><span class="crt"><b>${esc(nm)}</b><small class="${u?'un':''}">${esc(prev)}</small></span><span class="crm"><small>${lm?tmd(mt(lm)):''}</small>${u?`<span class="bd">${u}</span>`:''}</span></button>`}).join('')}</div>`;return}
+ markSeen(chan);nav();chatBadge();muteUI();
+ $('cpt').textContent=chan===SUP?'Support':chan===CEN?'Owners Central':(chan||'Team chat');
+ $('cpc').innerHTML=chan===SUP?`<div class="note" style="margin:0">Messages go to our team. We also check <b>www.abande.site</b> and <b>09662060108</b>.</div>`:chan===CEN?`<div class="note" style="margin:0">Shared space for JIA-POS business owners. Keep it helpful and respectful. Messages stay for 30 days.</div>`:`<div class="mu" style="font-size:12px">${prem()?'Messages stay for 15 days.':'Free plan: messages stay for 1 day.'}</div>`;
+ msgLog()}
+function chatBadge(){const n=unreadN(),b=$('cfb');if(!b)return;b.style.display=n?'':'none';b.textContent=n;const f=$('cf');if(f)f.classList.toggle('pulse',n>0)}
+function chatRefresh(){chatBadge();if(chatOpen)chatUI()}
+(function(){const f=$('cf');let drag=false,sx=0,sy=0,ox=0,oy=0;
+ f.addEventListener('pointerdown',e=>{if(e.button&&e.button!==0)return;drag=true;cfMoved=false;const r=f.getBoundingClientRect();sx=e.clientX;sy=e.clientY;ox=r.left;oy=r.top;f.setPointerCapture(e.pointerId)});
+ f.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.hypot(dx,dy)>6)cfMoved=true;if(!cfMoved)return;f.style.left=Math.max(8,Math.min(innerWidth-f.offsetWidth-8,ox+dx))+'px';f.style.top=Math.max(8,Math.min(innerHeight-f.offsetHeight-8,oy+dy))+'px';f.style.right='auto';f.style.bottom='auto'});
+ f.addEventListener('pointerup',()=>{drag=false;if(cfMoved)setTimeout(()=>{cfMoved=false},40)});f.addEventListener('pointercancel',()=>{drag=false;cfMoved=false})})();
 
-/* ================= v12: camera scanner, permissions, fit, draggable chat ================= */
-const canAdd=()=>isMgr()||U.canAddProducts===true;
-async function togChat(id){const s=ST.find(x=>x.id===id);if(!s)return;try{await db.collection('staff').doc(id).update({chatEnabled:s.chatEnabled===false})}catch(e){toast(fmsg(e))}}
-function animIn(){const m=$('main');if(!m||animIn.last===tab)return;animIn.last=tab;m.dataset.anim='1';clearTimeout(animIn.t);animIn.t=setTimeout(()=>{delete m.dataset.anim},700)}
-function hdr(){const t=document.querySelector('#main .top');document.documentElement.style.setProperty('--hdr',(t&&getComputedStyle(t).position==='sticky'?t.offsetHeight:0)+'px')}
-function fitTables(){document.querySelectorAll('#main table:not(.nofit)').forEach(tb=>{const r0=tb.querySelector('tr');if(!r0)return;const h=[...r0.children].map(x=>x.textContent.trim());r0.classList.add('th');tb.classList.add('rt');tb.querySelectorAll('tr').forEach(r=>{if(r!==r0)[...r.children].forEach((c,i)=>{c.dataset.l=h[i]||''})})})}
-/* barcode scanner: native BarcodeDetector when available, ZXing fallback otherwise */
-let SCM=null,scStream=null,scLoop=0,scReader=null,scLast='',scLastT=0,scTorch=false,SCNF='';
-async function scanOpen(mode,cb){SCM={mode,cb};$('sc').classList.remove('hide');$('sca').classList.add('hide');$('scs').textContent='Starting camera…';$('sct').textContent=mode==='cart'?'Scan items to add':'Scan barcode';$('scm').value='';
- if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('scs').textContent='The camera is not available here. Type the barcode below.';return}
- try{if('BarcodeDetector' in window)await scanNative();else await scanZX()}
- catch(e){$('scs').textContent=e&&e.name==='NotAllowedError'?'Camera permission is blocked. Allow the camera in your browser settings, or type the barcode below.':'Could not start the camera. Type the barcode below.'}}
-async function scanNative(){const fm=['ean_13','ean_8','upc_a','upc_e','code_128','code_39','code_93','itf','codabar','qr_code'];let ok=fm;try{const sp=await BarcodeDetector.getSupportedFormats();ok=fm.filter(f=>sp.includes(f))}catch(e){}
- const det=new BarcodeDetector({formats:ok});scStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
- const v=$('scv');v.srcObject=scStream;await v.play();scTorchInit();$('scs').textContent='Point the camera at a barcode';
- scLoop=setInterval(async()=>{if(v.readyState<2)return;try{const r=await det.detect(v);if(r.length)scanHit(r[0].rawValue)}catch(e){}},160)}
-function loadZX(){return window.ZXing?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.20.0/umd/index.min.js';s.onload=ok;s.onerror=()=>no(Error('zx'));document.head.appendChild(s)})}
-async function scanZX(){await loadZX();const Z=window.ZXing,h=new Map();h.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.EAN_8,Z.BarcodeFormat.UPC_A,Z.BarcodeFormat.UPC_E,Z.BarcodeFormat.CODE_128,Z.BarcodeFormat.CODE_39,Z.BarcodeFormat.ITF,Z.BarcodeFormat.QR_CODE]);
- scReader=new Z.BrowserMultiFormatReader(h,200);$('scs').textContent='Point the camera at a barcode';
- await scReader.decodeFromConstraints({video:{facingMode:{ideal:'environment'}},audio:false},$('scv'),(r)=>{if(r)scanHit(r.getText())});scStream=$('scv').srcObject;scTorchInit()}
-function scTorchInit(){scTorch=false;const tr=scStream&&scStream.getVideoTracks&&scStream.getVideoTracks()[0],c=tr&&tr.getCapabilities?tr.getCapabilities():{};$('sctorch').classList.toggle('hide',!(c&&c.torch))}
-function scanTorch(){const tr=scStream&&scStream.getVideoTracks()[0];if(!tr)return;scTorch=!scTorch;tr.applyConstraints({advanced:[{torch:scTorch}]}).catch(()=>{})}
-function scanStop(){clearInterval(scLoop);scLoop=0;try{scReader&&scReader.reset()}catch(e){}scReader=null;try{scStream&&scStream.getTracks().forEach(x=>x.stop())}catch(e){}scStream=null;try{$('scv').srcObject=null}catch(e){}$('sc').classList.add('hide');SCM=null}
-function scanManual(){const v=$('scm').value.trim();$('scm').value='';if(v){scLast='';scanHit(v)}}
-function scanHit(code){code=String(code||'').trim();if(!code||!SCM)return;const n=Date.now();if(code===scLast&&n-scLastT<1800)return;scLast=code;scLastT=n;
- beep('scan');try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}
- const m=SCM.mode,p=P.find(x=>String(x.barcode||'')===code);
- if(m==='field'){const cb=SCM.cb;scanStop();cb&&cb(code);return}
- if(m==='new'){scanStop();if(p){toast('Already exists: '+p.name);return}prodM('');setTimeout(()=>{const b=$('p5');if(b)b.value=code;const nm=$('p1');nm&&nm.focus()},60);return}
- if(p){add(p.id);$('sca').classList.add('hide');$('scs').textContent='Added: '+p.name+' · '+cart.reduce((a,l)=>a+l.qty,0)+' in cart'}
- else{SCNF=code;$('scs').textContent='Not found: '+code;if(canAdd()){$('sca').classList.remove('hide');$('sca').innerHTML='<button class="pri" onclick="scanAddNew()">Add as new product</button>'}}}
-function scanAddNew(){const c=SCNF;scanStop();prodM('');setTimeout(()=>{const b=$('p5');if(b)b.value=c;const nm=$('p1');nm&&nm.focus()},60)}
-function scanNew(){scanOpen('new')}
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&SCM)scanStop()});
-/* draggable floating chat button */
-let cfMoved=false;
-function placeCp(){const p=$('cp'),b=$('cf');if(innerWidth<=700){p.style.cssText='';return}const r=b.getBoundingClientRect(),w=Math.min(370,innerWidth-24),h=Math.min(560,innerHeight*.7);
- let x=r.left+r.width/2>innerWidth/2?r.right-w:r.left;x=Math.max(12,Math.min(innerWidth-w-12,x));let y=r.top+r.height/2>innerHeight/2?r.top-h-10:r.bottom+10;y=Math.max(12,Math.min(innerHeight-h-12,y));
- p.style.left=x+'px';p.style.top=y+'px';p.style.right='auto';p.style.bottom='auto';p.style.width=w+'px';p.style.height=h+'px'}
-(function(){const b=$('cf');let sx,sy,ox,oy,drag=false,pid=null;
- const place=(x,y)=>{x=Math.max(6,Math.min(innerWidth-b.offsetWidth-6,x));y=Math.max(6,Math.min(innerHeight-b.offsetHeight-6,y));b.style.left=x+'px';b.style.top=y+'px';b.style.right='auto';b.style.bottom='auto'};
- const load=()=>{try{const p=JSON.parse(localStorage.getItem('jia-cf')||'null');if(p)place(p.x*innerWidth,p.y*innerHeight)}catch(e){}};
- b.addEventListener('pointerdown',e=>{pid=e.pointerId;sx=e.clientX;sy=e.clientY;const r=b.getBoundingClientRect();ox=r.left;oy=r.top;drag=false;cfMoved=false;try{b.setPointerCapture(pid)}catch(x){}});
- b.addEventListener('pointermove',e=>{if(pid!==e.pointerId)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(!drag&&Math.hypot(dx,dy)>6){drag=true;cfMoved=true}if(drag){place(ox+dx,oy+dy);e.preventDefault()}});
- const end=e=>{if(pid!==e.pointerId)return;pid=null;if(drag){try{const r=b.getBoundingClientRect();localStorage.setItem('jia-cf',JSON.stringify({x:r.left/innerWidth,y:r.top/innerHeight}))}catch(x){}placeCp();setTimeout(()=>{cfMoved=false},80)}};
- b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);addEventListener('resize',()=>{load();placeCp()});load()})();
-netUI();
-['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
-document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
-(function(){const h=document.documentElement;
-function dev(){const w=innerWidth,hh=innerHeight,t=matchMedia('(pointer:coarse)').matches,s=Math.min(screen.width,screen.height);
- h.dataset.dev=((t&&s<600)||w<701)?'phone':((t||w<1100)?'tablet':'desktop');h.dataset.ori=w>hh?'land':'port';h.style.setProperty('--vh',(hh*0.01)+'px')}
-dev();addEventListener('resize',()=>{dev();hdr()});addEventListener('orientationchange',()=>setTimeout(()=>{dev();hdr()},150));
-function fs(){if(document.fullscreenElement||document.webkitFullscreenElement||navigator.standalone||matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches)return;
- const e=document.documentElement,f=e.requestFullscreen||e.webkitRequestFullscreen;if(!f)return;try{const r=f.call(e,{navigationUI:'hide'});r&&r.catch&&r.catch(()=>{})}catch(x){}}
-/* auto fullscreen is disabled on purpose: it was annoying. Installed (PWA) windows still open as the app's display mode decides. */
-})();
+/* ================= v2: barcode scanner, customer reservations, customer chat, staff notices, responsive tables ================= */
+let RS=[],CC=[],NTC=[],CCL=0,ccUnsub=null,ccOpen='',deskSub='ord',teamSub='staff',finSub='sales',STL=0;
+const resOpen=()=>RS.filter(r=>r.status==='Pending'||r.status==='Confirmed');
+const ccMine=c=>isMgr()||c.assignee===U.email;
+const ccUnread=()=>CC.filter(c=>c.status!=='ended'&&c.unreadStaff&&ccMine(c)).length;
+const roleLabel=r=>String(r||'').toLowerCase()==='manager'?'Supervisor':r;
+function canAdd(){return isMgr()||U.canAddProducts===true}
 
-/* Desktop scrolling polish: vertical wheel scrolls chip rows and toolbars sideways, and wide tables can be dragged with the mouse (scrollbars are hidden). */
-(function(){const SEL='.wrap,.table-wrap,.chips,.tools,#nav';
- document.addEventListener('wheel',function(e){if(e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;const el=e.target.closest&&e.target.closest('.chips,.tools,#nav');if(!el||el.scrollWidth<=el.clientWidth+2)return;
-  const max=el.scrollWidth-el.clientWidth;if((e.deltaY>0&&el.scrollLeft>=max-1)||(e.deltaY<0&&el.scrollLeft<=0))return;e.preventDefault();el.scrollLeft+=e.deltaY},{passive:false});
- let d=null,moved=false;
- document.addEventListener('pointerdown',function(e){if(e.pointerType!=='mouse'||e.button!==0)return;if(e.target.closest&&e.target.closest('input,select,textarea,label'))return;const el=e.target.closest&&e.target.closest(SEL);if(!el||el.scrollWidth<=el.clientWidth+2)return;d={el:el,x:e.clientX,l:el.scrollLeft};moved=false});
- document.addEventListener('pointermove',function(e){if(!d)return;const dx=e.clientX-d.x;if(!moved&&Math.abs(dx)>6)moved=true;if(moved)d.el.scrollLeft=d.l-dx});
- document.addEventListener('pointerup',function(){d=null});
- document.addEventListener('click',function(e){if(moved){e.preventDefault();e.stopPropagation();moved=false}},true);
-})();
+/* safe link formatting for chat */
+function linkify(t){const s=esc(t),out=[];let i=0,re=/(https?:\/\/[^\s<]+|www\.[^\s<]+)/gi,m;
+ while((m=re.exec(s))){out.push(s.slice(i,m.index));let u=m[0],tr='';
+  while(/[.,!?;:)]$/.test(u)){const c=u.slice(-1);if(c===')'&&!u.includes('('))break;tr=c+tr;u=u.slice(0,-1)}
+  const href=/^https?:\/\//i.test(u)?u:'https://'+u;
+  if(/^https:\/\//i.test(href))out.push(`<a href="${href}" target="_blank" rel="noopener">${u}</a>`+tr);else out.push(m[0]);
+  i=re.lastIndex}out.push(s.slice(i));return out.join('')}
 
-/* ================= v13 additions ================= */
-const chevI=(n=16)=>`<svg class="ic" width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>`;
-let NTC=[],STX={},STQ='',TCX={},TCQ='',TCN=25,TCD={};
-function vatSw(v){$('s2').value=v;document.querySelectorAll('.seg button').forEach((b,i)=>b.classList.toggle('on',(i===0)===!!v))}
-/* links in chat: highlighted, opened in the browser */
-function linkify(s){return esc(s).replace(/(https?:\/\/[^\s<]+)/g,(u)=>{let tail='';const m=u.match(/[.,;:!?)\]]+$/);if(m){tail=m[0];u=u.slice(0,-tail.length)}return '<a class="lk" href="'+u+'" target="_blank" rel="noopener noreferrer">'+u+'</a>'+tail})}
-document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.lk');if(a){e.preventDefault();window.open(a.href,'_blank','noopener,noreferrer')}});
-/* toast: icon + colour by meaning */
-function toast(m){const t=$('toast');t.textContent=String(m);t.className='';void t.offsetWidth;
- const err=/could not|couldn.t|failed|error|not allowed|cannot|can.t|denied|invalid|incorrect|wrong|too many|no more|not enough|required|please |must |already|exceed|limit|offline|reconnect|permission|expired|enter |choose |pick |fill in/i.test(m);
- const ok=!err&&/saved|added|printed|connected|sent|shared|copied|complete|done|removed|deleted|unlocked|created|updated|synced|redeemed|verified|changed|ready|signing you/i.test(m);
- t.className='show'+(ok?' ok':err?' err':'');clearTimeout(toast.t);toast.t=setTimeout(()=>{t.className=''},err?4200:2800)}
-/* pop-up lists: replaces the phone's plain selection list with a styled sheet */
-(function(){
- const lab=(s,b)=>{const o=s.options[s.selectedIndex];b.firstChild.textContent=o?o.text:'';b.classList.toggle('dis',s.disabled)};
- function open(s,b){const old=$('xsh');if(old)old.remove();let h='';let grp='';
-  [...s.children].forEach(ch=>{if(ch.tagName==='OPTGROUP'){h+=`<div class="xg">${esc(ch.label)}</div>`;[...ch.children].forEach(o=>h+=opt(o))}else h+=opt(ch)});
-  function opt(o){return`<button type="button" class="xo ${o.selected?'on':''}" data-v="${esc(o.value)}" ${o.disabled?'disabled':''}><span>${esc(o.text)}</span>${o.selected?'<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>':''}</button>`}
-  let lb=s.previousElementSibling,g=0;while(lb&&lb.tagName!=='LABEL'&&g<3){lb=lb.previousElementSibling;g++}const title=(lb&&lb.tagName==='LABEL'&&lb.textContent.trim())||s.getAttribute('aria-label')||'Choose';
-  const sh=document.createElement('div');sh.id='xsh';sh.innerHTML=`<div class="xp"><div class="xh"><span>${esc(title)}</span><button type="button" class="ghost pill" data-x="1">Close</button></div><div class="xl">${h}</div></div>`;
-  sh.onclick=e=>{if(e.target===sh||e.target.dataset.x){sh.remove();b.classList.remove('open');return}const o=e.target.closest('.xo');if(!o||o.disabled)return;s.value=o.dataset.v;lab(s,b);sh.remove();b.classList.remove('open');s.dispatchEvent(new Event('change',{bubbles:true}))};
-  document.body.appendChild(sh);b.classList.add('open');const on=sh.querySelector('.xo.on');if(on)on.scrollIntoView({block:'center'})}
- function enh(root){(root||document).querySelectorAll('select:not(.xn):not([multiple]):not([data-native])').forEach(s=>{s.classList.add('xn');const b=document.createElement('button');b.type='button';b.className='xsel';b.innerHTML='<span></span>'+chevI(16);s.after(b);lab(s,b);
-  s.addEventListener('change',()=>lab(s,b));b.onclick=()=>open(s,b);new MutationObserver(()=>lab(s,b)).observe(s,{childList:true,subtree:true,attributes:true})})}
- let q=0;new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;enh()})}).observe(document.body,{childList:true,subtree:true});
- setInterval(()=>{document.querySelectorAll('select.xn').forEach(s=>{const b=s.nextElementSibling;if(b&&b.classList.contains('xsel'))lab(s,b)})},700);enh();
-})();
-/* ---- employees: compact list, full details when tapped ---- */
-function vStaff(){return`<div class="card"><div class="act" style="margin:0 0 12px"><button class="pri" style="flex:1" onclick="staffM('')">${ic('plus',15)} Add employee</button></div>${ST.length>6?`<input id="stq" placeholder="Search employees…" value="${esc(STQ)}" oninput="STQ=this.value;stList()" style="width:100%;margin-bottom:10px">`:''}<div id="stl">${stRows()}</div></div>`}
-function stList(){const e=$('stl');if(e)e.innerHTML=stRows()}
-function stRows(){const q=STQ.toLowerCase(),L=ST.filter(s=>!q||(String(s.name)+' '+(s.title||'')+' '+s.email).toLowerCase().includes(q));
- return L.map(s=>{const on=String(s.status||'Active').toLowerCase()==='active',open=!!STX[s.id];
-  return`<div class="er ${open?'open':''}"><button type="button" class="eh" data-i="${esc(s.id)}" onclick="STX[this.dataset.i]=!STX[this.dataset.i];stList()"><span class="av2s" style="background:${hue(s.name||'?')}">${esc(String(s.name||'?')[0].toUpperCase())}</span><span class="en"><b>${esc(s.name)}</b><small>${esc(s.title||roleLabel(s.role))}${s.title?' · '+esc(roleLabel(s.role)):''}</small></span><span class="dot ${on?'ok':'off'}"></span>${chevI(16)}</button>
-  ${open?`<div class="ed"><div class="kv"><span>Email</span><b>${esc(s.email)}</b></div><div class="kv"><span>Business</span><b>${esc(s.business||'')} · ${esc(s.branch||'')}</b></div><div class="kv"><span>Status</span><b class="${on?'ok':'low'}">${esc(s.status||'Active')}</b></div><div class="kv"><span>Access</span><b>${s.chatEnabled===false?'Chat off':'Chat on'}${s.canAddProducts===true?' · Adds products':''}</b></div>
-  ${s.email===U.email?'':`<div class="act" style="flex-wrap:wrap"><button class="ghost" data-i="${esc(s.id)}" onclick="staffM(this.dataset.i)">Edit</button><button data-i="${esc(s.id)}" onclick="togStaff(this.dataset.i)">${on?'Deactivate':'Activate'}</button><button data-i="${esc(s.id)}" onclick="togChat(this.dataset.i)">${s.chatEnabled===false?'Enable chat':'Disable chat'}</button></div>`}</div>`:''}</div>`}).join('')||'<p class="mu">No employees yet.</p>'}
-/* ---- team attendance: one line per employee, details when tapped; owner/managers can correct entries ---- */
-const wkStart=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.toLocaleDateString('en-CA')};
-const canEditTime=em=>isAd()||(isMgr()&&em!==U.email);
-const hrs=ms=>ms?(ms/36e5).toFixed(2):'—';
-function empInfo(s){const rec=AA.filter(x=>x.email===s.email).sort((a,b)=>b.date>a.date?1:-1),td=rec.find(x=>x.date===day())||{},wk=rec.filter(x=>x.date>=wkStart()).reduce((a,x)=>a+(x.totalMs||0),0);
- const st=!td.timeIn?'Not in':td.timeOut?'Out':td.lunchStart&&!td.lunchEnd?'On lunch':td.breakStart&&!td.breakEnd?'On break':'Working';return{rec,td,wk,st}}
-function teamClock(){if(!isMgr())return'';return`<h3 style="margin:18px 0 8px">Team attendance</h3><div class="card">${ST.length>5?`<input id="tcq" placeholder="Search employees…" value="${esc(TCQ)}" oninput="TCQ=this.value;TCN=25;tcList()" style="width:100%;margin-bottom:10px">`:''}<div id="tcl">${tcRows()}</div></div>`}
-function tcList(){const e=$('tcl');if(e)e.innerHTML=tcRows()}
-function tcRows(){const q=TCQ.toLowerCase(),L=ST.filter(s=>String(s.status||'Active').toLowerCase()==='active'&&(!q||(String(s.name)+' '+(s.title||'')+' '+s.email).toLowerCase().includes(q)));
- return L.slice(0,TCN).map(s=>{const f=empInfo(s),open=!!TCX[s.email],cls=f.st==='Working'?'ok':f.st==='Not in'||f.st==='Out'?'off':'wn';
-  return`<div class="er ${open?'open':''}"><button type="button" class="eh" data-e="${esc(s.email)}" onclick="TCX[this.dataset.e]=!TCX[this.dataset.e];TCD[this.dataset.e]=14;tcList()"><span class="av2s" style="background:${hue(s.name||'?')}">${esc(String(s.name||'?')[0].toUpperCase())}</span><span class="en"><b>${esc(s.name)}</b><small>${esc(s.title||roleLabel(s.role))}</small></span><span class="chip ${cls}">${f.st}</span><span class="hrs">${f.td.timeIn&&!f.td.timeOut?'…':hrs(f.td.totalMs)}<small>today</small></span>${chevI(16)}</button>${open?tcDetail(s,f):''}</div>`}).join('')
-  +(L.length>TCN?`<button class="ghost" style="width:100%;margin-top:8px" onclick="TCN+=25;tcList()">Show more (${L.length-TCN} more)</button>`:'')||'<p class="mu">No employees yet.</p>'}
-function tcDetail(s,f){const n=TCD[s.email]||14,rows=f.rec.slice(0,n),ed=canEditTime(s.email);
- return`<div class="ed"><div class="kv"><span>This week</span><b>${hrs(f.wk)} h</b></div>${ed?`<div class="act"><button class="ghost" data-e="${esc(s.email)}" onclick="tEditM(this.dataset.e,day())">Add or fix today</button></div>`:''}
- <div class="wrap"><table class="nofit"><tr><th>Date</th><th>In</th><th>Lunch</th><th>Break</th><th>Out</th><th>Hours</th><th></th></tr>${rows.map(x=>`<tr><td>${esc(x.date)}</td><td>${tm(x.timeIn)}</td><td>${tm(x.lunchStart)}–${tm(x.lunchEnd)}</td><td>${tm(x.breakStart)}–${tm(x.breakEnd)}</td><td>${tm(x.timeOut)}</td><td>${hrs(x.totalMs)}${x.editedBy?` <span class="st cx" title="${esc((x.editedByName||'')+': '+(x.editNote||''))}">edited</span>`:''}</td><td>${ed?`<button class="ghost pill" data-e="${esc(s.email)}" data-d="${esc(x.date)}" onclick="tEditM(this.dataset.e,this.dataset.d)">Edit</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7" class="mu">No records yet.</td></tr>'}</table></div>
- ${f.rec.length>n?`<button class="ghost" style="width:100%;margin-top:8px" data-e="${esc(s.email)}" onclick="TCD[this.dataset.e]=(TCD[this.dataset.e]||14)+14;tcList()">Show older</button>`:''}</div>`}
-const tVal=ms=>ms?new Date(ms).toTimeString().slice(0,5):'';
-function tEditM(email,date){if(!canEditTime(email))return toast('You can only correct other employees’ time records.');
- const r=AA.find(x=>x.email===email&&x.date===date)||{},s=ST.find(x=>x.email===email)||{};
- openM(`<h3>Edit time record</h3><p class="mu" style="margin:0">${esc(s.name||email)} · ${esc(date)}</p><div class="two"><div><label>Time in</label><input id="te1" type="time" value="${tVal(r.timeIn)}"></div><div><label>Time out</label><input id="te2" type="time" value="${tVal(r.timeOut)}"></div><div><label>Lunch start</label><input id="te3" type="time" value="${tVal(r.lunchStart)}"></div><div><label>Lunch end</label><input id="te4" type="time" value="${tVal(r.lunchEnd)}"></div><div><label>Break start</label><input id="te5" type="time" value="${tVal(r.breakStart)}"></div><div><label>Break end</label><input id="te6" type="time" value="${tVal(r.breakEnd)}"></div></div>
- <label>Reason for the change (the employee will see it)</label><input id="te7" maxlength="160" placeholder="e.g. Forgot to clock in">
- <div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" data-e="${esc(email)}" data-d="${esc(date)}" onclick="tEditGo(this.dataset.e,this.dataset.d)">Save changes</button></div>`)}
-async function tEditGo(email,date){if(!canEditTime(email))return;const why=$('te7').value.trim();if(!why)return toast('Please add a reason for the change.');
- const ms=v=>v?new Date(date+'T'+v+':00').getTime():null,i=ms($('te1').value),o=ms($('te2').value),ls=ms($('te3').value),le=ms($('te4').value),bs=ms($('te5').value),be=ms($('te6').value);
- if(!i&&(o||ls||le||bs||be))return toast('Enter the time in first.');if(i&&o&&o<=i)return toast('Time out must be after time in.');
- if((ls&&!le&&o)||(bs&&!be&&o))return toast('Add the lunch or break end time.');
- const tot=i&&o?Math.max(0,o-i-(ls&&le&&le>ls?le-ls:0)-(bs&&be&&be>bs?be-bs:0)):null,s=ST.find(x=>x.email===email)||{},D=FV.delete();
- const put=(v)=>v?v:D;
- const upd={email,name:s.name||email,adminEmail:me(),date,timeIn:put(i),timeOut:put(o),lunchStart:put(ls),lunchEnd:put(le),breakStart:put(bs),breakEnd:put(be),totalMs:tot!=null?tot:D,editedBy:U.email,editedByName:U.name,editedAt:Date.now(),editNote:why};
- const f=v=>v?tm(v):'—';
- try{await db.collection('attendance').doc(email+'_'+date).set(upd,{merge:true});
-  await db.collection('notices').add({adminEmail:me(),to:email,by:U.email,byName:U.name,kind:'time',title:'Your time record was updated',text:U.name+' updated your time record for '+date+': in '+f(i)+', out '+f(o)+'. Reason: '+why,timestamp:Date.now(),createdAt:FV.serverTimestamp()});
-  closeM();toast('Time record updated. '+(s.name||'The employee')+' was notified.')}catch(e){toast(fmsg(e))}}
-function noticeCard(){if(!NTC.length)return'';return`<div class="card" style="margin-bottom:14px;border-color:var(--ac)"><b>Updates from your manager</b>${NTC.slice(0,5).map(x=>`<div class="note" style="margin-top:8px"><div>${esc(x.text)}</div><small class="mu">${esc(x.byName||'')} · ${new Date(x.timestamp||0).toLocaleString('en-PH')}</small> <button class="ghost pill" data-i="${esc(x.id)}" onclick="noticeDel(this.dataset.i)">Dismiss</button></div>`).join('')}</div>`}
-function noticeDel(id){db.collection('notices').doc(id).delete().catch(()=>{})}
-/* ---- owner registration: step by step, never leaves a half-made account ---- */
-async function regGo(){const f=$('r1').value.trim(),l=$('r2').value.trim(),em=$('r3').value.trim().toLowerCase(),ph=$('r4').value.trim(),un=$('r5').value.trim().toLowerCase(),pw=$('r6').value,pc=$('r7').value;
- const qi=[0,1,2].map(i=>$('rq'+i).value),as=[0,1,2].map(i=>$('ra'+i).value.trim());
- if(!navigator.onLine)return toast('Reconnect to the internet to register.');
- if(!f||!l||!em||!ph)return toast('Fill in your name, email and phone number');
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return toast('Enter a valid email address');
- if(ph.replace(/\D/g,'').length<7)return toast('Enter a valid phone number');
- if(un&&!/^[a-z0-9._-]{3,24}$/.test(un))return toast('Username: 3-24 letters, numbers, dot, dash or underscore');
- if(pw.length<6)return toast('Password needs 6+ characters');if(pw!==pc)return toast('The two passwords do not match');
- if(new Set(qi).size<3)return toast('Choose 3 different security questions');if(as.some(x=>x.length<2))return toast('Answer all 3 security questions');
- SIGNUP=true;let stage='checking your details',made=false,profile=false;
- const why=e=>ferr(e)+(e&&e.code?' ('+String(e.code).replace('functions/','')+')':'');
- try{
-  if(un){const r=await FN('checkUsername')({username:un});if(!r.data.available)throw new Error('That username is already taken.')}
-  stage='creating your login';
-  try{await auth.createUserWithEmailAndPassword(em,pw)}
-  catch(e){if(e&&e.code==='auth/email-already-in-use'){await auth.signInWithEmailAndPassword(em,pw);const ex=await db.collection('admins').doc(em).get();if(ex.exists)throw new Error('That email is already taken by another user.');}else throw e}
-  made=true;
-  stage='saving your profile';
-  await db.collection('admins').doc(em).set({firstName:f,lastName:l,email:em,phone:ph,approved:true,status:'Active',createdAt:FV.serverTimestamp()});profile=true;
-  let recoveryOk=true;
-  try{await FN('setupRecovery')({username:un,questions:qi.map(k=>SECQ[k]),answers:as})}catch(e){recoveryOk=false;console.error('setupRecovery failed',e)}
-  try{await db.collection('messages').add({adminEmail:em,sender:'super',senderName:'System',recipient:'super-admin',auto:true,timestamp:Date.now(),text:WELCOME_TXT})}catch(_){}
-  await auth.signOut();closeM();SIGNUP=false;$('lerr').textContent='';
-  toast(recoveryOk?'Account ready. Signing you in...':'Account ready. Your security questions were not saved: add them later in Settings. Signing you in...');
-  try{await auth.signInWithEmailAndPassword(em,pw)}catch(_){$('lerr').textContent='Account created. Sign in with '+(un?un+' or ':'')+em}}
- catch(e){console.error('Registration failed at: '+stage,e);
-  if(made&&!profile){try{await auth.currentUser.delete()}catch(_){try{await auth.signOut()}catch(__){}}}else{try{await auth.signOut()}catch(_){}}
-  const perm=e&&e.code==='permission-denied';
-  toast('Could not finish '+stage+': '+(perm?'the database rules need to be published. ':'')+why(e)+(made&&!profile?' Nothing was saved, please try again.':''))}
- finally{SIGNUP=false}}
+/* barcode scanner (camera BarcodeDetector + manual/USB/Bluetooth scanner input) */
+let scMode='',scCb=null,scStream=null,scTimer=null,scTrack=null,scTorchOn=false,scBusy=false;
+function scanOpen(mode,cb){scMode=mode;scCb=cb||null;scBusy=false;scTorchOn=false;
+ $('sct').textContent=mode==='cart'?'Scan to add to order':mode==='new'?'Scan new product barcode':'Scan barcode';
+ $('scs').textContent='Starting camera…';$('sca').classList.add('hide');$('scm').value='';$('sctorch').classList.add('hide');
+ $('sc').classList.remove('hide');scStartCam();setTimeout(()=>{if($('scm')&&matchMedia('(pointer:fine)').matches)$('scm').focus()},250)}
+async function scStartCam(){const v=$('scv');
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('scs').textContent='Camera not available — type or scan the code below.';return}
+ try{scStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+  v.srcObject=scStream;await v.play().catch(()=>{});
+  scTrack=scStream.getVideoTracks()[0]||null;
+  if(scTrack&&scTrack.getCapabilities&&scTrack.getCapabilities().torch)$('sctorch').classList.remove('hide');
+  if(!('BarcodeDetector'in window)){$('scs').textContent='Type or use a barcode reader below.';return}
+  let det;try{det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','code_93','codabar','itf','qr_code']})}catch(e){det=new BarcodeDetector()}
+  $('scs').textContent='Point the camera at a barcode';
+  const tick=async()=>{if(!scStream||$('sc').classList.contains('hide'))return;
+   if(!scBusy&&v.readyState>=2){scBusy=true;try{const codes=await det.detect(v);if(codes&&codes[0]&&codes[0].rawValue){scHit(String(codes[0].rawValue).trim());return}}catch(e){}scBusy=false}
+   scTimer=setTimeout(tick,220)};tick()}
+ catch(e){$('scs').textContent='Camera blocked or unavailable — type or scan below.'}}
+async function scanTorch(){if(!scTrack)return;scTorchOn=!scTorchOn;try{await scTrack.applyConstraints({advanced:[{torch:scTorchOn}]});$('sctorch').textContent=scTorchOn?'Light on':'Light'}catch(e){toast('Flashlight not supported')}}
+function scanManual(){const v=($('scm').value||'').trim();if(v)scHit(v)}
+function scanStop(){if(scTimer){clearTimeout(scTimer);scTimer=null}
+ if(scStream){scStream.getTracks().forEach(t=>{try{t.stop()}catch(e){}});scStream=null}
+ scTrack=null;scBusy=false;$('scv').srcObject=null;$('sc').classList.add('hide')}
+function scHit(code){if(!code||$('sc').classList.contains('hide'))return;
+ if(scMode==='field'){const cb=scCb;scanStop();if(cb)cb(code);return}
+ if(scMode==='cart'){const p=P.find(x=>String(x.barcode||'')===code);
+  if(p){scanStop();if(!avail(p))return toast(p.name+' is out of stock');add(p.id);toast('Added '+p.name)}
+  else{scBusy=false;$('scs').textContent='No product with barcode '+code;$('sca').classList.remove('hide');
+   $('sca').innerHTML=canAdd()?`Barcode <b>${esc(code)}</b> is new. <button class="pri pill" onclick="scanStop();prodM('');setTimeout(()=>{$('p5').value='${esc(code)}'},60)">Add product</button>`:`No product matches <b>${esc(code)}</b>.`}}
+ else if(scMode==='new'){const ex=P.find(x=>String(x.barcode||'')===code);
+  if(ex){scanStop();if(isMgr())prodM(ex.id);else toast('Already in stock: '+ex.name)}
+  else{scanStop();prodM('');setTimeout(()=>{$('p5').value=code},60)}}}
+function scanNew(){if(!canAdd())return toast('You do not have permission to add products.');scanOpen('new')}
+
+/* reservations */
+function vRes(){const L=RS.slice().sort((a,b)=>(b.createdMs||0)-(a.createdMs||0));
+ return`<div class="tgrid">${L.map(r=>{const mine=!r.assignee||r.assignee===U.email,can=mine||isMgr();
+  return`<div class="card tcard"><div style="display:flex;justify-content:space-between;gap:8px"><div><b>${esc(r.customerName||'Customer')}</b><div class="mu">${esc(r.productName||'')} · ${esc(r.resDate||'')} ${esc(r.resTime||'')}</div></div><span class="st ${r.status==='Confirmed'?'ip':r.status==='Completed'?'dn':r.status==='Cancelled'?'cx':'pn'}">${esc(r.status||'Pending')}</span></div>
+  <div class="mu">${esc(r.customerPhone||'')} ${esc(r.customerEmail||'')} · Assigned: <b>${esc(r.assigneeName||who(r.assignee))}</b></div>
+  ${r.notes?`<div>${esc(r.notes)}</div>`:''}<div><b>${fmt(r.price)}</b>${r.deposit?` · <span class="mu">Deposit ${fmt(r.deposit)}</span>`:''}</div>
+  <div class="act" style="flex-wrap:wrap">${r.status==='Pending'&&can?`<button class="pri" onclick="resAct('${r.id}','Confirmed')">Confirm</button>`:''}
+  ${(r.status==='Pending'||r.status==='Confirmed')&&can?`<button class="pri" onclick="resPay('${r.id}')">Take payment</button><button onclick="resDone('${r.id}')">Complete</button>`:''}
+  ${(r.status==='Pending'||r.status==='Confirmed')&&can?`<button class="dg" onclick="resAct('${r.id}','Cancelled')">Cancel</button>`:''}</div></div>`}).join('')||'<p class="mu">No reservations yet.</p>'}</div>`}
+async function resAct(id,st){try{await tUp(id,{status:st,history:hi(st)})}catch(e){toast(fmsg(e))}}
+function resPay(id){const r=RS.find(x=>x.id===id);if(!r)return;
+ cart=[{id:r.productId||('res:'+id),name:(r.productName||'Reservation')+(r.resDate?' ('+r.resDate+')':''),price:Number(r.price)||0,qty:1,pre:true}];
+ cust=r.customerName||'';disc='none';curOrder=id;curTask='';tab='reg';render()}
+async function resDone(id){try{await tUp(id,{status:'Completed',completedAt:Date.now(),history:hi('Completed')})}catch(e){toast(fmsg(e))}}
+
+/* customer chat (live with store customers) */
+function ccSync(){if(ccUnsub){ccUnsub();ccUnsub=null}
+ ccUnsub=db.collection('custMsgs').where('adminEmail','==',me()).onSnapshot(s=>{CC_M=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.timestamp||0)-(b.timestamp||0));ccLog()},()=>{})}
+let CC_M=[];
+function vCC(){const L=CC.filter(c=>c.status!=='ended'&&(isMgr()||c.assignee===U.email));
+ if(ccOpen&&!L.some(c=>c.id===ccOpen))ccOpen='';
+ const cur=L.find(c=>c.id===ccOpen)||L[0];if(cur)ccOpen=cur.id;
+ return`<div class="cols">${!L.length?'<div class="card"><p class="mu">No open customer chats right now.</p></div>':`<div class="card">${L.map(c=>`<div class="line" style="cursor:pointer;${c.id===ccOpen?'background:var(--soft);border-radius:10px;padding:8px':''}" onclick="ccOpen='${c.id}';render()"><div><b>${esc(c.customerName||c.customerEmail)}</b> ${c.unreadStaff?'<span class="bd">new</span>':''}<div class="mu">${esc(c.lastText||'')}</div></div><span class="mu">${tmd(c.lastAt)}</span></div>`).join('')}</div>
+  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><div><b>${esc(cur.customerName||cur.customerEmail)}</b><div class="mu">${esc(cur.customerEmail)} · Assigned: ${esc(cur.assigneeName||who(cur.assignee))}</div></div><button class="ghost" onclick="ccEnd('${cur.id}')">End chat</button></div>
+   <div id="cclog" style="height:36vh;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:6px 0"></div>
+   <form onsubmit="ccSend(event,'${cur.id}')" class="act"><input id="cci" style="flex:1" placeholder="Reply to customer…" maxlength="500" autocomplete="off"><button class="pri" style="flex:none">Send</button></form></div>`}</div>`}
+function ccLog(){const el=$('cclog');if(!el||!ccOpen)return;const c=CC.find(x=>x.id===ccOpen);if(!c)return;
+ if(c.unreadStaff)db.collection('custChats').doc(c.id).update({unreadStaff:false}).catch(()=>{});
+ const L=CC_M.filter(m=>m.cid===c.id);
+ el.innerHTML=L.map(m=>`<div class="mg ${m.sender==='staff'?'me':''}"><div class="mgh"><small>${esc(m.senderName||(m.sender==='staff'?'Staff':'Customer'))} · ${tmd(m.timestamp)}</small></div><div style="white-space:pre-wrap;word-break:break-word">${linkify(m.text||'')}</div>${prodHtml(m)}${attHtml(m)}</div>`).join('')||'<p class="mu">No messages yet.</p>';el.scrollTop=el.scrollHeight}
+async function ccSend(e,cid){e.preventDefault();const x=$('cci').value.trim();if(!x)return;const c=CC.find(a=>a.id===cid);if(!c)return;
+ if(!isMgr()&&c.assignee!==U.email)return toast('This customer is assigned to '+(c.assigneeName||who(c.assignee)));
+ $('cci').value='';const now=Date.now();
+ try{const b=db.batch();b.update(db.collection('custChats').doc(cid),{lastText:x.slice(0,200),lastAt:now,unreadCust:true,unreadStaff:false});
+  b.set(db.collection('custMsgs').doc(),{cid,adminEmail:me(),customerEmail:c.customerEmail,sender:'staff',senderName:U.name||'Staff',senderEmail:U.email,text:x,timestamp:now});await b.commit()}catch(err){toast(fmsg(err))}}
+async function ccEnd(cid){try{await db.collection('custChats').doc(cid).update({status:'ended',unreadStaff:false});if(ccOpen===cid)ccOpen='';render()}catch(e){toast(fmsg(e))}}
+function ccRefresh(){if(ctab()==='cc')ccLog()}
+
+/* staff notices & attendance edits (manager/owner -> staff) */
+function noticeCard(){if(isAd()||!NTC.length)return'';
+ return`<div class="card" style="margin-bottom:14px"><h3 style="margin:0 0 8px">Updates from your supervisor</h3>${NTC.slice(0,5).map(n=>`<div class="note" style="margin-bottom:8px"><b>${esc(n.title||'Notice')}</b> · <span class="mu">${tmd(n.timestamp)}</span><div>${esc(n.text)}</div></div>`).join('')}</div>`}
+function vStaffAtt(){if(!isMgr())return'';const L=[...AA].sort((a,b)=>b.date>a.date?1:-1).slice(0,80);
+ return`<h3 style="margin:18px 0 8px">Team attendance</h3><div class="card wrap"><table><tr><th>Date</th><th>Employee</th><th>In</th><th>Lunch</th><th>Break</th><th>Out</th><th>Hours</th><th></th></tr>${L.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.name||x.email)}</td><td>${tm(x.timeIn)}</td><td>${tm(x.lunchStart)}–${tm(x.lunchEnd)}</td><td>${tm(x.breakStart)}–${tm(x.breakEnd)}</td><td>${tm(x.timeOut)}</td><td>${x.totalMs?(x.totalMs/36e5).toFixed(2):'—'}${x.editedBy?` <span class="st cx" title="${esc((x.editedByName||'')+': '+(x.editNote||''))}">edited</span>`:''}</td><td><button class="ghost" onclick="attEditM('${x.id}')">Edit</button> <button class="ghost" onclick="noticeM('${esc(x.email)}','${esc(x.name||x.email)}')">Message</button></td></tr>`).join('')||'<tr><td colspan="8" class="mu">No records yet.</td></tr>'}</table></div>`}
+const toHM=ms=>{if(!ms)return'';const d=new Date(ms);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const fromHM=(dt,hm)=>{if(!hm)return 0;const [h,m]=hm.split(':').map(Number);const d=new Date(dt+'T00:00:00');d.setHours(h||0,m||0,0,0);return d.getTime()};
+function attEditM(id){const x=AA.find(a=>a.id===id);if(!x)return;
+ openM(`<h3>Edit attendance — ${esc(x.name||x.email)} (${esc(x.date)})</h3><div class="two"><div><label>Time in</label><input id="ae1" type="time" value="${toHM(x.timeIn)}"></div><div><label>Time out</label><input id="ae2" type="time" value="${toHM(x.timeOut)}"></div><div><label>Lunch start</label><input id="ae3" type="time" value="${toHM(x.lunchStart)}"></div><div><label>Lunch end</label><input id="ae4" type="time" value="${toHM(x.lunchEnd)}"></div></div><label>Reason</label><input id="ae5" value="${esc(x.editNote||'')}"><div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="attEditGo('${id}')">Save</button></div>`)}
+async function attEditGo(id){const x=AA.find(a=>a.id===id);if(!x)return;
+ const ti=fromHM(x.date,$('ae1').value),to=fromHM(x.date,$('ae2').value),ls=fromHM(x.date,$('ae3').value),le=fromHM(x.date,$('ae4').value),nt=$('ae5').value.trim();
+ const tot=ti&&to?Math.max(0,to-ti-(le&&ls?le-ls:0)):(x.totalMs||0);
+ try{await db.collection('attendance').doc(id).set({timeIn:ti||null,timeOut:to||null,lunchStart:ls||null,lunchEnd:le||null,totalMs:tot,editedBy:U.email,editedByName:U.name,editNote:nt,editedAt:Date.now()},{merge:true});closeM();toast('Attendance updated')}catch(e){toast(fmsg(e))}}
+function noticeM(email,name){openM(`<h3>Send notice to ${esc(name)}</h3><label>Subject</label><input id="nt1" value="Schedule / attendance update"><label>Message</label><input id="nt2" maxlength="400"><div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="noticeGo('${esc(email)}')">Send</button></div>`)}
+async function noticeGo(to){const tx=$('nt2').value.trim();if(!tx)return toast('Type a message');
+ try{await db.collection('notices').add({to,title:$('nt1').value.trim()||'Notice',text:tx,from:U.name,fromEmail:U.email,adminEmail:me(),timestamp:Date.now()});closeM();toast('Notice sent')}catch(e){toast(fmsg(e))}}
+async function togChat(id){const s=ST.find(x=>x.id===id);if(!s)return;const en=s.chatEnabled===false;
+ try{await db.collection('staff').doc(id).update({chatEnabled:en});toast(en?'Chat enabled for '+s.name:'Chat disabled for '+s.name)}catch(e){toast(fmsg(e))}}
+
+/* responsive tables (cards on narrow phones) */
+function fitTables(){const m=innerWidth<=700;document.querySelectorAll('table').forEach(tb=>{tb.classList.toggle('rt',m);if(!m)return;
+ const hs=[...tb.querySelectorAll('th')].map(h=>h.textContent.trim());
+ const fr=tb.querySelector('tr');if(fr&&!fr.querySelector('th'))fr.classList.add('th');
+ tb.querySelectorAll('tr').forEach(tr=>{if(tr.querySelector('th'))return;
+  [...tr.children].forEach((td,i)=>{td.dataset.l=hs[i]||''})})})}
+addEventListener('resize',fitTables);
+
+/* ================= v3: device detection, safe area, clean icons, no clutter ================= */
+function devTag(){const w=innerWidth,h=innerHeight,p=w>h?'land':'port',t=(matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0)?(Math.min(w,h)>=720?'tablet':'phone'):'desktop';
+ const r=document.documentElement;r.dataset.dev=t;r.dataset.ori=p;r.dataset.win=w+'x'+h}
+function hdr(){const t=document.querySelector('main .top');document.documentElement.style.setProperty('--hdr',(t&&innerWidth>700?t.offsetHeight:0)+'px')}
+devTag();addEventListener('resize',()=>{devTag();hdr()});addEventListener('orientationchange',()=>setTimeout(()=>{devTag();hdr()},120));
+
+const IC={
+ cart:'<path d="M6 6h15l-1.5 9h-12z"/><circle cx="9" cy="20" r="1.6"/><circle cx="18" cy="20" r="1.6"/><path d="M6 6L4 2H1"/>',
+ bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+ bellOff:'<path d="M18 8a6 6 0 0 0-9.33-5"/><path d="M6.1 6.1C4.5 7.9 4 10.3 4 13c0 5-2 7-2 7h15"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/><line x1="2" y1="2" x2="22" y2="22"/>',
+ receipt:'<path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21z"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="14" y2="12"/>',
+ box:'<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/>',
+ store:'<path d="M3 9l2-5h14l2 5v2a3 3 0 0 1-3 3v7H6v-7a3 3 0 0 1-3-3z"/><path d="M10 21v-6h4v6"/>',
+ users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+ settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+ logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
+ scan:'<path d="M4 7V4h3"/><path d="M17 4h3v3"/><path d="M20 17v3h-3"/><path d="M7 20H4v-3"/><line x1="4" y1="12" x2="20" y2="12"/>',
+ chat:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+ wifi:'<path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/>',
+ wifiOff:'<line x1="2" y1="2" x2="22" y2="22"/><path d="M8.5 16.5a6 6 0 0 1 7 0"/><path d="M5 12.5a11 11 0 0 1 2.8-2.2"/><path d="M10.7 5a11 11 0 0 1 8.3 7.5"/>',
+ plus:'<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+ clipboard:'<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/>',
+ attach:'<path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',
+ send:'<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
+ poll:'<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',
+ x:'<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+ reply:'<polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>',
+ back:'<polyline points="15 18 9 12 15 6"/>',
+ share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>',
+ printer:'<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+ bluetooth:'<polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/>',
+ download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+ upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>'
+};
+const ic=(n,s=18)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]||''}</svg>`;
+$('lo').innerHTML=ic('logout',20);
+$('cfi').innerHTML=ic('chat',24);
+$('cpa').innerHTML=ic('attach',18);
+$('cpp').innerHTML=ic('poll',18);
+$('cpd').innerHTML=ic('share',18);
+$('cps').innerHTML=ic('send',18);
+$('cpb').innerHTML=ic('back',18);
+$('cpx').innerHTML=ic('x',18);
+$('rplx').innerHTML=ic('x',16);
+$('lbx').innerHTML=ic('x',20);
+document.querySelector('.rpi').innerHTML=ic('reply',16);
+
+/* grouped tabs so navigation stays crisp and easy to scan */
+const ctab=()=>tab;
+function vDesk(){
+ const oN=pend().length,tN=myOpen().length,rN=resOpen().length,cN=ccUnread();
+ if(!['ord','tasks','res','cc'].includes(deskSub))deskSub='ord';
+ return`<div class="chips"><button class="${deskSub==='ord'?'on':''}" onclick="deskSub='ord';render()">Orders${oN?' ('+oN+')':''}</button><button class="${deskSub==='tasks'?'on':''}" onclick="deskSub='tasks';render()">Tasks${tN?' ('+tN+')':''}</button><button class="${deskSub==='res'?'on':''}" onclick="deskSub='res';render()">Reservations${rN?' ('+rN+')':''}</button><button class="${deskSub==='cc'?'on':''}" onclick="deskSub='cc';render()">Customer chat${cN?' ('+cN+')':''}</button></div>`+({ord:vOrd,tasks:vTasks,res:vRes,cc:vCC}[deskSub])()}
+function vTeam(){if(!isAd())return vClock();
+ if(!['staff','biz','clock'].includes(teamSub))teamSub='staff';
+ return`<div class="chips"><button class="${teamSub==='staff'?'on':''}" onclick="teamSub='staff';render()">Employees</button><button class="${teamSub==='biz'?'on':''}" onclick="teamSub='biz';render()">Businesses</button><button class="${teamSub==='clock'?'on':''}" onclick="teamSub='clock';render()">Time &amp; pay</button></div>`+({staff:vStaff,biz:vBiz,clock:vClock}[teamSub])()}
+function vFin(){if(!isMgr())return vSales()+'<h3 style="margin:18px 0 8px">Expenses</h3>'+vExp();
+ if(!['sales','exp','rep'].includes(finSub))finSub='sales';
+ return`<div class="chips"><button class="${finSub==='sales'?'on':''}" onclick="finSub='sales';render()">Sales</button><button class="${finSub==='exp'?'on':''}" onclick="finSub='exp';render()">Expenses</button><button class="${finSub==='rep'?'on':''}" onclick="finSub='rep';render()">Reports</button></div>`+({sales:vSales,exp:vExp,rep:vRep}[finSub])()}
+
+/* expenses (staff can log & see their own; managers & owners see all for the active business) */
+let EX=[],EX_CAT=['Supplies','Rent','Utilities','Delivery','Salaries','Marketing','Other'];
+const EXv=()=>EX.filter(x=>!biz()||x.business===biz());
+function vExp(){const L=EXv(),tot=L.filter(x=>x.tsMs>=dayStart()).reduce((a,b)=>a+b.amount,0);
+ return`<div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><div class="mu">Expenses today</div><b style="font-size:22px">${fmt(tot)}</b></div><button class="pri" onclick="expM()">${ic('plus',16)} Log expense</button></div></div>
+ <div class="card wrap"><table><tr><th>Date</th><th>Item</th><th>Category</th><th>Amount</th><th>By</th><th></th></tr>${L.slice(0,100).map(x=>`<tr><td>${tmd(x.tsMs)}</td><td><b>${esc(x.title)}</b>${x.note?`<div class="mu">${esc(x.note)}</div>`:''}</td><td>${esc(x.category||'Other')}</td><td><b>${fmt(x.amount)}</b></td><td>${esc(x.byName||x.by)}</td><td>${(isMgr()||x.by===U.email)?`<button class="dg" onclick="delExp('${x.id}')">Delete</button>`:''}</td></tr>`).join('')||'<tr><td colspan="6" class="mu">No expenses recorded yet.</td></tr>'}</table></div>`}
+function expM(){const bz=biz()||U.business||(B[0]&&B[0].name)||'';
+ openM(`<h3>Log expense</h3><label>What was it for?</label><input id="ex1" maxlength="100"><div class="two"><div><label>Amount</label><input id="ex2" type="number" inputmode="decimal" min="0" step="0.01"></div><div><label>Category</label><select id="ex3">${EX_CAT.map(c=>`<option>${c}</option>`).join('')}</select></div></div><label>Note (optional)</label><input id="ex4" maxlength="200"><div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="saveExp('${esc(bz)}')">Save</button></div>`)}
+async function saveExp(bz){const t=$('ex1').value.trim(),a=Number($('ex2').value);if(!t||!(a>0))return toast('Enter a description and amount');
+ try{await db.collection('expenses').add({title:t,amount:rd({a}).a,category:$('ex3').value,note:$('ex4').value.trim(),business:bz,adminEmail:me(),by:U.email,byName:U.name,tsMs:Date.now()});closeM();toast('Expense saved')}catch(e){toast(fmsg(e))}}
+function delExp(id){ask('Delete this expense?',null,async()=>{try{await db.collection('expenses').doc(id).delete();toast('Expense deleted')}catch(e){toast(fmsg(e))}},null,'Delete')}
+
+/* pay rates & payroll (set per employee by owner; hours come from time clock; summary shown to employee & owner) */
+let PRA=[],PAYH=[],PRM=null;
+function empPeriodStart(em){const r=PRA.find(x=>x.id===em),s=ST.find(x=>x.email===em);
+ return Math.max(Number((r&&r.payStart)||0)||0,Number((r&&r.lastPaidAt)||0)||0,(s&&s.createdAt&&s.createdAt.toMillis?s.createdAt.toMillis():0)||0)}
+function empHours(em,fromMs){const rows=AA.filter(a=>a.email===em&&Number(a.totalMs)>0&&(!fromMs||new Date(a.date+'T00:00:00').getTime()>=fromMs));
+ const r=PRA.find(x=>x.id===em)||{},cap=(Number(r.otAfter)||8)*36e5;let reg=0,ot=0;
+ rows.forEach(a=>{const ms=Number(a.totalMs)||0;reg+=Math.min(ms,cap);ot+=Math.max(0,ms-cap)});return{reg:reg/36e5,ot:ot/36e5,days:rows.length}}
+function salaryCost(fromMs){const ems=new Set([...AA.filter(a=>!fromMs||new Date(a.date+'T00:00:00').getTime()>=fromMs).map(a=>a.email),...PRA.map(x=>x.email)]);
+ let total=0,reg=0,ot=0,people=0,noRate=0;
+ ems.forEach(em=>{if(!em)return;const h=empHours(em,fromMs),rt=PRA.find(x=>x.id===em);
+  if(h.reg+h.ot<=0)return;
+  if(!rt||(!(Number(rt.rate)>0)&&!(Number(rt.otRate)>0))){noRate++;return}
+  people++;reg+=h.reg;ot+=h.ot;total+=h.reg*(Number(rt.rate)||0)+h.ot*(Number(rt.otRate)||0)});
+ return{total:rd({t:total}).t,reg,ot,people,noRate}}
+function payMine(){const h=empHours(U.email,empPeriodStart(U.email)),r=PRM||{};
+ return`<div class="card" style="margin-top:14px"><h3 style="margin:0 0 6px">Your hours &amp; pay</h3><div class="row"><span>Regular hours (since last pay)</span><b>${h.reg.toFixed(2)} hrs</b></div><div class="row"><span>Overtime hours</span><b>${h.ot.toFixed(2)} hrs</b></div><div class="row"><span>Hourly rate</span><b>${r.rate?fmt(r.rate):'Not set'}</b></div><div class="row"><span>OT rate</span><b>${r.otRate?fmt(r.otRate):'Not set'}</b></div><div class="row" style="border-top:1px solid var(--bd);padding-top:6px"><b>Estimated pay</b><b>${r.rate||r.otRate?fmt(h.reg*(Number(r.rate)||0)+h.ot*(Number(r.otRate)||0)):'—'}</b></div>${PAYH.length?`<div class="mu" style="margin-top:8px;font-size:12px">Last paid: ${esc(PAYH[0].period||'')} · <b>${fmt(PAYH[0].amount)}</b></div>`:''}</div>`}
+function payTeam(){if(!isAd())return'';const L=ST.filter(s=>String(s.status||'Active').toLowerCase()==='active');
+ return`<h3 style="margin:18px 0 8px">Team rates &amp; pay</h3><div class="card wrap"><table><tr><th>Employee</th><th>Hours</th><th>Rates</th><th>Est. pay</th><th></th></tr>${L.map(s=>{const r=PRA.find(x=>x.id===s.email)||{},h=empHours(s.email,empPeriodStart(s.email)),est=h.reg*(Number(r.rate)||0)+h.ot*(Number(r.otRate)||0);
+  return`<tr><td><b>${esc(s.name)}</b><div class="mu">${esc(s.role)}</div></td><td>${(h.reg+h.ot).toFixed(1)}h${h.ot?` (${h.ot.toFixed(1)}h OT)`:''}</td><td>${r.rate?fmt(r.rate)+'/h':'no rate'}${r.otRate?', '+fmt(r.otRate)+'/OT':''}</td><td><b>${fmt(est)}</b></td><td><button class="ghost" onclick="rateM('${esc(s.email)}','${esc(s.name)}')">Set rate</button> <button class="pri" ${est>0?'':'disabled'} onclick="payEmpM('${esc(s.email)}','${esc(s.name)}',${est.toFixed(2)},${h.reg.toFixed(2)},${h.ot.toFixed(2)})">Mark paid</button></td></tr>`}).join('')||'<tr><td colspan="5" class="mu">No active employees.</td></tr>'}</table></div>
+ ${PAYH.length?`<h3 style="margin:18px 0 8px">Pay history</h3><div class="card wrap"><table><tr><th>Date</th><th>Employee</th><th>Hours</th><th>Amount</th><th>Period</th></tr>${PAYH.slice(0,30).map(p=>`<tr><td>${tmd(p.receivedAt)}</td><td><b>${esc(p.name||p.email)}</b></td><td>${Number(p.hours||0).toFixed(1)}h</td><td><b>${fmt(p.amount)}</b></td><td>${esc(p.period||'')}</td></tr>`).join('')}</table></div>`:''}`}
+function rateM(em,nm){const r=PRA.find(x=>x.id===em)||{};
+ openM(`<h3>Pay rate — ${esc(nm)}</h3><div class="two"><div><label>Hourly rate</label><input id="pr1" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(r.rate||'')}"></div><div><label>Hourly OT rate</label><input id="pr2" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(r.otRate||'')}"></div></div><label>OT starts after (hours/day)</label><input id="pr3" type="number" min="1" max="24" step="0.5" value="${esc(r.otAfter||8)}"><div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="saveRate('${esc(em)}')">Save</button></div>`)}
+async function saveRate(em){const rt=Number($('pr1').value)||0,ot=Number($('pr2').value)||0,oa=Number($('pr3').value)||8;
+ try{await db.collection('payRates').doc(em).set({adminEmail:me(),email:em,rate:rt,otRate:ot,otAfter:oa},{merge:true});closeM();toast('Rate saved')}catch(e){toast(fmsg(e))}}
+function payEmpM(em,nm,est,reg,ot){
+ openM(`<h3>Mark paid — ${esc(nm)}</h3><p class="mu">Regular: ${reg} hrs · OT: ${ot} hrs · Estimated: <b>${fmt(est)}</b></p><label>Amount paid</label><input id="pp1" type="number" inputmode="decimal" min="0" step="0.01" value="${est}"><label>Pay period label</label><input id="pp2" value="${new Date().toLocaleDateString('en-PH',{month:'short',day:'numeric'})}"><div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="payEmpGo('${esc(em)}','${esc(nm)}',${reg+ot})">Confirm</button></div>`)}
+async function payEmpGo(em,nm,hrs){const amt=Number($('pp1').value)||0,per=$('pp2').value.trim(),now=Date.now();if(!(amt>0))return toast('Enter an amount');
+ try{const b=db.batch(),s=ST.find(x=>x.email===em)||{};
+  b.set(db.collection('payrolls').doc(),{adminEmail:me(),email:em,name:nm,business:s.business||biz()||'',hours:hrs,amount:amt,period:per,receivedAt:now,paidBy:U.email});
+  b.set(db.collection('payRates').doc(em),{lastPaidAt:now},{merge:true});
+  await b.commit();closeM();toast('Marked paid');render()}catch(e){toast(fmsg(e))}}
+
+/* sign out (also available in Settings) */
+function logout(){stop();cart=[];disc='none';cust='';curTask='';curOrder='';cartOpen=false;try{localStorage.removeItem('jia-cart')}catch(e){}auth.signOut()}
+
+/* ---- v13: theme, toast, pop-up lists, compact lists ---- */
+const saveLS=()=>{try{localStorage.setItem('jia-pos-set',JSON.stringify(SET))}catch(e){}};
+function applyTheme(){const t=SET.theme||'auto',d=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=d?'dark':'light';const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=d?'#171512':'#2D5BE8'}
+function setTheme(t){SET.theme=t;saveLS();applyTheme();const o=document.querySelector('#ov .md');if(o&&o.querySelector('#prn'))setM();else render()}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if((SET.theme||'auto')==='auto')applyTheme()});
+applyTheme();
+function vatSw(v){$('s2').value=v;const bs=document.querySelectorAll('#ov .seg button');bs[0].classList.toggle('on',!!v);bs[1].classList.toggle('on',!v)}
+function dsel(v){if(v!=='amt'){disc=v;return cartUI()}const cur=String(disc).startsWith('amt:')?disc.slice(4):'';ask('Manual discount','Amount ('+SET.cur+')',x=>{const n=Math.max(0,Number(x)||0);disc=n?'amt:'+n:'none';cartUI()},'number','Apply');if($('ask')&&cur)$('ask').value=cur}
+let XSH=null;
+const CHEV='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
+const CHK='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+function xOpen(sel){if(!sel||sel.disabled)return;XSH=sel;
+ const title=sel.getAttribute('aria-label')||sel.title||(sel.previousElementSibling&&sel.previousElementSibling.tagName==='LABEL'?sel.previousElementSibling.textContent:'Choose');
+ const sh=document.createElement('div');sh.id='xsh';sh.onclick=e=>{if(e.target===sh)xClose()};
+ const list=document.createElement('div');list.className='xl';
+ const addOpts=(parent,opts)=>{for(const el of opts){if(el.tagName==='OPTGROUP'){const g=document.createElement('div');g.className='xg';g.textContent=el.label;list.appendChild(g);addOpts(list,el.children)}else if(el.tagName==='OPTION'){const b=document.createElement('button');b.type='button';b.className='xo'+(el.selected?' on':'');b.disabled=el.disabled;b.innerHTML=`<span>${esc(el.text)}</span>${el.selected?CHK:''}`;b.onclick=()=>{if(el.disabled)return;sel.value=el.value;sel.dispatchEvent(new Event('change',{bubbles:true}));xClose()};list.appendChild(b)}}};
+ addOpts(sel,sel.children);
+ const panel=document.createElement('div');panel.className='xp';
+ panel.innerHTML=`<div class="xh"><span>${esc(title)}</span><button type="button" class="ghost ib" onclick="xClose()" aria-label="Close">${ic('x',18)}</button></div>`;
+ panel.appendChild(list);sh.appendChild(panel);document.body.appendChild(sh);
+ const btn=sel._xbtn;if(btn)btn.classList.add('open');
+ const onk=e=>{if(e.key==='Escape')xClose()};document.addEventListener('keydown',onk);XSH._onk=onk}
+function xClose(){if(XSH){if(XSH._xbtn)XSH._xbtn.classList.remove('open');if(XSH._onk)document.removeEventListener('keydown',XSH._onk);XSH=null}const sh=$('xsh');if(sh)sh.remove()}
+function xEnh(root=document){root.querySelectorAll('select').forEach(s=>{if(s.multiple||(Number(s.size)||0)>1)return;s.classList.add('xn');
+ let b=s._xbtn;if(!b||!b.isConnected){b=document.createElement('button');b.type='button';b.className='xsel';if(s.classList.contains('biz-sel'))b.classList.add('biz-xsel');b.innerHTML=`<span></span>${CHEV}`;b.onclick=e=>{e.preventDefault();e.stopPropagation();xOpen(s)};s.after(b);s._xbtn=b}
+ b.classList.toggle('dis',s.disabled);const o=s.selectedOptions[0];b.querySelector('span').textContent=o?o.text:'';if(s.classList.contains('biz-sel'))b.title=o?o.text:'Select business'})}
+const lab=(s,b)=>{const o=s.selectedOptions[0];b.querySelector('span').textContent=o?o.text:'';if(s.classList.contains('biz-sel'))b.title=o?o.text:'Select business'};
+const enh=()=>{xEnh(document);document.querySelectorAll('select').forEach(s=>{if(s._xbtn)lab(s,s._xbtn)})};
+new MutationObserver(muts=>{for(const m of muts)for(const n of m.addedNodes)if(n.nodeType===1)xEnh(n)}).observe(document.body,{childList:true,subtree:true});
+const _r=render;render=function(){_r();enh()};const _om=openM;openM=function(h,l){_om(h,l);setTimeout(enh,0)};enh();
+function animIn(){const m=$('main');if(!m)return;m.removeAttribute('data-anim');void m.offsetWidth;m.dataset.anim='1'}
 </script>
 </body>
 </html>
