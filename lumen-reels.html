@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0a14">
+<title>Lumen Reels – Faith in motion</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d0a14;--panel:#1a1526;--ink:#f6efe4;--mute:#b3a9c2;--gold:#f0b95c;--red:#e5484d;--line:#ffffff22;--serif:'Fraunces',Georgia,serif;--sans:'Figtree',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#app{max-width:480px;height:100%;margin:0 auto;position:relative;background:#000}
+#feed{height:100%;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain}
+#feed::-webkit-scrollbar{display:none}
+.reel{height:100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;overflow:hidden;background:#000}
+.reel video,.scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scene{display:flex;align-items:center;justify-content:center;padding:90px 34px 200px;text-align:center}
+.scene::before{content:"";position:absolute;inset:-20%;background:radial-gradient(circle at 50% 35%,var(--c1),transparent 60%),linear-gradient(170deg,var(--c2),#07050c);}
+.scene .glyph{position:absolute;top:18%;font-size:120px;opacity:.22}
+.scene blockquote{position:relative;font-family:var(--serif);font-size:27px;line-height:1.32;font-weight:600}
+.scene cite{display:block;margin-top:16px;font:600 15px var(--sans);color:var(--gold);font-style:normal}
+.shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(0,0,0,.45),transparent 22%,transparent 55%,rgba(0,0,0,.82))}
+.top{position:absolute;top:0;left:0;right:0;z-index:5;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 8px;display:flex;align-items:center;gap:6px}
+.tabs{flex:1;display:flex;gap:16px;overflow-x:auto;scrollbar-width:none;font-weight:600;font-size:15px}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{white-space:nowrap;color:#fff9;padding:8px 0;border-bottom:2px solid transparent;text-shadow:0 1px 4px #0008}
+.tabs button.on{color:#fff;border-color:var(--gold)}
+.ib{width:40px;height:40px;border-radius:50%;background:#0006;backdrop-filter:blur(6px);font-size:18px;flex:none}
+.rail{position:absolute;right:10px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:4;display:flex;flex-direction:column;gap:18px;align-items:center}
+.rail button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:600;text-shadow:0 1px 4px #000a}
+.rail button i{font-style:normal;font-size:30px;line-height:1;filter:drop-shadow(0 1px 4px #0009);transition:transform .15s}
+.rail button.on i{color:var(--red)}
+.rail button.sv.on i{color:var(--gold)}
+.rail button:active i{transform:scale(1.25)}
+.info{position:absolute;left:14px;right:78px;bottom:calc(30px + env(safe-area-inset-bottom,0px));z-index:4;text-shadow:0 1px 6px #000a}
+.who{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-weight:600}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#1a1020;font-family:var(--serif);font-weight:700}
+.follow{border:1px solid #fff9;border-radius:8px;padding:3px 12px;font-size:13px}
+.follow.on{background:#fff3}
+.cap{font-size:14.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.chip{display:inline-block;margin-top:8px;font-size:12.5px;font-weight:600;background:#0007;border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--gold)}
+.prog{position:absolute;left:0;right:0;bottom:0;height:3px;background:#fff3;z-index:6}
+.prog i{display:block;height:100%;width:0;background:var(--gold)}
+.pp{position:absolute;inset:0;margin:auto;width:84px;height:84px;border-radius:50%;background:#0007;display:grid;place-items:center;font-size:34px;z-index:3;opacity:0;pointer-events:none;transition:opacity .2s}
+.pp.show{opacity:1}
+.heart{position:absolute;z-index:7;font-size:90px;pointer-events:none;animation:pop .8s ease forwards}
+@keyframes pop{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.15);opacity:1}100%{transform:scale(1) translateY(-40px);opacity:0}}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:78%;background:var(--panel);border-radius:22px 22px 0 0;z-index:20;transform:translateY(105%);transition:transform .28s ease;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,0px)}
+.sheet.open{transform:none}
+.sheet header{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;font-weight:600;border-bottom:1px solid var(--line)}
+.sheet .body{overflow:auto;padding:12px 18px;flex:1}
+.cm{display:flex;gap:10px;padding:8px 0;font-size:14px;line-height:1.4}
+.cm b{display:block;font-size:12.5px;color:var(--mute)}
+.form{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+input,select,textarea{width:100%;background:#0003;border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--ink);font:inherit}
+.btn{background:var(--gold);color:#1a1020;font-weight:600;border-radius:12px;padding:12px 18px;flex:none}
+.btn:disabled{opacity:.5}
+.field{margin-bottom:12px;display:block}
+.field span{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.bar{height:6px;background:#fff2;border-radius:6px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
+.scrim{position:absolute;inset:0;background:#0007;z-index:19;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.on{opacity:1;pointer-events:auto}
+.toast{position:absolute;bottom:110px;left:50%;transform:translateX(-50%);background:#fff;color:#111;padding:9px 16px;border-radius:999px;font-size:14px;z-index:30;white-space:nowrap}
+.empty{height:100%;display:grid;place-items:center;text-align:center;padding:30px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){.sheet{transition:none}.heart{animation-duration:.01s}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <button class="ib" id="mute" aria-label="Toggle sound">🔇</button>
+    <button class="ib" id="up" aria-label="Upload a reel">＋</button>
+  </div>
+  <div id="feed"></div>
+  <div class="scrim" id="scrim"></div>
+  <section class="sheet" id="cSheet" aria-label="Comments">
+    <header><span id="cTitle">Comments</span><button class="ib" data-close>✕</button></header>
+    <div class="body" id="cList"></div>
+    <div class="form"><input id="cIn" placeholder="Add a comment" maxlength="300" aria-label="Add a comment"><button class="btn" id="cSend">Post</button></div>
+  </section>
+  <section class="sheet" id="uSheet" aria-label="Upload">
+    <header><span>Share a reel</span><button class="ib" data-close>✕</button></header>
+    <div class="body">
+      <label class="field"><span>Video (vertical, up to 90 seconds)</span><input type="file" id="uFile" accept="video/*"></label>
+      <label class="field"><span>Caption</span><textarea id="uCap" rows="2" maxlength="220"></textarea></label>
+      <label class="field"><span>Scripture reference (optional)</span><input id="uRef" placeholder="e.g. John 3:16"></label>
+      <label class="field"><span>Category</span><select id="uCat"></select></label>
+      <div class="bar" hidden id="uBarW"><i id="uBar"></i></div>
+    </div>
+    <div class="form"><button class="btn" id="uGo" style="flex:1">Post reel</button></div>
+  </section>
+</div>
+
+<script>
+/* =====================================================================
+   1. CONFIG  – fill these in when you connect your services
+   ===================================================================== */
+const CONFIG = {
+  useMock: true,                         // set false once Firebase + R2 are wired
+  firebase: { apiKey:"", authDomain:"", projectId:"", appId:"" },
+  r2PublicBase: "https://media.example.com",   // Cloudflare R2 public bucket / custom domain
+  signEndpoint: "https://upload.example.com/sign", // Cloudflare Worker that returns a presigned PUT URL
+  maxSeconds: 90, maxMB: 150
+};
+const CATEGORIES = ["For You","Sacrifice","Parables","Psalms","Testimony"];
+
+/* =====================================================================
+   2. BACKEND ADAPTER – the UI only talks to this object.
+   Replace each method body with the Firebase / R2 version shown in the comments.
+   ===================================================================== */
+const store = {
+  get(k,d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d }catch(e){ return d } },
+  set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)) }catch(e){} }
+};
+const MOCK = [
+ {id:"r1",cat:"Sacrifice",user:"Brother Ezra",cap:"Abraham climbs the mountain with Isaac. The lamb God provides points ahead to the cross.",ref:"Genesis 22:8",quote:"God will provide for himself the lamb for a burnt offering, my son.",glyph:"⛰️",c1:"#c9742b",c2:"#2a1238",likes:1840,comments:92,video:null},
+ {id:"r2",cat:"Sacrifice",user:"Grace Notes",cap:"The Passover lamb: blood on the doorposts, and a people set free in the night.",ref:"Exodus 12:13",quote:"When I see the blood, I will pass over you.",glyph:"🐑",c1:"#b63a3a",c2:"#1b0f2e",likes:2310,comments:140,video:null},
+ {id:"r3",cat:"Sacrifice",user:"Pastor Lena",cap:"Greater love has no one than this. A short reflection on Calvary.",ref:"John 15:13",quote:"Greater love has no one than this, that someone lay down his life for his friends.",glyph:"✝️",c1:"#d9a441",c2:"#1a1030",likes:5120,comments:301,video:null},
+ {id:"r4",cat:"Parables",user:"Story Table",cap:"The shepherd leaves ninety-nine to find the one. Which one are you today?",ref:"Luke 15:4",quote:"What man among you, having a hundred sheep and losing one, does not go after the lost one until he finds it?",glyph:"🐏",c1:"#4f9d69",c2:"#0f1d2c",likes:980,comments:47,video:null},
+ {id:"r5",cat:"Psalms",user:"Morning Psalm",cap:"Sixty seconds of Psalm 23, read slowly. Breathe with it.",ref:"Psalm 23:1",quote:"The Lord is my shepherd; I shall not want.",glyph:"🌄",c1:"#3d7fb8",c2:"#14102b",likes:3470,comments:118,video:null},
+ {id:"r6",cat:"Testimony",user:"Marcus T.",cap:"I gave up my career to serve in the mission field. Here is what it cost and what I received.",ref:"Mark 8:35",quote:"Whoever loses his life for my sake and the gospel’s will save it.",glyph:"🌍",c1:"#8a5cc2",c2:"#150d26",likes:760,comments:64,video:null},
+ {id:"r7",cat:"Sacrifice",user:"Brother Ezra",cap:"Hebrews explains why one offering was enough, once for all.",ref:"Hebrews 10:10",quote:"We have been sanctified through the offering of the body of Jesus Christ once for all.",glyph:"🕊️",c1:"#e0b25a",c2:"#241236",likes:1290,comments:58,video:null}
+];
+const Backend = {
+  async listReels(cat){
+    /* FIREBASE: import {getFirestore,collection,query,where,orderBy,limit,getDocs} from ".../firebase-firestore.js"
+       const q = query(collection(db,"reels"), ...(cat!=="For You"?[where("cat","==",cat)]:[]), orderBy("createdAt","desc"), limit(20));
+       return (await getDocs(q)).docs.map(d=>({id:d.id,...d.data()}));
+       Each doc: {cat,user,uid,cap,ref,video:"reels/abc.mp4",poster,likes,comments,createdAt}  */
+    const mine = store.get("lumen.mine",[]);
+    const all = [...mine,...MOCK];
+    return cat==="For You" ? all : all.filter(r=>r.cat===cat);
+  },
+  mediaUrl(path){ return path && /^(blob:|https?:)/.test(path) ? path : path ? CONFIG.r2PublicBase+"/"+path : null },
+  async toggle(kind,id){
+    /* FIREBASE: write users/{uid}/likes/{reelId} (or saves) and increment reels/{id}.likes with a transaction/Cloud Function */
+    const s = store.get("lumen."+kind,{}); s[id] = !s[id]; store.set("lumen."+kind,s); return s[id];
+  },
+  state(kind,id){ return !!store.get("lumen."+kind,{})[id] },
+  async listComments(id){
+    /* FIREBASE: getDocs(query(collection(db,"reels",id,"comments"),orderBy("createdAt","desc"))) */
+    return store.get("lumen.cm."+id,[{user:"Mary",text:"This blessed me today. Amen."},{user:"David K.",text:"Thank you for sharing."}]);
+  },
+  async addComment(id,text){
+    /* FIREBASE: addDoc(collection(db,"reels",id,"comments"),{uid,user,text,createdAt:serverTimestamp()}) */
+    const l = await this.listComments(id); l.unshift({user:"You",text}); store.set("lumen.cm."+id,l); return l;
+  },
+  async follow(user){ const s = store.get("lumen.follow",{}); s[user]=!s[user]; store.set("lumen.follow",s); return s[user] },
+  async upload(file,meta,onProgress){
+    /* CLOUDFLARE R2 (via a Worker that signs requests):
+       const {url,key} = await (await fetch(CONFIG.signEndpoint,{method:"POST",body:JSON.stringify({type:file.type,size:file.size})})).json();
+       await putWithProgress(url,file,onProgress);     // XMLHttpRequest PUT so you get upload progress
+       await addDoc(collection(db,"reels"),{...meta,video:key,uid,createdAt:serverTimestamp(),likes:0,comments:0});  */
+    for(let p=0;p<=100;p+=20){ onProgress(p); await new Promise(r=>setTimeout(r,180)); }
+    const reel = {id:"u"+Date.now(),user:"You",likes:0,comments:0,quote:null,glyph:"🎬",c1:"#555",c2:"#111",video:URL.createObjectURL(file),...meta};
+    const mine = store.get("lumen.mine",[]).filter(r=>!r.video.startsWith("blob:")); // blob URLs don't survive reloads
+    store.set("lumen.mine",mine); this._session=(this._session||[]); MOCK.unshift(reel); return reel;
+  }
+};
+
+/* =====================================================================
+   3. UI
+   ===================================================================== */
+const $ = s => document.querySelector(s), feed = $("#feed");
+let cat = "For You", muted = true, curComment = null, io, autoNext;
+const fmt = n => n>=1000 ? (n/1000).toFixed(n>=10000?0:1)+"K" : n;
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function toast(m){ const t=document.createElement("div"); t.className="toast"; t.textContent=m; $("#app").appendChild(t); setTimeout(()=>t.remove(),1700) }
+
+function tabsUI(){
+  $("#tabs").innerHTML = CATEGORIES.map(c=>`<button role="tab" aria-selected="${c===cat}" class="${c===cat?"on":""}" data-cat="${c}">${c}</button>`).join("");
+  $("#uCat").innerHTML = CATEGORIES.slice(1).map(c=>`<option>${c}</option>`).join("");
+}
+function reelHTML(r){
+  const v = Backend.mediaUrl(r.video);
+  const media = v ? `<video data-src="${esc(v)}" ${r.poster?`poster="${esc(Backend.mediaUrl(r.poster))}"`:""} playsinline loop preload="none" ${muted?"muted":""}></video>`
+    : `<div class="scene" style="--c1:${r.c1};--c2:${r.c2}"><span class="glyph">${r.glyph}</span><blockquote>“${esc(r.quote)}”<cite>${esc(r.ref)}</cite></blockquote></div>`;
+  const fol = store.get("lumen.follow",{})[r.user];
+  return `<article class="reel" data-id="${r.id}">${media}<div class="shade"></div><div class="pp">▶</div>
+  <div class="rail">
+    <button class="lk ${Backend.state("likes",r.id)?"on":""}" aria-label="Like"><i>♥</i><span>${fmt(r.likes+(Backend.state("likes",r.id)?1:0))}</span></button>
+    <button class="cm-b" aria-label="Comments"><i>💬</i><span>${fmt(r.comments)}</span></button>
+    <button class="sv ${Backend.state("saves",r.id)?"on":""}" aria-label="Save"><i>🔖</i><span>Save</span></button>
+    <button class="sh" aria-label="Share"><i>↗</i><span>Share</span></button>
+  </div>
+  <div class="info"><div class="who"><span class="av">${esc(r.user[0])}</span>${esc(r.user)}<button class="follow ${fol?"on":""}" data-user="${esc(r.user)}">${fol?"Following":"Follow"}</button></div>
+  <p class="cap">${esc(r.cap)}</p>${r.ref?`<span class="chip">📖 ${esc(r.ref)}</span>`:""}</div>
+  <div class="prog"><i></i></div></article>`;
+}
+async function load(){
+  const list = await Backend.listReels(cat);
+  feed.innerHTML = list.length ? list.map(reelHTML).join("") : `<div class="empty">No reels in this category yet.<br>Tap ＋ to share the first one.</div>`;
+  feed.scrollTop = 0; observe();
+}
+function observe(){
+  if(io) io.disconnect();
+  io = new IntersectionObserver(es=>es.forEach(e=>{
+    const el=e.target, v=el.querySelector("video");
+    if(e.isIntersecting && e.intersectionRatio>=.7){
+      if(v){ if(!v.src) v.src=v.dataset.src; v.muted=muted; v.play().catch(()=>{}); }
+      else sceneTimer(el);
+      preload(el.nextElementSibling);
+    } else { if(v){ v.pause(); v.currentTime=0 } if(el._t) clearTimeout(el._t); const p=el.querySelector(".prog i"); if(!v&&p){p.style.transition="none";p.style.width="0"} }
+  }),{root:feed,threshold:[0,.7]});
+  feed.querySelectorAll(".reel").forEach(r=>{
+    io.observe(r); const v=r.querySelector("video");
+    if(v) v.ontimeupdate=()=>{ r.querySelector(".prog i").style.width=(v.currentTime/(v.duration||1)*100)+"%" };
+  });
+}
+function preload(el){ const v=el&&el.querySelector("video"); if(v&&!v.src){ v.preload="auto"; v.src=v.dataset.src } }
+function sceneTimer(el){            // text-only reels auto-advance after 10s
+  const p=el.querySelector(".prog i"); p.style.transition="none"; p.style.width="0"; void p.offsetWidth;
+  p.style.transition="width 10s linear"; p.style.width="100%";
+  el._t=setTimeout(()=>{ const n=el.nextElementSibling; if(n&&n.classList.contains("reel")) n.scrollIntoView({behavior:"smooth"}) },10000);
+}
+function burst(el,x,y){ const h=document.createElement("div"); h.className="heart"; h.textContent="❤️"; h.style.left=(x-45)+"px"; h.style.top=(y-45)+"px"; el.appendChild(h); setTimeout(()=>h.remove(),800) }
+async function like(el,force){
+  const id=el.dataset.id, btn=el.querySelector(".lk");
+  if(force && Backend.state("likes",id)) return;
+  const on = await Backend.toggle("likes",id); const r=(await Backend.listReels("For You")).find(x=>x.id===id);
+  btn.classList.toggle("on",on); btn.querySelector("span").textContent=fmt(r.likes+(on?1:0));
+}
+/* ---------- events ---------- */
+let lastTap=0;
+feed.addEventListener("click",async e=>{
+  const el=e.target.closest(".reel"); if(!el) return;
+  const id=el.dataset.id;
+  if(e.target.closest(".lk")) return like(el);
+  if(e.target.closest(".sv")){ const on=await Backend.toggle("saves",id); e.target.closest(".sv").classList.toggle("on",on); return toast(on?"Saved":"Removed from saved") }
+  if(e.target.closest(".sh")){ const u=location.href.split("#")[0]+"#"+id; return navigator.share ? navigator.share({title:"Lumen Reels",url:u}).catch(()=>{}) : (navigator.clipboard&&navigator.clipboard.writeText(u).then(()=>toast("Link copied"),()=>toast("Copy the page link to share"))) }
+  if(e.target.closest(".cm-b")) return openComments(id);
+  const f=e.target.closest(".follow"); if(f){ const on=await Backend.follow(f.dataset.user); f.classList.toggle("on",on); f.textContent=on?"Following":"Follow"; return }
+  if(e.target.closest(".info")) return;
+  const now=Date.now(); const rect=el.getBoundingClientRect();
+  if(now-lastTap<300){ burst(el,e.clientX-rect.left,e.clientY-rect.top); like(el,true); lastTap=0; return }
+  lastTap=now;
+  const v=el.querySelector("video"), pp=el.querySelector(".pp");
+  if(v){ if(v.paused){ v.play(); pp.textContent="▶" } else { v.pause(); pp.textContent="❚❚" } pp.classList.add("show"); setTimeout(()=>pp.classList.remove("show"),500) }
+});
+$("#tabs").addEventListener("click",e=>{ const b=e.target.closest("[data-cat]"); if(b){ cat=b.dataset.cat; tabsUI(); load() } });
+$("#mute").onclick=()=>{ muted=!muted; $("#mute").textContent=muted?"🔇":"🔊"; document.querySelectorAll("video").forEach(v=>v.muted=muted) };
+/* ---------- sheets ---------- */
+function openSheet(id){ $("#"+id).classList.add("open"); $("#scrim").classList.add("on") }
+function closeSheets(){ document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("open")); $("#scrim").classList.remove("on") }
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=closeSheets); $("#scrim").onclick=closeSheets;
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeSheets() });
+function renderComments(l){ $("#cList").innerHTML = l.map(c=>`<div class="cm"><span class="av" style="width:30px;height:30px;font-size:14px">${esc(c.user[0])}</span><div><b>${esc(c.user)}</b>${esc(c.text)}</div></div>`).join("") || `<div class="empty" style="height:120px">Be the first to comment.</div>` }
+async function openComments(id){ curComment=id; $("#cTitle").textContent="Comments"; renderComments(await Backend.listComments(id)); openSheet("cSheet") }
+$("#cSend").onclick=async()=>{ const t=$("#cIn").value.trim(); if(!t||!curComment) return; renderComments(await Backend.addComment(curComment,t)); $("#cIn").value="" };
+$("#cIn").addEventListener("keydown",e=>{ if(e.key==="Enter") $("#cSend").click() });
+$("#up").onclick=()=>openSheet("uSheet");
+$("#uGo").onclick=async()=>{
+  const f=$("#uFile").files[0];
+  if(!f) return toast("Choose a video first");
+  if(f.size>CONFIG.maxMB*1048576) return toast("Video is over "+CONFIG.maxMB+" MB");
+  const btn=$("#uGo"); btn.disabled=true; $("#uBarW").hidden=false;
+  try{
+    await Backend.upload(f,{cap:$("#uCap").value.trim()||"New reel",ref:$("#uRef").value.trim(),cat:$("#uCat").value},p=>$("#uBar").style.width=p+"%");
+    toast("Reel posted"); closeSheets(); $("#uFile").value=""; $("#uCap").value=""; $("#uRef").value=""; cat="For You"; tabsUI(); load();
+  }catch(err){ toast("Upload failed. Try again.") }
+  btn.disabled=false; $("#uBarW").hidden=true; $("#uBar").style.width="0";
+};
+tabsUI(); load();
+</script>
+</body>
+</html>
