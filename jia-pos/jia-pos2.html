@@ -1620,3 +1620,107 @@ function fs(){if(document.fullscreenElement||document.webkitFullscreenElement||n
  document.addEventListener('click',function(e){if(moved){e.preventDefault();e.stopPropagation();moved=false}},true);
 })();
 
+/* ================= v13 additions ================= */
+const chevI=(n=16)=>`<svg class="ic" width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>`;
+let NTC=[],STX={},STQ='',TCX={},TCQ='',TCN=25,TCD={};
+function vatSw(v){$('s2').value=v;document.querySelectorAll('.seg button').forEach((b,i)=>b.classList.toggle('on',(i===0)===!!v))}
+/* links in chat: highlighted, opened in the browser */
+function linkify(s){return esc(s).replace(/(https?:\/\/[^\s<]+)/g,(u)=>{let tail='';const m=u.match(/[.,;:!?)\]]+$/);if(m){tail=m[0];u=u.slice(0,-tail.length)}return '<a class="lk" href="'+u+'" target="_blank" rel="noopener noreferrer">'+u+'</a>'+tail})}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.lk');if(a){e.preventDefault();window.open(a.href,'_blank','noopener,noreferrer')}});
+/* toast: icon + colour by meaning */
+function toast(m){const t=$('toast');t.textContent=String(m);t.className='';void t.offsetWidth;
+ const err=/could not|couldn.t|failed|error|not allowed|cannot|can.t|denied|invalid|incorrect|wrong|too many|no more|not enough|required|please |must |already|exceed|limit|offline|reconnect|permission|expired|enter |choose |pick |fill in/i.test(m);
+ const ok=!err&&/saved|added|printed|connected|sent|shared|copied|complete|done|removed|deleted|unlocked|created|updated|synced|redeemed|verified|changed|ready|signing you/i.test(m);
+ t.className='show'+(ok?' ok':err?' err':'');clearTimeout(toast.t);toast.t=setTimeout(()=>{t.className=''},err?4200:2800)}
+/* pop-up lists: replaces the phone's plain selection list with a styled sheet */
+(function(){
+ const lab=(s,b)=>{const o=s.options[s.selectedIndex];b.firstChild.textContent=o?o.text:'';b.classList.toggle('dis',s.disabled)};
+ function open(s,b){const old=$('xsh');if(old)old.remove();let h='';let grp='';
+  [...s.children].forEach(ch=>{if(ch.tagName==='OPTGROUP'){h+=`<div class="xg">${esc(ch.label)}</div>`;[...ch.children].forEach(o=>h+=opt(o))}else h+=opt(ch)});
+  function opt(o){return`<button type="button" class="xo ${o.selected?'on':''}" data-v="${esc(o.value)}" ${o.disabled?'disabled':''}><span>${esc(o.text)}</span>${o.selected?'<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>':''}</button>`}
+  let lb=s.previousElementSibling,g=0;while(lb&&lb.tagName!=='LABEL'&&g<3){lb=lb.previousElementSibling;g++}const title=(lb&&lb.tagName==='LABEL'&&lb.textContent.trim())||s.getAttribute('aria-label')||'Choose';
+  const sh=document.createElement('div');sh.id='xsh';sh.innerHTML=`<div class="xp"><div class="xh"><span>${esc(title)}</span><button type="button" class="ghost pill" data-x="1">Close</button></div><div class="xl">${h}</div></div>`;
+  sh.onclick=e=>{if(e.target===sh||e.target.dataset.x){sh.remove();b.classList.remove('open');return}const o=e.target.closest('.xo');if(!o||o.disabled)return;s.value=o.dataset.v;lab(s,b);sh.remove();b.classList.remove('open');s.dispatchEvent(new Event('change',{bubbles:true}))};
+  document.body.appendChild(sh);b.classList.add('open');const on=sh.querySelector('.xo.on');if(on)on.scrollIntoView({block:'center'})}
+ function enh(root){(root||document).querySelectorAll('select:not(.xn):not([multiple]):not([data-native])').forEach(s=>{s.classList.add('xn');const b=document.createElement('button');b.type='button';b.className='xsel';b.innerHTML='<span></span>'+chevI(16);s.after(b);lab(s,b);
+  s.addEventListener('change',()=>lab(s,b));b.onclick=()=>open(s,b);new MutationObserver(()=>lab(s,b)).observe(s,{childList:true,subtree:true,attributes:true})})}
+ let q=0;new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;enh()})}).observe(document.body,{childList:true,subtree:true});
+ setInterval(()=>{document.querySelectorAll('select.xn').forEach(s=>{const b=s.nextElementSibling;if(b&&b.classList.contains('xsel'))lab(s,b)})},700);enh();
+})();
+/* ---- employees: compact list, full details when tapped ---- */
+function vStaff(){return`<div class="card"><div class="act" style="margin:0 0 12px"><button class="pri" style="flex:1" onclick="staffM('')">${ic('plus',15)} Add employee</button></div>${ST.length>6?`<input id="stq" placeholder="Search employees…" value="${esc(STQ)}" oninput="STQ=this.value;stList()" style="width:100%;margin-bottom:10px">`:''}<div id="stl">${stRows()}</div></div>`}
+function stList(){const e=$('stl');if(e)e.innerHTML=stRows()}
+function stRows(){const q=STQ.toLowerCase(),L=ST.filter(s=>!q||(String(s.name)+' '+(s.title||'')+' '+s.email).toLowerCase().includes(q));
+ return L.map(s=>{const on=String(s.status||'Active').toLowerCase()==='active',open=!!STX[s.id];
+  return`<div class="er ${open?'open':''}"><button type="button" class="eh" data-i="${esc(s.id)}" onclick="STX[this.dataset.i]=!STX[this.dataset.i];stList()"><span class="av2s" style="background:${hue(s.name||'?')}">${esc(String(s.name||'?')[0].toUpperCase())}</span><span class="en"><b>${esc(s.name)}</b><small>${esc(s.title||roleLabel(s.role))}${s.title?' · '+esc(roleLabel(s.role)):''}</small></span><span class="dot ${on?'ok':'off'}"></span>${chevI(16)}</button>
+  ${open?`<div class="ed"><div class="kv"><span>Email</span><b>${esc(s.email)}</b></div><div class="kv"><span>Business</span><b>${esc(s.business||'')} · ${esc(s.branch||'')}</b></div><div class="kv"><span>Status</span><b class="${on?'ok':'low'}">${esc(s.status||'Active')}</b></div><div class="kv"><span>Access</span><b>${s.chatEnabled===false?'Chat off':'Chat on'}${s.canAddProducts===true?' · Adds products':''}</b></div>
+  ${s.email===U.email?'':`<div class="act" style="flex-wrap:wrap"><button class="ghost" data-i="${esc(s.id)}" onclick="staffM(this.dataset.i)">Edit</button><button data-i="${esc(s.id)}" onclick="togStaff(this.dataset.i)">${on?'Deactivate':'Activate'}</button><button data-i="${esc(s.id)}" onclick="togChat(this.dataset.i)">${s.chatEnabled===false?'Enable chat':'Disable chat'}</button></div>`}</div>`:''}</div>`}).join('')||'<p class="mu">No employees yet.</p>'}
+/* ---- team attendance: one line per employee, details when tapped; owner/managers can correct entries ---- */
+const wkStart=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.toLocaleDateString('en-CA')};
+const canEditTime=em=>isAd()||(isMgr()&&em!==U.email);
+const hrs=ms=>ms?(ms/36e5).toFixed(2):'—';
+function empInfo(s){const rec=AA.filter(x=>x.email===s.email).sort((a,b)=>b.date>a.date?1:-1),td=rec.find(x=>x.date===day())||{},wk=rec.filter(x=>x.date>=wkStart()).reduce((a,x)=>a+(x.totalMs||0),0);
+ const st=!td.timeIn?'Not in':td.timeOut?'Out':td.lunchStart&&!td.lunchEnd?'On lunch':td.breakStart&&!td.breakEnd?'On break':'Working';return{rec,td,wk,st}}
+function teamClock(){if(!isMgr())return'';return`<h3 style="margin:18px 0 8px">Team attendance</h3><div class="card">${ST.length>5?`<input id="tcq" placeholder="Search employees…" value="${esc(TCQ)}" oninput="TCQ=this.value;TCN=25;tcList()" style="width:100%;margin-bottom:10px">`:''}<div id="tcl">${tcRows()}</div></div>`}
+function tcList(){const e=$('tcl');if(e)e.innerHTML=tcRows()}
+function tcRows(){const q=TCQ.toLowerCase(),L=ST.filter(s=>String(s.status||'Active').toLowerCase()==='active'&&(!q||(String(s.name)+' '+(s.title||'')+' '+s.email).toLowerCase().includes(q)));
+ return L.slice(0,TCN).map(s=>{const f=empInfo(s),open=!!TCX[s.email],cls=f.st==='Working'?'ok':f.st==='Not in'||f.st==='Out'?'off':'wn';
+  return`<div class="er ${open?'open':''}"><button type="button" class="eh" data-e="${esc(s.email)}" onclick="TCX[this.dataset.e]=!TCX[this.dataset.e];TCD[this.dataset.e]=14;tcList()"><span class="av2s" style="background:${hue(s.name||'?')}">${esc(String(s.name||'?')[0].toUpperCase())}</span><span class="en"><b>${esc(s.name)}</b><small>${esc(s.title||roleLabel(s.role))}</small></span><span class="chip ${cls}">${f.st}</span><span class="hrs">${f.td.timeIn&&!f.td.timeOut?'…':hrs(f.td.totalMs)}<small>today</small></span>${chevI(16)}</button>${open?tcDetail(s,f):''}</div>`}).join('')
+  +(L.length>TCN?`<button class="ghost" style="width:100%;margin-top:8px" onclick="TCN+=25;tcList()">Show more (${L.length-TCN} more)</button>`:'')||'<p class="mu">No employees yet.</p>'}
+function tcDetail(s,f){const n=TCD[s.email]||14,rows=f.rec.slice(0,n),ed=canEditTime(s.email);
+ return`<div class="ed"><div class="kv"><span>This week</span><b>${hrs(f.wk)} h</b></div>${ed?`<div class="act"><button class="ghost" data-e="${esc(s.email)}" onclick="tEditM(this.dataset.e,day())">Add or fix today</button></div>`:''}
+ <div class="wrap"><table class="nofit"><tr><th>Date</th><th>In</th><th>Lunch</th><th>Break</th><th>Out</th><th>Hours</th><th></th></tr>${rows.map(x=>`<tr><td>${esc(x.date)}</td><td>${tm(x.timeIn)}</td><td>${tm(x.lunchStart)}–${tm(x.lunchEnd)}</td><td>${tm(x.breakStart)}–${tm(x.breakEnd)}</td><td>${tm(x.timeOut)}</td><td>${hrs(x.totalMs)}${x.editedBy?` <span class="st cx" title="${esc((x.editedByName||'')+': '+(x.editNote||''))}">edited</span>`:''}</td><td>${ed?`<button class="ghost pill" data-e="${esc(s.email)}" data-d="${esc(x.date)}" onclick="tEditM(this.dataset.e,this.dataset.d)">Edit</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7" class="mu">No records yet.</td></tr>'}</table></div>
+ ${f.rec.length>n?`<button class="ghost" style="width:100%;margin-top:8px" data-e="${esc(s.email)}" onclick="TCD[this.dataset.e]=(TCD[this.dataset.e]||14)+14;tcList()">Show older</button>`:''}</div>`}
+const tVal=ms=>ms?new Date(ms).toTimeString().slice(0,5):'';
+function tEditM(email,date){if(!canEditTime(email))return toast('You can only correct other employees’ time records.');
+ const r=AA.find(x=>x.email===email&&x.date===date)||{},s=ST.find(x=>x.email===email)||{};
+ openM(`<h3>Edit time record</h3><p class="mu" style="margin:0">${esc(s.name||email)} · ${esc(date)}</p><div class="two"><div><label>Time in</label><input id="te1" type="time" value="${tVal(r.timeIn)}"></div><div><label>Time out</label><input id="te2" type="time" value="${tVal(r.timeOut)}"></div><div><label>Lunch start</label><input id="te3" type="time" value="${tVal(r.lunchStart)}"></div><div><label>Lunch end</label><input id="te4" type="time" value="${tVal(r.lunchEnd)}"></div><div><label>Break start</label><input id="te5" type="time" value="${tVal(r.breakStart)}"></div><div><label>Break end</label><input id="te6" type="time" value="${tVal(r.breakEnd)}"></div></div>
+ <label>Reason for the change (the employee will see it)</label><input id="te7" maxlength="160" placeholder="e.g. Forgot to clock in">
+ <div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" data-e="${esc(email)}" data-d="${esc(date)}" onclick="tEditGo(this.dataset.e,this.dataset.d)">Save changes</button></div>`)}
+async function tEditGo(email,date){if(!canEditTime(email))return;const why=$('te7').value.trim();if(!why)return toast('Please add a reason for the change.');
+ const ms=v=>v?new Date(date+'T'+v+':00').getTime():null,i=ms($('te1').value),o=ms($('te2').value),ls=ms($('te3').value),le=ms($('te4').value),bs=ms($('te5').value),be=ms($('te6').value);
+ if(!i&&(o||ls||le||bs||be))return toast('Enter the time in first.');if(i&&o&&o<=i)return toast('Time out must be after time in.');
+ if((ls&&!le&&o)||(bs&&!be&&o))return toast('Add the lunch or break end time.');
+ const tot=i&&o?Math.max(0,o-i-(ls&&le&&le>ls?le-ls:0)-(bs&&be&&be>bs?be-bs:0)):null,s=ST.find(x=>x.email===email)||{},D=FV.delete();
+ const put=(v)=>v?v:D;
+ const upd={email,name:s.name||email,adminEmail:me(),date,timeIn:put(i),timeOut:put(o),lunchStart:put(ls),lunchEnd:put(le),breakStart:put(bs),breakEnd:put(be),totalMs:tot!=null?tot:D,editedBy:U.email,editedByName:U.name,editedAt:Date.now(),editNote:why};
+ const f=v=>v?tm(v):'—';
+ try{await db.collection('attendance').doc(email+'_'+date).set(upd,{merge:true});
+  await db.collection('notices').add({adminEmail:me(),to:email,by:U.email,byName:U.name,kind:'time',title:'Your time record was updated',text:U.name+' updated your time record for '+date+': in '+f(i)+', out '+f(o)+'. Reason: '+why,timestamp:Date.now(),createdAt:FV.serverTimestamp()});
+  closeM();toast('Time record updated. '+(s.name||'The employee')+' was notified.')}catch(e){toast(fmsg(e))}}
+function noticeCard(){if(!NTC.length)return'';return`<div class="card" style="margin-bottom:14px;border-color:var(--ac)"><b>Updates from your manager</b>${NTC.slice(0,5).map(x=>`<div class="note" style="margin-top:8px"><div>${esc(x.text)}</div><small class="mu">${esc(x.byName||'')} · ${new Date(x.timestamp||0).toLocaleString('en-PH')}</small> <button class="ghost pill" data-i="${esc(x.id)}" onclick="noticeDel(this.dataset.i)">Dismiss</button></div>`).join('')}</div>`}
+function noticeDel(id){db.collection('notices').doc(id).delete().catch(()=>{})}
+/* ---- owner registration: step by step, never leaves a half-made account ---- */
+async function regGo(){const f=$('r1').value.trim(),l=$('r2').value.trim(),em=$('r3').value.trim().toLowerCase(),ph=$('r4').value.trim(),un=$('r5').value.trim().toLowerCase(),pw=$('r6').value,pc=$('r7').value;
+ const qi=[0,1,2].map(i=>$('rq'+i).value),as=[0,1,2].map(i=>$('ra'+i).value.trim());
+ if(!navigator.onLine)return toast('Reconnect to the internet to register.');
+ if(!f||!l||!em||!ph)return toast('Fill in your name, email and phone number');
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return toast('Enter a valid email address');
+ if(ph.replace(/\D/g,'').length<7)return toast('Enter a valid phone number');
+ if(un&&!/^[a-z0-9._-]{3,24}$/.test(un))return toast('Username: 3-24 letters, numbers, dot, dash or underscore');
+ if(pw.length<6)return toast('Password needs 6+ characters');if(pw!==pc)return toast('The two passwords do not match');
+ if(new Set(qi).size<3)return toast('Choose 3 different security questions');if(as.some(x=>x.length<2))return toast('Answer all 3 security questions');
+ SIGNUP=true;let stage='checking your details',made=false,profile=false;
+ const why=e=>ferr(e)+(e&&e.code?' ('+String(e.code).replace('functions/','')+')':'');
+ try{
+  if(un){const r=await FN('checkUsername')({username:un});if(!r.data.available)throw new Error('That username is already taken.')}
+  stage='creating your login';
+  try{await auth.createUserWithEmailAndPassword(em,pw)}
+  catch(e){if(e&&e.code==='auth/email-already-in-use'){await auth.signInWithEmailAndPassword(em,pw);const ex=await db.collection('admins').doc(em).get();if(ex.exists)throw new Error('That email is already taken by another user.');}else throw e}
+  made=true;
+  stage='saving your profile';
+  await db.collection('admins').doc(em).set({firstName:f,lastName:l,email:em,phone:ph,approved:true,status:'Active',createdAt:FV.serverTimestamp()});profile=true;
+  let recoveryOk=true;
+  try{await FN('setupRecovery')({username:un,questions:qi.map(k=>SECQ[k]),answers:as})}catch(e){recoveryOk=false;console.error('setupRecovery failed',e)}
+  try{await db.collection('messages').add({adminEmail:em,sender:'super',senderName:'System',recipient:'super-admin',auto:true,timestamp:Date.now(),text:WELCOME_TXT})}catch(_){}
+  await auth.signOut();closeM();SIGNUP=false;$('lerr').textContent='';
+  toast(recoveryOk?'Account ready. Signing you in...':'Account ready. Your security questions were not saved: add them later in Settings. Signing you in...');
+  try{await auth.signInWithEmailAndPassword(em,pw)}catch(_){$('lerr').textContent='Account created. Sign in with '+(un?un+' or ':'')+em}}
+ catch(e){console.error('Registration failed at: '+stage,e);
+  if(made&&!profile){try{await auth.currentUser.delete()}catch(_){try{await auth.signOut()}catch(__){}}}else{try{await auth.signOut()}catch(_){}}
+  const perm=e&&e.code==='permission-denied';
+  toast('Could not finish '+stage+': '+(perm?'the database rules need to be published. ':'')+why(e)+(made&&!profile?' Nothing was saved, please try again.':''))}
+ finally{SIGNUP=false}}
+</script>
+</body>
+</html>
