@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Floating Cube – Rubik’s Cube Game</title>
+<title>Cube Solver</title>
 <style>
 :root{color-scheme:dark;--bg:#0d1020;--ink:#eef0ff;--dim:#8b90b8;--acc:#ffd23f;--pan:#171b34;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html,body{height:100%;margin:0;background:radial-gradient(ellipse at 50% 40%,#1c2147,var(--bg) 70%);color:var(--ink);font-family:"Space Grotesk","Trebuchet MS",sans-serif;overflow:hidden}
-canvas#c{position:fixed;left:0;top:0;width:100%;height:50vh;height:50dvh}
+canvas#c{position:fixed;inset:0;width:100%;height:100%}
 #hud{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 14px);text-align:center;pointer-events:none;padding:0 12px 0 100px}
 #big{font-size:clamp(30px,8vw,76px);font-weight:700;line-height:1;color:var(--acc)}
 #msg{margin:8px auto 0;max-width:560px;color:var(--dim);font-size:15px;line-height:1.4}
@@ -13,37 +13,51 @@ canvas#c{position:fixed;left:0;top:0;width:100%;height:50vh;height:50dvh}
 #seq{margin-top:10px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
 #seq span{padding:3px 8px;border-radius:6px;background:var(--pan);font-size:14px;color:var(--dim)}
 #seq span.on{background:var(--acc);color:#111;font-weight:700}#seq span.done{opacity:.35}
-#ctl{position:fixed;left:0;right:0;bottom:calc(50dvh + 8px);display:none;justify-content:center;flex-wrap:wrap;gap:6px;padding:0 8px}
+#ctl{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 64px);display:none;justify-content:center;flex-wrap:wrap;gap:6px;padding:0 8px}
 #ctl button{width:44px;height:40px;border:0;border-bottom:4px solid #555;border-radius:8px;background:var(--pan);color:var(--ink);font:600 15px inherit;cursor:pointer}
 button:focus-visible{outline:2px solid var(--acc)}
-#pre{display:none;position:fixed;left:0;top:0;width:100%;height:50vh;height:50dvh;box-sizing:border-box;padding:46px 16px 10px;background:#0d1020f2;z-index:3;overflow:auto;text-align:left;flex-direction:column;gap:6px}
-#pre h2{margin:0;font-size:19px;text-align:center}#pre ul{margin:0;padding-left:18px;color:var(--dim);font-size:13px;line-height:1.4}#pre li{margin:2px 0}#pre b{color:#fff}#chk{font-size:14px;font-weight:600;text-align:center;min-height:20px}#st{align-self:center;border:0;border-radius:12px;padding:10px 22px;background:#ffd23f;color:#111;font:700 15px inherit;cursor:pointer}
-@media(orientation:landscape) and (min-aspect-ratio:1/1){#pre{width:50%;height:100%}}
 #ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;background:#0d1020d9;z-index:3}
 #ov h1{margin:0;font-size:clamp(30px,7vw,56px)}#ov p{max-width:480px;color:var(--dim);margin:0;line-height:1.5}
 #go{border:0;border-radius:10px;padding:14px 26px;font:700 17px inherit;background:var(--acc);color:#111;cursor:pointer}
 #rs{position:fixed;left:12px;top:calc(env(safe-area-inset-top,0px) + 12px);border:0;border-radius:8px;padding:9px 14px;background:var(--pan);color:var(--ink);font:600 14px inherit;cursor:pointer;z-index:2}
-#prev{position:fixed;left:0;bottom:0;width:100%;height:50vh;height:50dvh;box-sizing:border-box;display:none;flex-direction:column;background:var(--pan);padding:8px 8px calc(env(safe-area-inset-bottom,0px) + 8px);z-index:1;border-top:2px solid #2a2f55}
-#prev canvas{cursor:crosshair;flex:1;min-height:0;width:100%;object-fit:contain;background:#000;border-radius:8px;display:block}
-#chips{display:none;flex:none;gap:6px;margin-top:8px;align-items:center}#chips i{width:20px;height:20px;border-radius:4px;background:#2a2f55;border:2px solid #3a4075}
+#prev{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);display:none;width:min(400px,94vw);background:var(--pan);border-radius:12px;padding:8px;z-index:1}
+#prev canvas{cursor:crosshair;width:100%;border-radius:8px;display:block}
+#chips{display:flex;gap:6px;margin-top:8px;align-items:center}#chips i{width:20px;height:20px;border-radius:4px;background:#2a2f55;border:2px solid #3a4075}
 #chips button{border:0;border-radius:6px;width:30px;height:24px;background:#2a2f55;color:var(--ink);font:700 16px inherit;cursor:pointer}
-body.scanning #chips{display:flex}
 #bar{flex:1;height:6px;background:#0006;border-radius:3px;overflow:hidden}#bar b{display:block;height:100%;width:0;background:var(--acc)}
 #man{position:fixed;left:12px;top:calc(env(safe-area-inset-top,0px) + 52px);border:0;border-radius:8px;padding:8px 12px;background:var(--pan);color:var(--dim);font:600 12px inherit;cursor:pointer;z-index:2}
-#fm{position:fixed;left:12px;top:calc(env(safe-area-inset-top,0px) + 90px);border:0;border-radius:8px;padding:8px 12px;background:var(--pan);color:var(--dim);font:600 12px inherit;cursor:pointer;z-index:2}
-#sk{display:none;position:fixed;right:12px;bottom:calc(50dvh + 10px);border:0;border-radius:10px;padding:10px 18px;background:var(--pan);color:var(--dim);font:600 14px inherit;cursor:pointer;z-index:2}
-#nx{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(50dvh + 10px);border:0;border-radius:10px;padding:12px 22px;background:var(--acc);color:#111;font:700 16px inherit;cursor:pointer;z-index:2}
-#face{display:none;position:fixed;left:12px;bottom:calc(50dvh + 8px);background:var(--pan);padding:8px 12px;border-radius:10px;font-size:14px;line-height:1.3;z-index:2}#face b{display:inline-block;width:16px;height:16px;border-radius:4px;margin-right:8px;vertical-align:-3px;border:1px solid #fff4}#face small{color:var(--dim)}#face u{text-decoration:none;font-weight:700}
-@media(orientation:landscape) and (min-aspect-ratio:1/1){canvas#c{width:50%;height:100%}#prev{left:auto;right:0;top:0;bottom:auto;width:50%;height:100%;border-top:0;border-left:2px solid #2a2f55}#hud{right:50%}#ctl{right:50%;bottom:64px}#nx{left:25%;bottom:14px}#face{bottom:12px}}
+#nx{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);border:0;border-radius:10px;padding:12px 22px;background:var(--acc);color:#111;font:700 16px inherit;cursor:pointer;z-index:2}
+#face{display:none;position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);background:var(--pan);padding:8px 12px;border-radius:10px;font-size:14px;line-height:1.3;z-index:2}#face b{display:inline-block;width:16px;height:16px;border-radius:4px;margin-right:8px;vertical-align:-3px;border:1px solid #fff4}#face small{color:var(--dim)}#face u{text-decoration:none;font-weight:700}
 #vid{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none}
+
+canvas#c{touch-action:none}
+#guide{display:none;position:fixed;left:0;right:0;bottom:0;background:var(--pan);border-radius:18px 18px 0 0;padding:12px 14px calc(env(safe-area-inset-bottom,0px) + 12px);z-index:2;box-shadow:0 -8px 30px #0008}
+#gtop{display:flex;justify-content:space-between;align-items:center;color:var(--dim);font-size:14px}
+#gnote{border:0;background:#2a2f55;color:var(--ink);border-radius:8px;padding:6px 10px;font:600 13px inherit;cursor:pointer}
+#gmove{display:flex;gap:14px;align-items:center;margin:10px 0}
+#gname{min-width:84px;text-align:center;font-size:48px;line-height:1;padding:8px 6px;border:4px solid var(--acc);border-radius:14px;color:var(--ink)}
+#gdesc{font-size:16px;line-height:1.35}#gdesc small{color:var(--dim)}#gnext{color:var(--dim);font-size:14px;margin-top:4px}
+#glist{display:flex;gap:5px;overflow-x:auto;padding-bottom:6px}#glist span{flex:none;padding:3px 8px;border-radius:6px;background:#0d1020;font-size:13px;color:var(--dim)}
+#glist span.on{background:var(--acc);color:#111;font-weight:700}#glist span.done{opacity:.35}
+#gbtns{display:flex;gap:8px;margin-top:6px}#gbtns button{flex:1;min-height:48px;border:0;border-radius:12px;background:#2a2f55;color:var(--ink);font:700 15px inherit;cursor:pointer}
+#gbtns button:disabled{opacity:.35}#gbtns #gdone,#gbtns #gagain{background:var(--acc);color:#111}#gagain{display:none}
+#notes{display:none;position:fixed;inset:0;background:#0d1020e6;z-index:4;align-items:center;justify-content:center}
+#notes[style*="block"]{display:flex!important}
+#ncard{background:var(--pan);border-radius:16px;padding:18px;max-width:380px;width:88vw;line-height:1.45}#ncard h2{margin:0 0 8px}
+#nlist div{display:flex;gap:10px;align-items:center;margin:6px 0}#nlist b{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:#111;font-size:16px}
+#nclose{margin-top:8px;width:100%;min-height:46px;border:0;border-radius:12px;background:var(--acc);color:#111;font:700 15px inherit;cursor:pointer}
 </style></head><body>
 <canvas id="c"></canvas><video id="vid" playsinline muted></video>
-<div id="hud"><div id="big"></div><div id="msg"></div><div id="lost">Cube not in view. Hold it in front of the camera.</div><div id="seq"></div></div>
+<div id="hud"><div id="big"></div><div id="msg"></div></div>
 <div id="prev"><canvas id="pv" width="320" height="240"></canvas><div id="chips"><i></i><i></i><i></i><i></i><i></i><i></i><button id="szm" aria-label="Smaller box">−</button><button id="szp" aria-label="Bigger box">＋</button><div id="bar"><b></b></div></div></div>
-<div id="ctl"></div>
-<button id="rs">↻ Restart</button><button id="man">Manual moves: off</button><button id="fm">Free mode: off</button><button id="nx">Next move ▶</button><div id="face"></div>
-<div id="pre"><h2>Before you scan</h2><ul><li><b>Light:</b> bright and even. Face a window or lamp; don’t sit with a light behind you.</li><li><b>Background:</b> plain and dark if possible. Keep white walls and shirts out of the cube’s area.</li><li><b>Distance:</b> hold it 20–30 cm away so it fills about a third of the frame.</li><li><b>Hands:</b> hold by the edges; keep fingers off the stickers.</li><li><b>Glare:</b> tilt slightly if a sticker looks shiny or washed out.</li><li><b>Steps:</b> scan 6 flat sides, then play. Corner views (3 sides showing) are best while turning.</li></ul><div id="chk">Checking camera…</div><button id="st">Start scanning</button></div>
-<div id="ov"><h1>Floating Cube</h1><p>Hold a real, standard-colour Rubik’s cube (white opposite yellow) in front of your camera, in good light. The game scans all 6 sides, checks it understood your cube, then the floating cube follows your hand. During the scramble it checks that you really turned each side before moving on. The camera is required. Nothing is recorded or uploaded.</p><button id="go">Allow camera &amp; start</button><p id="err"></p></div>
+<div id="guide"><div id="gtop"><span id="gstep"></span><button id="gnote">Move names</button></div>
+ <div id="gmove"><b id="gname"></b><div><div id="gdesc"></div><div id="gnext"></div></div></div>
+ <div id="glist"></div>
+ <div id="gbtns"><button id="gback">◀ Back</button><button id="gshow">▶ Show me</button><button id="gdone">Done ✓</button><button id="gagain">Scan another cube</button></div></div>
+<div id="notes"><div id="ncard"><h2>Move names</h2><p>Each letter is a face of the cube. Turn that face a quarter turn <b>clockwise</b>, as if you were looking straight at it.</p><div id="nlist"></div>
+ <p><b>X’</b> (with an apostrophe) = turn it <b>counter-clockwise</b>.<br><b>X2</b> = turn it twice (a half turn, either direction).</p><p>You can always find a face by its centre colour, so it doesn’t matter how you’re holding the cube.</p><button id="nclose">Got it</button></div></div>
+<button id="rs">↻ Rescan</button>
+<div id="ov"><h1>Cube Solver</h1><p>Scan your scrambled cube with the camera (all 6 sides, in any order). I’ll work out a short solution and guide you through it one move at a time. The camera turns off as soon as the scan is done. Nothing is recorded or uploaded. Works with standard-colour cubes (white opposite yellow).</p><button id="go">Allow camera &amp; scan</button><p id="err"></p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -51,7 +65,7 @@ const $=id=>document.getElementById(id);
 const cv=$('c'),ren=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true}),scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,.1,100);
 cam.position.set(0,0,10);
 scene.add(new THREE.AmbientLight(0xffffff,.75));const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(4,6,8);scene.add(dl);
-function resize(){const w=cv.clientWidth||innerWidth,h=cv.clientHeight||innerHeight;ren.setSize(w,h,false);ren.setPixelRatio(Math.min(devicePixelRatio,2));cam.aspect=w/h;cam.position.z=Math.max(10,9/cam.aspect);cam.updateProjectionMatrix()}
+function resize(){ren.setSize(innerWidth,innerHeight,false);ren.setPixelRatio(Math.min(devicePixelRatio,2));cam.aspect=innerWidth/innerHeight;cam.position.z=Math.max(9,7.4/cam.aspect);cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 {const g=new THREE.BufferGeometry(),a=[];for(let i=0;i<300;i++)a.push((Math.random()-.5)*40,(Math.random()-.5)*26,-6-Math.random()*10);g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));scene.add(new THREE.Points(g,new THREE.PointsMaterial({size:.06,color:0x8b90ff})))}
 // ---------- colour helpers ----------
@@ -69,10 +83,11 @@ const root=new THREE.Group(),inner=new THREE.Group();root.add(inner);scene.add(r
 const cubies=[],SM={},blk=new THREE.MeshLambertMaterial({color:0x111318}),bg=new THREE.BoxGeometry(.96,.96,.96),pg=new THREE.PlaneGeometry(.82,.82);
 for(let x=-1;x<2;x++)for(let y=-1;y<2;y++)for(let z=-1;z<2;z++){
  const g=new THREE.Group();g.position.set(x,y,z);g.userData.home=g.position.clone();g.add(new THREE.Mesh(bg,blk));
- for(const f in FN){const n=FN[f];if([x,y,z].some((v,i)=>v===n[i]&&v!==0)){const m=new THREE.Mesh(pg,new THREE.MeshLambertMaterial());m.position.set(n[0]*.485,n[1]*.485,n[2]*.485);m.rotation[ROT[f][0]]=ROT[f][1];m.userData.f=f;paint(m,DEF[f]);g.add(m);SM[x+','+y+','+z+f]=m}}
+ for(const f in FN){const n=FN[f];if([x,y,z].some((v,i)=>v===n[i]&&v!==0)){const m=new THREE.Mesh(pg,new THREE.MeshLambertMaterial());m.position.set(n[0]*.485,n[1]*.485,n[2]*.485);m.rotation[ROT[f][0]]=ROT[f][1];m.userData.f=f;gray(m);g.add(m);SM[x+','+y+','+z+f]=m}}
  inner.add(g);cubies.push(g)}
+function gray(m){m.userData.cls=0;m.material.color.setHex(0x3a3f5c)}
 function paint(m,k){m.userData.cls=k;m.material.color.setHex(PAL[k][1])}
-function resetCube(){queue=[];busy=false;cubies.forEach(c=>{inner.add(c);c.position.copy(c.userData.home);c.quaternion.identity();c.children.forEach(m=>m.userData.f&&paint(m,DEF[m.userData.f]))});[...inner.children].forEach(c=>{if(!cubies.includes(c))inner.remove(c)});buildS()}
+function resetCube(){queue=[];busy=false;cubies.forEach(c=>{inner.add(c);c.position.copy(c.userData.home);c.quaternion.identity();c.children.forEach(m=>m.userData.f&&gray(m))});[...inner.children].forEach(c=>{if(!cubies.includes(c))inner.remove(c)});buildS()}
 // moves
 const M={U:['y',1,-1],D:['y',-1,1],R:['x',1,-1],L:['x',-1,1],F:['z',1,-1],B:['z',-1,1]};
 let queue=[],busy=false,phase='idle',run=0,S=[];
@@ -81,18 +96,19 @@ function pump(){if(busy||!queue.length)return;busy=true;const[m,cb]=queue.shift(
  inner.add(pvt);sel.forEach(c=>pvt.attach(c));const tg=d*(m[1]?-1:1)*Math.PI/2,ts=performance.now();
  (function st(){if(r!==run)return;const k=Math.min(1,(performance.now()-ts)/200);pvt.rotation[ax]=tg*(1-Math.pow(1-k,3));
   if(k<1)return requestAnimationFrame(st);
-  sel.forEach(c=>{inner.attach(c);c.position.round()});inner.remove(pvt);busy=false;buildS();cb&&cb();if(phase==='solve')chk();pump()})()}
+  sel.forEach(c=>{inner.attach(c);c.position.round()});inner.remove(pvt);busy=false;buildS();cb&&cb();pump()})()}
 function buildS(){S=[];const v=new THREE.Vector3();cubies.forEach(c=>c.children.forEach(m=>{if(!m.userData.f)return;v.copy(m.position).applyQuaternion(c.quaternion).add(c.position);const n=new THREE.Vector3(...FN[m.userData.f]).applyQuaternion(c.quaternion);S.push({p:v.toArray(),n:n.toArray(),c:m.userData.cls})}))}
 function solvedNow(){const m={};cubies.forEach(c=>c.children.forEach(s=>{if(!s.userData.f)return;const k=new THREE.Vector3(...FN[s.userData.f]).applyQuaternion(c.quaternion).toArray().map(Math.round).join();(m[k]=m[k]||new Set).add(s.userData.cls)}));return Object.values(m).every(s=>s.size===1)}
 buildS();
 // ---------- camera: scanning ----------
 const vid=$('vid'),pvx=$('pv').getContext('2d'),sc=document.createElement('canvas');sc.width=320;sc.height=240;const sx=sc.getContext('2d',{willReadFrequently:true});
 const NF=10;let miss=0;
-const steps=[['F','Hold one side flat toward the camera, inside the grid, top edge up.'],['R','Swing the side on the LEFT of the preview toward the camera (turn the cube clockwise as seen from above).'],['B','Same turn again to bring the next side forward.'],['L','Same turn again to bring the next side forward.'],['U','Go back to your starting side, then tilt the cube so its TOP faces the camera.'],['D','Go back to your starting side, then tilt the cube so its BOTTOM faces the camera.']];
-let camOn=false,si=0,okc=0,acc=null,last=null,scanned={},facecol={},refLab={},CH=[],ready=false;
+let camOn=false,si=0,okc=0,acc=null,last=null,scanned={},SC=[],facecol={},refLab={},CH=[],ready=false;
 const note=t=>$('msg').textContent=t;
 function setHud(b,m,col){$('big').textContent=b;$('big').style.color=col||'';note(m)}
-function hudScan(){setHud(Object.keys(scanned).length+' of 6 sides',steps[si][1])}
+const pname=l=>{let b=0,bd=1e9;PL.forEach((p,k)=>{const d=dEw(l,p);if(d<bd){bd=d;b=k}});return b};
+function hudScan(){const got=SC.map(x=>pname(x.lab[4])),left=[0,1,2,3,4,5].filter(k=>!got.includes(k)).map(k=>PAL[k][0]);
+ setHud(SC.length+' of 6 sides',SC.length?'Now show a side you haven’t scanned yet'+(left.length&&SC.length<6?' (still to find: '+left.join(', ')+')':'')+'. Any order, any way up.':'Show any side of the cube. Any order, any way up.')}
 //FIND-START
 function findFace(d,W,H){const a=findFaceP(d,W,H,false);if(a.box)return a;const b=findFaceP(d,W,H,true);return b.box?b:{msg:/^I /.test(a.msg)?a.msg:b.msg}}
 function findFaceP(d,W,H,wt){
@@ -141,14 +157,6 @@ function readGrid(){sx.drawImage(vid,0,0,SW,SH);const d=sx.getImageData(0,0,SW,S
  if(!failSince)failSince=performance.now();
  if(mb&&performance.now()<mbUntil){const b={x:mb.x-mb.s/2,y:mb.y-mb.s/2,w:mb.s,h:mb.s},f=sampleBox(d,SW,SH,b);if(f)return{ok:true,box:b,cells:f.cells,manual:true};return{ok:false,cells:[],box:b,manual:true,msg:'The box is not on the cube. Tap the cube’s centre again.'}}
  return{ok:false,cells:[],msg:r.msg||''}}
-function drawLive(){if(!SW)return;pvx.save();pvx.translate(SW,0);pvx.scale(-1,1);pvx.drawImage(vid,0,0,SW,SH);pvx.restore();
- if(!ready)return;const X=x=>SW*(1-x/PW),Y=y=>SH*y/PH;
- if(trk){pvx.lineWidth=2;pvx.strokeStyle='#ffd23f88';pvx.beginPath();pvx.arc(X(pose.ox),Y(pose.oy),(2.3+lost*.05)*pose.k*SW/PW,0,6.283);pvx.stroke();
-  trk.cl.forEach((o,k)=>{if(o.n>3){pvx.fillStyle=hex(k);pvx.strokeStyle='#000';pvx.beginPath();pvx.arc(X(o.x),Y(o.y),5,0,6.283);pvx.fill();pvx.stroke()}})}
- if(pose.q>.2&&lost<20){M4.makeRotationFromQuaternion(qm);const e=M4.elements;pvx.strokeStyle='#fff';pvx.lineWidth=1.5;
-  for(const s of S){const z=zOf(e,s);if(z<.3)continue;const u=pose.ox+pose.k*(e[0]*s.p[0]+e[4]*s.p[1]+e[8]*s.p[2]),v=pose.oy-pose.k*(e[1]*s.p[0]+e[5]*s.p[1]+e[9]*s.p[2]);
-   pvx.fillStyle=hex(s.c);pvx.globalAlpha=.9;pvx.beginPath();pvx.arc(X(u),Y(v),3+3*z,0,6.283);pvx.fill();pvx.stroke();pvx.globalAlpha=1}}
- pvx.fillStyle=lost>20?'#ff9f43':'#7CFC7C';pvx.font='600 14px sans-serif';pvx.fillText(lost>20?'cube not found':'tracking ('+Math.round(Math.min(1,pose.q)*100)+'%)',8,20)}
 function drawPrev(g){pvx.save();pvx.translate(SW,0);pvx.scale(-1,1);pvx.drawImage(sc,0,0);pvx.restore();
  if(g.box){const b=g.box,x=SW-b.x-b.w,cw=b.w/3,ch=b.h/3;pvx.lineWidth=3;pvx.strokeStyle=g.manual?'#ffd23f':'#7CFC7C';pvx.strokeRect(x,b.y,b.w,b.h);pvx.lineWidth=1;
   for(let k=1;k<3;k++){pvx.beginPath();pvx.moveTo(x+k*cw,b.y);pvx.lineTo(x+k*cw,b.y+b.h);pvx.moveTo(x,b.y+k*ch);pvx.lineTo(x+b.w,b.y+k*ch);pvx.stroke()}
@@ -158,163 +166,155 @@ $('pv').addEventListener('pointerdown',e=>{if(phase!=='scan')return;const r=$('p
 const sz=f=>{if(!mb)mb={x:SW/2,y:SH/2,s:SW*.42};mb.s=Math.max(50,Math.min(SW*.95,mb.s*f));mbUntil=performance.now()+25000;okc=0;acc=null;last=null};
 $('szm').onclick=()=>sz(.92);$('szp').onclick=()=>sz(1.08);
 const bar=p=>$('bar').firstChild.style.width=Math.min(1,p)*100+'%';
-function scanStep(){const g=readGrid(),s=steps[si];drawPrev(g);
- if(!g.ok){if(++miss>5){okc=0;acc=null;last=null;bar(0);note(g.msg||s[1])}return}miss=0;
+function scanStep(){const g=readGrid();drawPrev(g);
+ if(!g.ok){if(++miss>5){okc=0;acc=null;last=null;bar(0);note(g.msg||'Hold one side of the cube up to the camera.')}return}miss=0;
  if(last&&g.cells.some((p,i)=>Math.max(Math.abs(p[0]-last[i][0]),Math.abs(p[1]-last[i][1]),Math.abs(p[2]-last[i][2]))>40)){okc=0;acc=null}
- BX={x:(g.box.x+g.box.w/2)*PW/SW,y:(g.box.y+g.box.h/2)*PH/SH,k:g.box.w/3*PW/SW};last=g.cells;acc=acc?acc.map((p,i)=>p.map((v,j)=>v+g.cells[i][j])):g.cells.map(p=>p.slice());okc++;bar(okc/NF);
+ last=g.cells;acc=acc?acc.map((p,i)=>p.map((v,j)=>v+g.cells[i][j])):g.cells.map(p=>p.slice());okc++;bar(okc/NF);
  if(okc<NF)return;
  const avg=acc.map(p=>p.map(v=>v/okc));okc=0;acc=null;last=null;const lc=avg.map(p=>lab(p[0],p[1],p[2]));
- if(s[0]==='wait'){const F=scanned.F,ok=dEw(lc[4],F.lab[4])<18&&lc.reduce((a,l,i)=>a+dEw(l,F.lab[i]),0)/9<22;
-  if(!ok){note('That is not your starting side yet. '+s[1]);return}
-  si++;if(si>=steps.length)return finishScan();hudScan();return}
- for(const f in scanned)if(dEw(lc[4],scanned[f].lab[4])<20){note('Same side as before. '+s[1]);return}
- scanned[s[0]]={rgb:avg,lab:lc};avg.forEach((p,i)=>SM[fxyz(s[0],i/3|0,i%3).join()+s[0]].material.color.setRGB(p[0]/255,p[1]/255,p[2]/255));
- document.querySelectorAll('#chips i')[Object.keys(scanned).length-1].style.background='rgb('+avg[4].map(Math.round)+')';
- si++;if(si>=steps.length)return finishScan();hudScan()}
+ for(const x of SC)if(dEw(lc[4],x.lab[4])<20){note('That is the same side again. Show a different side.');return}
+ SC.push({rgb:avg,lab:lc});const L=FACES.find(f=>DEF[f]===pname(lc[4]));
+ avg.forEach((p,i)=>{const m=SM[fxyz(L,i/3|0,i%3).join()+L];m&&m.material.color.setRGB(p[0]/255,p[1]/255,p[2]/255)});
+ document.querySelectorAll('#chips i')[SC.length-1].style.background='rgb('+avg[4].map(Math.round)+')';
+ if(SC.length===3)setTimeout(()=>SV.build(),30);if(SC.length>=6)return finishScan();hudScan()}
 function failScan(msg){phase='fail';setHud('Not clear enough',msg+' Restarting the scan…','#ff9f43');const r=run;setTimeout(()=>{if(r===run)restart()},4500)}
+//ROT-START
+const CORN=new Set(),EDGE=new Set();for(const a of[0,1])for(const b of[2,3])for(const c of[4,5])CORN.add([a,b,c].sort().join());
+for(let a=0;a<6;a++)for(let b=a+1;b<6;b++)if(OPP[a]!==b)EDGE.add(a+','+b);
+const rot90=g=>g.map((_,n)=>g[(2-n%3)*3+(n/3|0)]);
+function solveRot(byL){const rv={},keys={};FACES.forEach(f=>{rv[f]=[byL[f]];for(let k=1;k<4;k++)rv[f][k]=rot90(rv[f][k-1]);keys[f]=byL[f].map((_,i)=>fxyz(f,i/3|0,i%3).join())});
+ for(let n=0;n<4096;n++){const pc={};FACES.forEach((f,fi)=>{const g=rv[f][(n>>(2*fi))&3];g.forEach((c,i)=>{(pc[keys[f][i]]=pc[keys[f][i]]||[]).push(c)})});
+  let ok=true;const seen=new Set();for(const k in pc){const a=pc[k];if(a.length<2)continue;const t=a.slice().sort().join();if(seen.has(t)||(a.length===3?!CORN.has(t):!EDGE.has(t))){ok=false;break}seen.add(t)}
+  if(ok){const out={};FACES.forEach((f,fi)=>out[f]=rv[f][(n>>(2*fi))&3]);return out}}
+ return null}
+//ROT-END
+
 function finishScan(){
- const order=FACES,L=order.map(f=>scanned[f].lab),cen=L.map(l=>l[4]),g={},cnt=Array(6).fill(0);
- order.forEach((f,i)=>g[f]=L[i].map(l=>{let b=0,bd=1e9;cen.forEach((c,j)=>{const d=dEw(l,c);if(d<bd){bd=d;b=j}});cnt[b]++;return b}));
- if(cnt.some(n=>n!==9))return failScan('Some stickers could not be matched (colour counts: '+cnt.join('/')+', need 9 each). Use even light and avoid glare.');
+ const L=SC.map(x=>x.lab),cen=L.map(l=>l[4]),cnt=Array(6).fill(0);
+ const cls=L.map(ls=>ls.map(l=>{let b=0,bd=1e9;cen.forEach((c,j)=>{const d=dEw(l,c);if(d<bd){bd=d;b=j}});cnt[b]++;return b}));
+ if(cnt.some(n=>n!==9))return failScan('Some stickers could not be matched (colour counts '+cnt.join('/')+', need 9 each). Use even light and avoid glare.');
  const pairs=[],map={},used={};cen.forEach((c,j)=>PL.forEach((p,k)=>pairs.push([dEw(c,p),j,k])));pairs.sort((a,b)=>a[0]-b[0]);pairs.forEach(([d,j,k])=>{if(map[j]===undefined&&!used[k]){map[j]=k;used[k]=1}});
- if([[0,3],[1,4],[2,5]].some(([a,b])=>OPP[map[a]]!==map[b]))return failScan('The side centres do not match a standard cube (white opposite yellow, red opposite orange, green opposite blue).');
- const pc={},seen=new Set();let bad=false;order.forEach(f=>g[f].forEach((c,i)=>{const k=fxyz(f,i/3|0,i%3).join();(pc[k]=pc[k]||[]).push(map[c])}));
- Object.values(pc).forEach(a=>{if(a.length<2)return;for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++)if(a[i]===a[j]||OPP[a[i]]===a[j])bad=true;const k=a.slice().sort().join();if(seen.has(k))bad=true;seen.add(k)});
- if(bad)return failScan('Some pieces have impossible colour combinations, so a sticker was misread.');
- order.forEach(f=>g[f].forEach((c,i)=>paint(SM[fxyz(f,i/3|0,i%3).join()+f],map[c])));
- order.forEach((f,i)=>facecol[f]=map[i]);
- const sum={};order.forEach(f=>g[f].forEach((c,i)=>{const k=map[c],l=scanned[f].lab[i];(sum[k]=sum[k]||[0,0,0,0]);sum[k][0]+=l[0];sum[k][1]+=l[1];sum[k][2]+=l[2];sum[k][3]++}));
- CH=[];for(const k in sum){refLab[k]=sum[k].slice(0,3).map(v=>v/sum[k][3]);if(+k!==0)CH.push(+k)}
- buildS();ALL=Object.keys(refLab).map(Number);REFS=ALL.map(k=>({k,l:refLab[k]}));calib(new THREE.Quaternion().setFromAxisAngle(AX[0],-Math.PI/2));ready=true;lowq=0;
- ang={n:0,s:{},q0:[],last:null};phase='ready';ui();setHud('Cube learned ✓',freeMode?'Free mode: turn your cube and I follow every move.':'Scramble starts in 3 s. Keep the cube in view.','#7CFC7C');const r0=run;setTimeout(()=>{if(r0===run)freeMode?startFree():beginScramble()},freeMode?1500:3000);
- $('ctl').querySelectorAll('button').forEach(b=>b.style.borderBottomColor=hex(facecol[b.dataset.m[0]]));
- }
-// ---------- camera: tracking + real-move detection ----------
-let cool=0,BX=null,LD=null,REFS=[],lowq=0,ang={};let PW=160,PH=120;const pcv=document.createElement('canvas');pcv.width=PW;pcv.height=PH;const px=pcv.getContext('2d',{willReadFrequently:true});
-const qm=new THREE.Quaternion(),M4=new THREE.Matrix4(),AX=[new THREE.Vector3(1,0,0),new THREE.Vector3(0,1,0),new THREE.Vector3(0,0,1)];
-const pose={ox:PW/2,oy:PH/2,k:10,q:0};let LB=new Uint8Array(PW*PH),k0=10,trk=null,lost=0,ALL=[];
-//PURE-START
-const MOVES=[];for(const f of'UDLRFB')for(const s of['',"'",'2'])MOVES.push(f+s);
-const sk=s=>s.p.map(v=>Math.round(v*2)).join()+'|'+s.n.map(Math.round).join();
-function applyS(list,m){const[ax,l,d]=M[m[0]],ai={x:0,y:1,z:2}[ax],ang=d*(m[1]==="'"?-1:1)*(m[1]==='2'?2:1)*Math.PI/2,c=Math.round(Math.cos(ang)),sn_=Math.round(Math.sin(ang)),[i,j]=ai===0?[1,2]:ai===1?[2,0]:[0,1];
- const rot=v=>{const o=v.slice();o[i]=c*v[i]-sn_*v[j];o[j]=sn_*v[i]+c*v[j];return o};
- return list.map(s=>Math.round(s.p[ai])===l?{p:rot(s.p),n:rot(s.n),c:s.c}:s)}
-function votes(e,s,P){const u=P.ox+P.k*(e[0]*s.p[0]+e[4]*s.p[1]+e[8]*s.p[2]),v=P.oy-P.k*(e[1]*s.p[0]+e[5]*s.p[1]+e[9]*s.p[2]),r=Math.max(1,P.k*.18),o={};
- for(const[dx,dy]of[[0,0],[r,0],[-r,0],[0,r],[0,-r]]){const x=(u+dx)|0,y=(v+dy)|0,l=x<0||y<0||x>=PW||y>=PH?255:LB[y*PW+x];o[l]=(o[l]||0)+1}return o}
-const zOf=(e,s)=>e[2]*s.n[0]+e[6]*s.n[1]+e[10]*s.n[2];
-function sampleScore(e,list,P){let sc=0;for(const s of list){const z=zOf(e,s);if(z>=.45)sc+=z*(votes(e,s,P)[s.c]||0)/5}return sc}
-function detect(e,P){const cur=new Map(S.map(s=>[sk(s),s.c])),out=[];
- for(const m of MOVES){let W=0,g=0;for(const s of applyS(S,m)){const z=zOf(e,s);if(z<.3)continue;const cc=cur.get(sk(s));if(cc===s.c)continue;const v=votes(e,s,P);W+=z;g+=z*((v[s.c]||0)-(v[cc]||0))/5}out.push({m,W,g})}return out}
-//PURE-END
-function setDims(){const vw=vid.videoWidth||640,vh=vid.videoHeight||480,por=vh>vw;SW=por?300:400;SH=por?400:300;sc.width=SW;sc.height=SH;$('pv').width=SW;$('pv').height=SH;PW=por?180:240;PH=por?240:180;pcv.width=PW;pcv.height=PH;LB=new Uint8Array(PW*PH)}
-function track(){px.drawImage(vid,0,0,PW,PH);const d=px.getImageData(0,0,PW,PH).data;LD=d;const X=[],Y=[],C=[],WX=[],WY=[];let a=0,b=0;
- const FR2=lost>60?1e9:((2.3+lost*.05)*pose.k)**2;
- for(let i=0,p=0;i<d.length;i+=4,p++){LB[p]=255;const r=d[i],g=d[i+1],bl=d[i+2],mx=Math.max(r,g,bl);if(mx<55)continue;if(FR2<1e8){const px_=p%PW-pose.ox,py_=(p/PW|0)-pose.oy;if(px_*px_+py_*py_>FR2)continue}const sat=(mx-Math.min(r,g,bl))/mx;const l=lab(r,g,bl);let bc=255,bd=24;for(const r of REFS){const e=dEw(l,r.l);if(e<bd){bd=e;bc=r.k}}if(bc>0&&sat<.4)bc=255;if(bc===0&&sat>.3)bc=255;LB[p]=bc;if(bc===0){WX.push(p%PW);WY.push(p/PW|0)}
-  if(bc!==255&&bc!==0&&(mx-Math.min(r,g,bl))/mx>.35){const x=p%PW,y=p/PW|0;X.push(x);Y.push(y);C.push(bc);a+=x;b+=y}}
- let n=X.length;
- if(n<60){ // white-only view: track the white blob near the last known position
-  if(WX.length<80)return null;const R2=(lost<15?2.4*pose.k:PW)**2;let sx=0,sy=0,m=0;
-  for(let i=0;i<WX.length;i++)if((WX[i]-pose.ox)**2+(WY[i]-pose.oy)**2<R2){sx+=WX[i];sy+=WY[i];m++}
-  if(m<80)return null;let wx=sx/m,wy=sy/m,rr=1.7*m;
-  for(let it=0;it<3;it++){let a2=0,b2=0,m2=0;for(let i=0;i<WX.length;i++)if((WX[i]-wx)**2+(WY[i]-wy)**2<rr){a2+=WX[i];b2+=WY[i];m2++}if(m2<40)break;wx=a2/m2;wy=b2/m2;rr=1.7*m2}
-  const cl0=[0,1,2,3,4,5].map(()=>({n:0,x:0,y:0}));let T0=0;
-  for(let i=0;i<WX.length;i++)if((WX[i]-wx)**2+(WY[i]-wy)**2<rr){cl0[0].n++;cl0[0].x+=WX[i];cl0[0].y+=WY[i];T0++}
-  if(T0<60)return null;cl0[0].x/=cl0[0].n;cl0[0].y/=cl0[0].n;return{n:T0,cx:wx,cy:wy,cl:cl0}}
- let cx=a/n,cy=b/n,r2=1.6*n;
- for(let it=0;it<3;it++){let sa=0,sb=0,m=0;for(let i=0;i<n;i++)if((X[i]-cx)**2+(Y[i]-cy)**2<r2){sa+=X[i];sb+=Y[i];m++}if(m<30)break;cx=sa/m;cy=sb/m;r2=1.6*m}
- const cl=[0,1,2,3,4,5].map(()=>({n:0,x:0,y:0}));let T=0;
- for(let i=0;i<X.length;i++)if((X[i]-cx)**2+(Y[i]-cy)**2<r2){const o=cl[C[i]];o.n++;o.x+=X[i];o.y+=Y[i];T++}
- for(let i=0;i<WX.length;i++)if((WX[i]-cx)**2+(WY[i]-cy)**2<r2*1.3){const o=cl[0];o.n++;o.x+=WX[i];o.y+=WY[i];T++}
- if(T<40)return null;cl.forEach(o=>{if(o.n){o.x/=o.n;o.y/=o.n}});return{n:T,cx,cy,cl}}
-function cost(q,t,prev){M4.makeRotationFromQuaternion(q);const e=M4.elements,A=[0,1,2,3,4,5].map(()=>[0,0,0]);let W=0;
- for(const s of S){const z=zOf(e,s);if(z<.15)continue;const x=e[0]*s.p[0]+e[4]*s.p[1]+e[8]*s.p[2],y=-(e[1]*s.p[0]+e[5]*s.p[1]+e[9]*s.p[2]),o=A[s.c];o[0]+=z;o[1]+=z*x;o[2]+=z*y;W+=z}
- if(W<.5)return{c:9e9,k:1,mx:0,my:0};let mx=0,my=0;A.forEach(o=>{mx+=o[1];my+=o[2]});mx/=W;my/=W;const k=Math.sqrt(t.n/(W*.67));let c=0;
- for(let j=0;j<6;j++){const o=A[j],ob=t.cl[j],sm=o[0]/W,so=ob.n/t.n;c+=4*(so-sm)**2;if(sm>.03&&so>.03){const dx=(ob.x-t.cx)/k-(o[1]/o[0]-mx),dy=(ob.y-t.cy)/k-(o[2]/o[0]-my);c+=Math.min(so,sm)*(dx*dx+dy*dy)}}
- const dd=q.dot(prev);return{c:c+1.5*(1-dd*dd),k,mx,my}}
-function fit(t){let best=qm.clone(),r=cost(best,t,qm);for(const st of[.3,.12,.05])for(let it=0;it<3;it++)for(const ax of AX)for(const sg of[1,-1]){const c=new THREE.Quaternion().setFromAxisAngle(ax,sg*st).multiply(best),rc=cost(c,t,qm);if(rc.c<r.c){best=c;r=rc}}qm.copy(best);return r}
-function refine(){let P={ox:pose.ox,oy:pose.oy,k:pose.k},q=qm.clone();M4.makeRotationFromQuaternion(q);let best=sampleScore(M4.elements,S,P);
- for(const st of[.2,.1,.05,.025]){for(const ax of AX)for(const sg of[1,-1]){const c=new THREE.Quaternion().setFromAxisAngle(ax,sg*st).multiply(q);M4.makeRotationFromQuaternion(c);const sc=sampleScore(M4.elements,S,P);if(sc>best+1e-6){best=sc;q=c}}
-  M4.makeRotationFromQuaternion(q);const e=M4.elements;
-  for(const[dx,dy,ds]of[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]){const Q={ox:P.ox+dx*st*20,oy:P.oy+dy*st*20,k:P.k*(1+ds*st*.4)},sc=sampleScore(e,S,Q);if(sc>best+1e-6){best=sc;P=Q}}}
- qm.copy(q);pose.ox=P.ox;pose.oy=P.oy;pose.k=P.k;M4.makeRotationFromQuaternion(q);let w=0;for(const s of S){const z=zOf(M4.elements,s);if(z>=.45)w+=z}pose.q=w?best/w:0}
-function calib(q0){qm.copy(q0||new THREE.Quaternion());if(BX){pose.ox=BX.x;pose.oy=BX.y;pose.k=BX.k}lost=0;const t=track();if(t){const c=cost(qm,t,qm);k0=pose.k=BX?BX.k:c.k;pose.ox=t.cx-c.k*c.mx;pose.oy=t.cy-c.k*c.my}else{k0=pose.k=10;pose.ox=PW/2;pose.oy=PH/2}pose.q=0}
-const R24=(()=>{const out=[],seen=new Set(),q0=new THREE.Quaternion(),st=[q0];seen.add('0');const m=new THREE.Matrix4();
- while(st.length){const q=st.pop();out.push(q);for(const ax of[AX[0],AX[1]]){const n=new THREE.Quaternion().setFromAxisAngle(ax,Math.PI/2).multiply(q);m.makeRotationFromQuaternion(n);const k=m.elements.map(v=>Math.round(v)).join();if(!seen.has(k)){seen.add(k);st.push(n)}}}return out})();
-function resync(t){const keep=qm.clone();
- const sc=q=>{const c=cost(q,t,q),k=Math.max(.6*k0,Math.min(1.6*k0,c.k)),P={ox:t.cx-k*c.mx,oy:t.cy-k*c.my,k};M4.makeRotationFromQuaternion(q);return{v:sampleScore(M4.elements,S,P),P}};
- let best=sc(keep),bq=keep;
- for(const q0 of R24){qm.copy(q0);fit(t);const r=sc(qm);if(r.v>best.v*1.3+1e-6){best=r;bq=qm.clone()}}
- qm.copy(bq);if(bq!==keep){pose.ox=best.P.ox;pose.oy=best.P.oy;pose.k=best.P.k}}
-function learnStep(){const A=ang;if(!trk||pose.q<.7||!LD){A.n=0;A.s={};return}
- M4.makeRotationFromQuaternion(qm);const e=M4.elements;let vis=0;for(const f of FACES)if(e[2]*FN[f][0]+e[6]*FN[f][1]+e[10]*FN[f][2]>.35)vis++;
- const still=A.last&&Math.abs(A.last.dot(qm))>.985;A.last=qm.clone();
- if(vis<2||!still||A.q0.some(q=>Math.abs(q.dot(qm))>.9)){A.n=0;A.s={};return}
- for(const st of S){const z=zOf(e,st);if(z<.5)continue;const u=Math.round(pose.ox+pose.k*(e[0]*st.p[0]+e[4]*st.p[1]+e[8]*st.p[2])),v=Math.round(pose.oy-pose.k*(e[1]*st.p[0]+e[5]*st.p[1]+e[9]*st.p[2]));
-  if(u<2||v<2||u>=PW-2||v>=PH-2)continue;let r=0,g=0,b=0;for(let dy=-1;dy<2;dy++)for(let dx=-1;dx<2;dx++){const o=((v+dy)*PW+u+dx)*4;r+=LD[o];g+=LD[o+1];b+=LD[o+2]}
-  const l=lab(r/9,g/9,b/9);if(dEw(l,refLab[st.c])>40)continue;const a=A.s[st.c]||(A.s[st.c]={l:[0,0,0],n:0});a.l[0]+=l[0];a.l[1]+=l[1];a.l[2]+=l[2];a.n++}
- if(++A.n>=18){for(const k in A.s){const a=A.s[k];if(a.n>=12&&REFS.filter(r=>r.k===+k).length<4)REFS.push({k:+k,l:a.l.map(v=>v/a.n)})}A.q0.push(qm.clone());if(A.q0.length>3)A.q0.shift();A.n=0;A.s={}}}
-let lastFace='';
-function showFace(){M4.makeRotationFromQuaternion(qm);const e=M4.elements;let bf='F',bz=-9;for(const f of FACES){const z=e[2]*FN[f][0]+e[6]*FN[f][1]+e[10]*FN[f][2];if(z>bz){bz=z;bf=f}}
- const k=facecol[bf],key=k+'|'+(lost>20)+'|'+Math.round(pose.q*10);if(key===lastFace)return;lastFace=key;
- $('face').innerHTML='<b style="background:'+hex(k)+'"></b>Facing you: <u>'+PAL[k][0]+'</u> centre<br><small>'+(lost>20?'cube lost':'in sync '+Math.round(Math.min(1,pose.q)*100)+'%')+'</small>'}
-// ---------- game flow ----------
-const rnd=()=>{const f='UDLRFB',s=[];let l='';while(s.length<18){const x=f[Math.random()*6|0];if(x===l)continue;l=x;s.push(x+(Math.random()<.4?"'":''))}return s};
-let freeMode=false,hist=[],scr=[],sn=0,need=[],manual=false,stab=0,lastM=null,weakEv=false,tStart=0;
-const inv=m=>m[1]==="'"?m[0]:m[0]+"'";
-function ui(){$('ctl').style.display=manual&&phase==='solve'?'flex':'none';$('nx').style.display=manual&&phase==='scramble'?'block':'none';$('man').textContent='Manual moves: '+(manual?'on':'off');$('face').style.display=ready?'block':'none';$('fm').style.display=(phase==='pre'||phase==='scan')?'none':'block'}
-function mark(){[...$('seq').children].forEach((c,i)=>c.className=i<sn?'done':i===sn?'on':'')}
-function showNeed(){const m=need[need.length-1],f=m[0];setHud(m,(need.length>1?'That was off. Undo it: ':'')+'Turn the '+PAL[facecol[f]][0]+'-centre side '+(m[1]?'counter-clockwise':'clockwise')+' on your real cube. Keep a corner toward the camera so three sides show. ('+Math.min(sn+1,scr.length)+'/'+scr.length+')',hex(facecol[f]))}
-function real(m){move(m);if(phase==='free'||phase==='solve'){hist.push(m);if(phase==='free')$('seq').innerHTML=hist.slice(-14).map(x=>'<span>'+x+'</span>').join('')}if(phase!=='scramble')return;const top=need[need.length-1];
- if(m===top){need.pop();if(!need.length){sn++;mark();if(sn>=scr.length){need=[];return countdown()}need=[scr[sn]]}}else need.push(inv(m));mark();showNeed()}
-function startFree(){phase='free';hist=[];$('seq').innerHTML='';setHud('Free mode','Turn your real cube. The on-screen cube copies every move.','#7CFC7C');ui()}
-function beginScramble(){phase='scramble';scr=rnd();sn=0;need=[scr[0]];$('seq').innerHTML=scr.map(m=>'<span>'+m+'</span>').join('');mark();showNeed();ui()}
-function countdown(){phase='count';ui();$('seq').innerHTML='';let n=5;const r=run;(function t(){if(r!==run)return;if(n<=0){phase='solve';tStart=performance.now();setHud('GO','Solve it on your real cube. I follow every turn you make.');ui();return}
- setHud(n,'Get ready. Keep your cube in view.');n--;setTimeout(t,1000)})()}
-function detectStep(){
- if(manual||!['ready','scramble','count','solve','free'].includes(phase)||busy||queue.length||pose.q<.35){stab=0;lastM=null;return}
- M4.makeRotationFromQuaternion(qm);const r=detect(M4.elements,pose),best=r.reduce((a,b)=>b.g>a.g?b:a),ex=phase==='scramble'&&need.length?r.find(x=>x.m===need[need.length-1]):null;
- weakEv=!!ex&&ex.W<1;
- let cand=null;
- if(ex&&ex.W>=1&&ex.g>=.35*ex.W&&(best===ex||ex.g>=.6*best.g))cand=ex;
- else if(best.W>=1.6&&best.g>=.45*best.W)cand=best;
- if(cand){if(lastM===cand.m)stab++;else{lastM=cand.m;stab=1}}else{stab=0;lastM=null}
- if(stab>=3){const m=lastM;stab=0;lastM=null;if(m[1]==='2'){real(m[0]);real(m[0])}else real(m)}}
-function chk(){if(solvedNow()){phase='done';const s=((performance.now()-tStart)/1000).toFixed(2);ui();setHud(s+'s','Solved. Press Enter or tap to play again.','#7CFC7C');addEventListener('pointerup',again,{once:true})}}
-function again(){if(phase==='done')restart()}
-function preStart(){phase='pre';$('prev').style.display='flex';$('pre').style.display='flex';ui()}
-function precheck(){px.drawImage(vid,0,0,PW,PH);const d=px.getImageData(0,0,PW,PH).data;let ls=0,n=0,gl=0,col=0,cn=0;
- for(let y=0;y<PH;y+=3)for(let x=0;x<PW;x+=3){const i=(y*PW+x)*4,r=d[i],g=d[i+1],b=d[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);ls+=.3*r+.59*g+.11*b;n++;if(mn>245)gl++;
-  if(Math.abs(x-PW/2)<PW*.3&&Math.abs(y-PH/2)<PH*.3){cn++;if(mx>90&&(mx-mn)/mx>.55)col++}}
- const L=ls/n,G=gl/n,C=col/cn,ok=[];let bad=null;
- if(L<60)bad='Too dark. Move to brighter light.';else if(L>215||G>.25)bad='Too bright or glare. Reduce direct light.';else if(C<.04)bad='Cube not found. Hold it in the middle of the frame.';
- const t=bad||'Light looks good · cube found ✓';const el=$('chk');if(el.textContent!==t){el.textContent=t;el.style.color=bad?'#ff9f43':'#7CFC7C'}
- pvx.save();pvx.translate(SW,0);pvx.scale(-1,1);pvx.drawImage(vid,0,0,SW,SH);pvx.restore()}
-$('st').onclick=()=>{$('pre').style.display='none';restart()};
-function restart(){run++;resetCube();removeEventListener('pointerup',again);$('seq').innerHTML='';
- scanned={};facecol={};si=0;okc=0;acc=null;last=null;ready=false;lost=0;need=[];sn=0;stab=0;lastM=null;weakEv=false;qm.identity();document.querySelectorAll('#chips i').forEach(i=>i.style.background='');bar(0);
- if(!camOn){ui();return}phase='scan';$('prev').style.display='flex';hudScan();ui()}
-$('rs').onclick=()=>{$('pre').style.display='none';restart()};$('fm').onclick=()=>{freeMode=!freeMode;$('fm').textContent='Free mode: '+(freeMode?'on':'off');if(ready&&['scramble','count','free'].includes(phase)){run++;if(freeMode){startFree()}else beginScramble()}};$('man').onclick=()=>{manual=!manual;stab=0;ui()};$('nx').onclick=()=>{if(phase==='scramble'&&need.length)real(need[need.length-1])};
-$('ctl').innerHTML='UDLRFB'.split('').map(f=>'<button data-m="'+f+'">'+f+'</button><button data-m="'+f+"'\">"+f+'’</button>').join('');
-$('ctl').onclick=e=>{const m=e.target.dataset.m;if(m&&manual&&phase==='solve')move(m)};
-addEventListener('keydown',e=>{const k=e.key.toUpperCase();if(manual&&phase==='solve'&&'UDLRFB'.includes(k)&&k.length===1)move(k+(e.shiftKey?"'":''));if(e.key==='Enter')again()});
-$('go').onclick=async()=>{
- try{vid.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});await vid.play();setDims();camOn=true;$('err').textContent='';$('ov').style.display='none';preStart()}
+ const byL={};SC.forEach((x,i)=>{byL[FACES.find(f=>DEF[f]===map[i])]=cls[i].map(c=>map[c])});
+ const sol=solveRot(byL);if(!sol)return failScan('The 6 sides do not fit together as a standard cube (a sticker was probably misread).');
+ FACES.forEach(f=>sol[f].forEach((c,i)=>paint(SM[fxyz(f,i/3|0,i%3).join()+f],c)));
+ buildS();const cube=cubieFromS(S),bad=cubeProblem(cube);if(bad)return failScan(bad);
+ stopCam();$('prev').style.display='none';phase='solving';setHud('Cube understood ✓','Camera is off. Working out the shortest solution…','#7CFC7C');
+ const r=run;setTimeout(()=>{if(r!==run)return;const m=SV.solve(cube,1200);if(!m)return failScan('No solution was found for this scan.');startGuide(m.map(SV.name))},80)}
+//SOLVER-START
+const SV=(()=>{
+ const URF=0,UFL=1,ULB=2,UBR=3,DFR=4,DLF=5,DBL=6,DRB=7,UR=0,UF=1,UL=2,UB=3,DR=4,DF=5,DL=6,DB=7,FR=8,FL=9,BL=10,BR=11,Z8=[0,0,0,0,0,0,0,0],Z12=Array(12).fill(0);
+ const B0=[
+  {cp:[UBR,URF,UFL,ULB,DFR,DLF,DBL,DRB],co:Z8,ep:[UB,UR,UF,UL,DR,DF,DL,DB,FR,FL,BL,BR],eo:Z12},
+  {cp:[DFR,UFL,ULB,URF,DRB,DLF,DBL,UBR],co:[2,0,0,1,1,0,0,2],ep:[FR,UF,UL,UB,BR,DF,DL,DB,DR,FL,BL,UR],eo:Z12},
+  {cp:[UFL,DLF,ULB,UBR,URF,DFR,DBL,DRB],co:[1,2,0,0,2,1,0,0],ep:[UR,FL,UL,UB,DR,FR,DL,DB,UF,DF,BL,BR],eo:[0,1,0,0,0,1,0,0,1,1,0,0]},
+  {cp:[URF,UFL,ULB,UBR,DLF,DBL,DRB,DFR],co:Z8,ep:[UR,UF,UL,UB,DF,DL,DB,DR,FR,FL,BL,BR],eo:Z12},
+  {cp:[URF,ULB,DBL,UBR,DFR,UFL,DLF,DRB],co:[0,1,2,0,0,2,1,0],ep:[UR,UF,BL,UB,DR,DF,FL,DB,FR,UL,DL,BR],eo:Z12},
+  {cp:[URF,UFL,UBR,DRB,DFR,DLF,ULB,DBL],co:[0,0,1,2,0,0,2,1],ep:[UR,UF,UL,BR,DR,DF,DL,BL,FR,FL,UB,DB],eo:[0,0,0,1,0,0,0,1,0,0,1,1]}];
+ const mul=(a,b)=>({cp:b.cp.map((p,i)=>a.cp[p]),co:b.cp.map((p,i)=>(a.co[p]+b.co[i])%3),ep:b.ep.map((p,i)=>a.ep[p]),eo:b.ep.map((p,i)=>(a.eo[p]+b.eo[i])%2)});
+ const MV=[];B0.forEach((b,f)=>{MV[f*3]=b;MV[f*3+1]=mul(b,b);MV[f*3+2]=mul(MV[f*3+1],b)});
+ const solved={cp:[0,1,2,3,4,5,6,7],co:Z8,ep:[0,1,2,3,4,5,6,7,8,9,10,11],eo:Z12};
+ const rankP=a=>{let r=0,n=a.length;for(let i=0;i<n;i++){let c=0;for(let j=i+1;j<n;j++)if(a[j]<a[i])c++;r=r*(n-i)+c}return r};
+ const unrankP=(r,n)=>{const c=[];for(let i=n-1;i>=0;i--){const rad=n-i;c[i]=r%rad;r=(r-c[i])/rad}const av=[...Array(n).keys()],o=[];for(let i=0;i<n;i++)o.push(av.splice(c[i],1)[0]);return o};
+ const enc=(a,n,b)=>{let t=0;for(let i=0;i<n;i++)t=t*b+a[i];return t};
+ const dec=(t,n,b)=>{const a=Array(n+1).fill(0);let s=0;for(let i=n-1;i>=0;i--){a[i]=t%b;t=(t-a[i])/b;s+=a[i]}a[n]=(b-s%b)%b;return a};
+ const sliceOf=new Int16Array(4096).fill(-1),sliceMask=[];for(let m=0;m<4096;m++){let c=0;for(let i=0;i<12;i++)c+=m>>i&1;if(c===4){sliceOf[m]=sliceMask.length;sliceMask.push(m)}}
+ const occMask=ep=>{let m=0;for(let i=0;i<12;i++)if(ep[i]>=8)m|=1<<i;return m},SS=sliceOf[0xF00];
+ const P2M=[0,1,2,9,10,11,4,7,13,16];
+ let T=null;
+ function build(){if(T)return T;const tM=new Int16Array(2187*18),fM=new Int16Array(2048*18),sM=new Int16Array(495*18),cM=new Int32Array(40320*10),eM=new Int32Array(40320*10),pM=new Int16Array(24*10);
+  for(let t=0;t<2187;t++){const co=dec(t,7,3);for(let m=0;m<18;m++){const v=MV[m];tM[t*18+m]=enc(v.cp.map((p,i)=>(co[p]+v.co[i])%3),7,3)}}
+  for(let f=0;f<2048;f++){const eo=dec(f,11,2);for(let m=0;m<18;m++){const v=MV[m];fM[f*18+m]=enc(v.ep.map((p,i)=>(eo[p]+v.eo[i])%2),11,2)}}
+  for(let s=0;s<495;s++){const mk=sliceMask[s];for(let m=0;m<18;m++){const v=MV[m];let n=0;for(let i=0;i<12;i++)if(mk>>v.ep[i]&1)n|=1<<i;sM[s*18+m]=sliceOf[n]}}
+  for(let c=0;c<40320;c++){const p=unrankP(c,8);for(let k=0;k<10;k++){const v=MV[P2M[k]];cM[c*10+k]=rankP(v.cp.map(q=>p[q]))}}
+  for(let c=0;c<40320;c++){const p=unrankP(c,8);for(let k=0;k<10;k++){const v=MV[P2M[k]];eM[c*10+k]=rankP(v.ep.slice(0,8).map(q=>p[q]))}}
+  for(let s=0;s<24;s++){const p=unrankP(s,4);for(let k=0;k<10;k++){const v=MV[P2M[k]];pM[s*10+k]=rankP([0,1,2,3].map(i=>p[v.ep[8+i]-8]))}}
+  const bfs=(nA,nB,A,B,nm,a0,b0)=>{const d=new Int8Array(nA*nB).fill(-1),q=new Int32Array(nA*nB);let h=0,t=0;const s0=a0*nB+b0;d[s0]=0;q[t++]=s0;while(h<t){const s=q[h++],a=(s/nB)|0,b=s-a*nB,dd=d[s]+1;for(let k=0;k<nm;k++){const ns=A[a*nm+k]*nB+B[b*nm+k];if(d[ns]<0){d[ns]=dd;q[t++]=ns}}}return d};
+  T={tM,fM,sM,cM,eM,pM,PT:bfs(2187,495,tM,sM,18,0,SS),PF:bfs(2048,495,fM,sM,18,0,SS),PC:bfs(40320,24,cM,pM,10,0,0),PE:bfs(40320,24,eM,pM,10,0,0)};return T}
+ function solve(cube,ms){const {tM,fM,sM,cM,eM,pM,PT,PF,PC,PE}=build(),T0=Date.now();let best=null,maxLen=26,stop=false;
+  const t0=enc(cube.co,7,3),f0=enc(cube.eo,11,2),s0=sliceOf[occMask(cube.ep)],path=[],path2=[];
+  const p2=(c,e,s,rem,last)=>{const h=Math.max(PC[c*24+s],PE[e*24+s]);if(h>rem)return false;if(rem===0)return h===0;
+   for(let k=0;k<10;k++){const m=P2M[k],f=m/3|0;if(last>=0&&f%3===last%3&&f<=last)continue;path2.push(m);if(p2(cM[c*10+k],eM[e*10+k],pM[s*10+k],rem-1,f))return true;path2.pop()}return false};
+  const p1=(t,f,s,rem,last)=>{if(stop)return;const h=Math.max(PT[t*495+s],PF[f*495+s]);if(h>rem)return;
+   if(rem===0){let c=cube;for(const m of path)c=mul(c,MV[m]);const lim=maxLen-path.length;if(lim<0)return;
+    const cr=rankP(c.cp),er=rankP(c.ep.slice(0,8)),sr=rankP(c.ep.slice(8).map(x=>x-8));
+    for(let d=0;d<=lim;d++){path2.length=0;if(p2(cr,er,sr,d,-1)){const sol=path.concat(path2);if(!best||sol.length<best.length){best=sol.slice();maxLen=sol.length-1}break}}
+    if(best&&Date.now()-T0>ms)stop=true;return}
+   for(let m=0;m<18;m++){const fc=m/3|0;if(last>=0&&fc%3===last%3&&fc<=last)continue;path.push(m);p1(tM[t*18+m],fM[f*18+m],sM[s*18+m],rem-1,fc);path.pop();if(stop)return}};
+  for(let d=0;d<=maxLen&&!stop;d++){p1(t0,f0,s0,d,-1);if(!best&&Date.now()-T0>20000)break}
+  if(!best)return null;
+  const out=[];for(const m of best){const f=m/3|0,p=m%3+1,l=out[out.length-1];if(l&&l[0]===f){l[1]=(l[1]+p)%4;if(!l[1])out.pop()}else out.push([f,p])}
+  return out.map(([f,p])=>f*3+p-1)}
+ const name=m=>'URFDLB'[m/3|0]+['',"2","'"][m%3];
+ return{MV,mul,solved,solve,name,build}})();
+//SOLVER-END
+//CONV-START
+const CDEF=[[1,1,1,'URF'],[-1,1,1,'UFL'],[-1,1,-1,'ULB'],[1,1,-1,'UBR'],[1,-1,1,'DFR'],[-1,-1,1,'DLF'],[-1,-1,-1,'DBL'],[1,-1,-1,'DRB']],EDEF=[[1,1,0,'UR'],[0,1,1,'UF'],[-1,1,0,'UL'],[0,1,-1,'UB'],[1,-1,0,'DR'],[0,-1,1,'DF'],[-1,-1,0,'DL'],[0,-1,-1,'DB'],[1,0,1,'FR'],[-1,0,1,'FL'],[-1,0,-1,'BL'],[1,0,-1,'BR']];
+function cubieFromS(list){const col={};
+ for(const s of list){const L=FACES.find(f=>FN[f].every((v,i)=>v===Math.round(s.n[i])));col[s.p.map((v,i)=>Math.round(v-.485*s.n[i])).join()+L]=FACES.find(f=>DEF[f]===s.c)}
+ const cp=[],co=[],ep=[],eo=[];
+ for(const [x,y,z,nm] of CDEF){const cs=[...nm].map(f=>col[[x,y,z].join()+f]);let k=0;while(k<3&&cs[k]!=='U'&&cs[k]!=='D')k++;if(k===3)return null;
+  const a=cs[(k+1)%3],b=cs[(k+2)%3],j=CDEF.findIndex(c=>c[3][1]===a&&c[3][2]===b);if(j<0)return null;cp.push(j);co.push(k)}
+ for(const [x,y,z,nm] of EDEF){const a=col[[x,y,z].join()+nm[0]],b=col[[x,y,z].join()+nm[1]];let j=EDEF.findIndex(e=>e[3][0]===a&&e[3][1]===b),o=0;if(j<0){j=EDEF.findIndex(e=>e[3][0]===b&&e[3][1]===a);o=1}if(j<0)return null;ep.push(j);eo.push(o)}
+ return{cp,co,ep,eo}}
+function cubeProblem(c){if(!c)return'A sticker colour was not recognised.';
+ if(new Set(c.cp).size!==8||new Set(c.ep).size!==12)return'Two pieces have the same colours, so a sticker was misread.';
+ if(c.co.reduce((a,b)=>a+b,0)%3)return'One corner looks twisted. A sticker was probably misread.';
+ if(c.eo.reduce((a,b)=>a+b,0)%2)return'One edge looks flipped. A sticker was probably misread.';
+ const par=a=>{let n=0;for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++)if(a[i]>a[j])n++;return n%2};
+ if(par(c.cp)!==par(c.ep))return'Two pieces look swapped. A sticker was probably misread.';return''}
+//CONV-END
+
+// ---------- camera ----------
+function setDims(){const vw=vid.videoWidth||640,vh=vid.videoHeight||480,por=vh>vw;SW=por?300:400;SH=por?400:300;sc.width=SW;sc.height=SH;$('pv').width=SW;$('pv').height=SH;$('prev').style.width=por?'min(250px,62vw)':'min(400px,94vw)'}
+function stopCam(){const st=vid.srcObject;if(st)st.getTracks().forEach(t=>t.stop());vid.srcObject=null;camOn=false}
+async function startCam(){
+ try{vid.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640,height:480},audio:false});await vid.play();setDims();camOn=true;$('err').textContent='';$('ov').style.display='none';beginScan()}
  catch(e){camOn=false;const n=e&&e.name,deny=n==='NotAllowedError'||n==='SecurityError',none=n==='NotFoundError'||!navigator.mediaDevices;
-  $('err').textContent=none?'No camera found. This game needs a camera, and the page must be served over HTTPS.':deny?'Camera access was blocked. Allow the camera in your browser’s address bar or site settings, then try again.':'Could not start the camera ('+(n||'error')+'). Close other apps using it, then try again.';
+  $('err').textContent=none?'No camera found. The scan needs a camera, and the page must be served over HTTPS.':deny?'Camera access was blocked. Allow the camera in your browser’s address bar or site settings, then try again.':'Could not start the camera ('+(n||'error')+'). Close other apps using it, then try again.';
   $('go').textContent='Try again';$('ov').style.display='flex'}}
+function beginScan(){run++;gtok++;resetCube();SC=[];okc=0;acc=null;last=null;miss=0;mb=null;failSince=0;guideOn=false;$('guide').style.display='none';$('notes').style.display='none';
+ document.querySelectorAll('#chips i').forEach(i=>i.style.background='');bar(0);phase='scan';$('prev').style.display='block';hudScan()}
+const restart=()=>camOn?beginScan():startCam();
+$('rs').onclick=restart;$('go').onclick=startCam;
+// ---------- solution guide ----------
+const FNAME={U:'top',D:'bottom',L:'left',R:'right',F:'front',B:'back'};
+let sol=[],gi=0,gbusy=false,gtok=0,guideOn=false;
+const seqOf=nm=>nm[1]==='2'?[nm[0],nm[0]]:[nm],invSeq=nm=>nm[1]==='2'?[nm[0],nm[0]]:[nm[1]==="'"?nm[0]:nm[0]+"'"];
+function playSeq(seq,cb){let i=0;const t=gtok;(function nx(){if(t!==gtok)return;if(i>=seq.length){cb&&cb();return}move(seq[i++],nx)})()}
+const viewQ=new THREE.Quaternion();
+function faceView(f){const q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(...FN[f]),new THREE.Vector3(0,0,1));return new THREE.Quaternion().setFromEuler(new THREE.Euler(.5,-.55,0)).multiply(q)}
+function hilite(f){const[ax,l]=f?M[f]:[0,9];cubies.forEach(c=>{const on=f&&Math.round(c.position[ax])===l;c.children.forEach(m=>{if(m.userData.f)m.material.emissive.setRGB(on?.3:0,on?.3:0,on?.3:0)})})}
+function startGuide(list){sol=list;gi=0;gbusy=false;guideOn=true;phase='guide';$('guide').style.display='block';
+ $('glist').innerHTML=sol.map((m,i)=>'<span>'+m+'</span>').join('');
+ setHud(sol.length?sol.length+' moves to solve':'Already solved ✓','Follow the steps below. Face names are the colour of each face’s centre sticker.',sol.length?'':'#7CFC7C');renderGuide(true)}
+function renderGuide(first){const n=sol.length,ch=$('glist').children;[...ch].forEach((c,i)=>c.className=i<gi?'done':i===gi?'on':'');
+ if(ch[gi]&&ch[gi].scrollIntoView)ch[gi].scrollIntoView({block:'nearest',inline:'center'});
+ $('gback').disabled=gi===0;
+ if(gi>=n){hilite(null);$('gstep').textContent=n?'All '+n+' moves done':'';$('gname').textContent='✓';$('gname').style.borderColor='#7CFC7C';$('gdesc').textContent=n?'Solved! Your cube should now match the 3D cube.':'Your cube is already solved.';$('gnext').textContent='';
+  $('gshow').style.display=$('gdone').style.display='none';$('gagain').style.display='block';if(n)setHud('Solved! 🎉','Nice work. Scan another cube any time.','#7CFC7C');return}
+ $('gshow').style.display=$('gdone').style.display='';$('gagain').style.display='none';
+ const nm=sol[gi],f=nm[0],k=DEF[f],cn=PAL[k][0],dir=nm[1]==='2'?'half turn (180°, either direction)':nm[1]==="'"?'quarter turn counter-clockwise':'quarter turn clockwise';
+ $('gstep').textContent='Step '+(gi+1)+' of '+n;$('gname').textContent=nm;$('gname').style.borderColor=hex(k);
+ $('gdesc').innerHTML='Turn the <b style="color:'+hex(k)+'">'+cn+'-centre</b> ('+FNAME[f]+') face: '+dir+'.';
+ $('gnext').textContent=gi+1<n?'Next: '+sol[gi+1]:'Last move!';hilite(f);viewQ.copy(faceView(f));
+ if(first)$('gdesc').innerHTML+='<br><small>Tip: hold your cube with the green-centre face toward you and white-centre on top to match the 3D cube.</small>'}
+$('gdone').onclick=()=>{if(gbusy||busy||queue.length||gi>=sol.length)return;gbusy=true;hilite(null);playSeq(seqOf(sol[gi]),()=>{gi++;gbusy=false;renderGuide()})};
+$('gback').onclick=()=>{if(gbusy||busy||queue.length||gi<=0)return;gbusy=true;hilite(null);gi--;playSeq(invSeq(sol[gi]),()=>{gbusy=false;renderGuide()})};
+$('gshow').onclick=()=>{if(gbusy||busy||queue.length||gi>=sol.length)return;gbusy=true;const nm=sol[gi],t=gtok;playSeq(seqOf(nm),()=>setTimeout(()=>{if(t!==gtok)return;playSeq(invSeq(nm),()=>{gbusy=false;renderGuide()})},700))};
+$('gagain').onclick=restart;
+$('gnote').onclick=()=>{$('notes').style.display=$('notes').style.display==='block'?'none':'block'};$('nclose').onclick=()=>$('notes').style.display='none';
+$('nlist').innerHTML=FACES.map(f=>'<div><b style="background:'+hex(DEF[f])+'">'+f+'</b><span>'+FNAME[f][0].toUpperCase()+FNAME[f].slice(1)+' face, '+PAL[DEF[f]][0]+' centre</span></div>').join('');
+addEventListener('keydown',e=>{if(!guideOn)return;if(e.key==='ArrowRight'||e.key==='Enter')$('gdone').click();else if(e.key==='ArrowLeft')$('gback').click();else if(e.key===' '){e.preventDefault();$('gshow').click()}});
+// drag to look around
+let drag=null;cv.addEventListener('pointerdown',e=>{if(guideOn)drag=[e.clientX,e.clientY]});
+addEventListener('pointermove',e=>{if(!drag)return;viewQ.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler((e.clientY-drag[1])*.01,(e.clientX-drag[0])*.01,0)));drag=[e.clientX,e.clientY]});
+addEventListener('pointerup',()=>drag=null);
 // ---------- loop ----------
-let lastT=0,lastH='';const tgt={x:0,y:-.5,s:1},qI=new THREE.Quaternion(),eu=new THREE.Euler();
-const hint=t=>{if(t===lastH)return;lastH=t;$('lost').textContent=t;$('lost').style.display=t?'block':'none'};
-function loop(t){requestAnimationFrame(loop);const s=t/1000;document.body.classList.toggle('scanning',phase==='scan');
- if(camOn&&vid.readyState>1&&t-lastT>(phase==='scan'?70:55)){lastT=t;
-  if(phase==='pre')precheck();
-  else if(phase==='scan')scanStep();
-  else if(ready){trk=track();
-   if(trk){lost=0;cool--;if(pose.q<.55){if(++lowq>=15&&cool<=0){lowq=0;cool=45;resync(trk)}}else lowq=Math.max(0,lowq-2);let c=cost(qm,trk,qm);if(pose.q<.92)c=fit(trk);{const kk=Math.max(.6*k0,Math.min(1.6*k0,c.k));pose.ox=trk.cx-kk*c.mx;pose.oy=trk.cy-kk*c.my;pose.k=kk}refine();learnStep();detectStep();
-    }else{lost++;stab=0}
-   drawLive();hint(phase==='done'?'':lost>20?'Cube not in view. Hold it in front of the camera.':weakEv?'I can’t see that layer clearly. Turn the cube so a corner faces the camera.':'');showFace()}}
- let tq=qm;if(!ready){eu.set(.35+Math.sin(s*.6)*.1,s*.5,0);tq=qI.setFromEuler(eu);tgt.x=0;tgt.y=-.5;tgt.s=1}
- {const da=root.quaternion.angleTo(tq);root.quaternion.slerp(tq,da<.04?.03:Math.min(.45,.08+da*1.5))}root.position.x+=(tgt.x-root.position.x)*.12;root.position.y+=(tgt.y+(ready?0:Math.sin(s*1.6)*.2)-root.position.y)*.12;
- root.scale.setScalar(root.scale.x+(tgt.s-root.scale.x)*.1);ren.render(scene,cam)}
+let lastT=0;const qI=new THREE.Quaternion(),eu=new THREE.Euler();
+function loop(t){requestAnimationFrame(loop);const s=t/1000;
+ if(camOn&&vid.readyState>1&&phase==='scan'&&t-lastT>70){lastT=t;scanStep()}
+ let tq=viewQ;if(!guideOn){eu.set(.35+Math.sin(s*.6)*.1,s*.5,0);tq=qI.setFromEuler(eu)}
+ root.quaternion.slerp(tq,.12);const ty=(guideOn?.17*.828*cam.position.z:0)+Math.sin(s*1.6)*.2;root.position.y+=(ty-root.position.y)*.12;
+ root.scale.setScalar(root.scale.x+((guideOn?1.05:1.1)-root.scale.x)*.12);ren.render(scene,cam)}
 requestAnimationFrame(loop);
 </script></body></html>
