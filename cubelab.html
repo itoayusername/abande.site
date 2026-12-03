@@ -33,6 +33,7 @@ button:focus-visible{outline:2px solid var(--acc)}
 canvas#c{touch-action:none}
 #guide{display:none;position:fixed;left:0;right:0;bottom:0;background:var(--pan);border-radius:18px 18px 0 0;padding:12px 14px calc(env(safe-area-inset-bottom,0px) + 12px);z-index:2;box-shadow:0 -8px 30px #0008}
 #gtop{display:flex;justify-content:space-between;align-items:center;color:var(--dim);font-size:14px}
+#gmeth{display:flex;gap:4px}#gmeth button{border:0;background:#0d1020;color:var(--dim);border-radius:8px;padding:6px 9px;font:600 12px inherit;cursor:pointer}#gmeth button.on{background:var(--acc);color:#111}
 #gnote{border:0;background:#2a2f55;color:var(--ink);border-radius:8px;padding:6px 10px;font:600 13px inherit;cursor:pointer}
 #gmove{display:flex;gap:14px;align-items:center;margin:10px 0}
 #gname{min-width:84px;text-align:center;font-size:48px;line-height:1;padding:8px 6px;border:4px solid var(--acc);border-radius:14px;color:var(--ink)}
@@ -50,12 +51,12 @@ canvas#c{touch-action:none}
 <canvas id="c"></canvas><video id="vid" playsinline muted></video>
 <div id="hud"><div id="big"></div><div id="msg"></div></div>
 <div id="prev"><canvas id="pv" width="320" height="240"></canvas><div id="chips"><i></i><i></i><i></i><i></i><i></i><i></i><button id="szm" aria-label="Smaller box">−</button><button id="szp" aria-label="Bigger box">＋</button><div id="bar"><b></b></div></div></div>
-<div id="guide"><div id="gtop"><span id="gstep"></span><button id="gnote">Move names</button></div>
+<div id="guide"><div id="gtop"><span id="gstep"></span><span id="gmeth"><button id="gm1" class="on">Easy layers</button><button id="gm2">Shortest</button></span><button id="gnote">Move names</button></div>
  <div id="gmove"><b id="gname"></b><div><div id="gdesc"></div><div id="gnext"></div></div></div>
  <div id="glist"></div>
  <div id="gbtns"><button id="gback">◀ Back</button><button id="gshow">▶ Show me</button><button id="gdone">Done ✓</button><button id="gagain">Scan another cube</button></div></div>
 <div id="notes"><div id="ncard"><h2>Move names</h2><p>Each letter is a face of the cube. Turn that face a quarter turn <b>clockwise</b>, as if you were looking straight at it.</p><div id="nlist"></div>
- <p><b>X’</b> (with an apostrophe) = turn it <b>counter-clockwise</b>.<br><b>X2</b> = turn it twice (a half turn, either direction).</p><p>You can always find a face by its centre colour, so it doesn’t matter how you’re holding the cube.</p><button id="nclose">Got it</button></div></div>
+ <p><b>X’</b> (with an apostrophe) = turn it <b>counter-clockwise</b>.<br><b>X2</b> = turn it twice (a half turn, either direction).</p><p><b>Always hold the cube the same way:</b> green facing you, yellow on top, white on the bottom, orange on your right. You never turn the whole cube. Only the face named in the move turns.</p><button id="nclose">Got it</button></div></div>
 <button id="rs">↻ Rescan</button>
 <div id="ov"><h1>Cube Solver</h1><p>Scan your scrambled cube with the camera (all 6 sides, in any order). I’ll work out a short solution and guide you through it one move at a time. The camera turns off as soon as the scan is done. Nothing is recorded or uploaded. Works with standard-colour cubes (white opposite yellow).</p><button id="go">Allow camera &amp; scan</button><p id="err"></p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -197,9 +198,9 @@ function finishScan(){
  const byL={};SC.forEach((x,i)=>{byL[FACES.find(f=>DEF[f]===map[i])]=cls[i].map(c=>map[c])});
  const sol=solveRot(byL);if(!sol)return failScan('The 6 sides do not fit together as a standard cube (a sticker was probably misread).');
  FACES.forEach(f=>sol[f].forEach((c,i)=>paint(SM[fxyz(f,i/3|0,i%3).join()+f],c)));
- buildS();const cube=cubieFromS(S),bad=cubeProblem(cube);if(bad)return failScan(bad);
- stopCam();$('prev').style.display='none';phase='solving';setHud('Cube understood ✓','Camera is off. Working out the shortest solution…','#7CFC7C');
- const r=run;setTimeout(()=>{if(r!==run)return;const m=SV.solve(cube,1200);if(!m)return failScan('No solution was found for this scan.');startGuide(m.map(SV.name))},80)}
+ buildS();const cube=cubieFromS(S,true),bad=cubeProblem(cube);if(bad)return failScan(bad);
+ stopCam();$('prev').style.display='none';phase='solving';setHud('Cube understood ✓','Camera is off. Working out the solution…','#7CFC7C');
+ const r=run;setTimeout(()=>{if(r!==run)return;startGuide('easy')},80)}
 //SOLVER-START
 const SV=(()=>{
  const URF=0,UFL=1,ULB=2,UBR=3,DFR=4,DLF=5,DBL=6,DRB=7,UR=0,UF=1,UL=2,UB=3,DR=4,DF=5,DL=6,DB=7,FR=8,FL=9,BL=10,BR=11,Z8=[0,0,0,0,0,0,0,0],Z12=Array(12).fill(0);
@@ -247,10 +248,67 @@ const SV=(()=>{
  const name=m=>'URFDLB'[m/3|0]+['',"2","'"][m%3];
  return{MV,mul,solved,solve,name,build}})();
 //SOLVER-END
+//LBL-START
+const LBL=(()=>{
+ const {MV,mul,solved}=SV,FI={U:0,R:1,F:2,D:3,L:4,B:5};
+ const mvIdx=t=>FI[t[0]]*3+(t[1]==='2'?1:t[1]==="'"?2:0),parse=s=>s.split(' ').map(mvIdx);
+ const NEXT={U:'U',D:'D',F:'R',R:'B',B:'L',L:'F'};
+ const rotStr=(s,k)=>s.split(' ').map(t=>{let f=t[0];for(let i=0;i<k;i++)f=NEXT[f];return f+t.slice(1)}).join(' ');
+ const mk=(str,grp)=>{const ms=parse(str);return{ms,st:ms.reduce((a,m)=>mul(a,MV[m]),solved),grp}};
+ const Um=[mk('U','U'),mk("U'",'U'),mk('U2','U')];
+ const fam=(base,name,rep=1)=>[0,1,2,3].map(k=>mk(rotStr(Array(rep).fill(base).join(' '),k),name+k));
+ const sexy=[],mid=[],cross=[],eperm=[],cperm=[];
+ for(let n=1;n<=5;n++){fam("R U R' U'",'s'+n,n).forEach(m=>sexy.push(m));fam("L' U' L U",'m'+n,n).forEach(m=>sexy.push(m))}
+ const A1="U R U' R' U' F' U F",A2="U' L' U L U F U' F'";
+ fam(A1,'a').forEach(m=>mid.push(m));fam(A2,'b').forEach(m=>mid.push(m));
+ fam("F R U R' U' F'",'y').forEach(m=>cross.push(m));
+ fam("R U' R U R U R U' R' U' R2",'ua').forEach(m=>eperm.push(m));
+ fam("R' U R' U' R' U' R' U R U R2",'ub').forEach(m=>eperm.push(m));
+ fam("R U R' U' R' F R2 U' R' U' R U R' F'",'t').forEach(m=>eperm.push(m));
+ fam("R' F R' B2 R F' R' B2 R2",'aa').forEach(m=>cperm.push(m));
+ fam("R2 B2 R F R' B2 R F' R",'ab').forEach(m=>cperm.push(m));
+ const orient=[];fam("R U R' U R U2 R'",'su').forEach(m=>orient.push(m));fam("R U2 R' U' R U' R'",'as').forEach(m=>orient.push(m));
+ fam("F R U' R' U' R U R' F' R U R' U' R' F R F'",'yp').forEach(m=>eperm.push(m));
+ const crossOK=c=>[4,5,6,7].every(i=>c.ep[i]===i&&c.eo[i]===0),CT=[4,7,6,5],MT=[8,11,10,9];
+ const cornOK=(c,n)=>CT.slice(0,n).every(i=>c.cp[i]===i&&c.co[i]===0),midOK=(c,n)=>MT.slice(0,n).every(i=>c.ep[i]===i&&c.eo[i]===0);
+ const two=c=>crossOK(c)&&cornOK(c,4)&&midOK(c,4),isSolved=c=>JSON.stringify(c)===JSON.stringify(solved);
+ function srch(c0,macros,goal,maxC){const path=[];const dfs=(c,rem,last)=>{if(goal(c))return true;if(rem<=0)return false;
+   for(const mc of macros){const n=mc.ms.length;if(n>rem)continue;if(last&&last.grp===mc.grp)continue;if(last&&last.grp==='U'&&mc.grp==='U')continue;path.push(mc);if(dfs(mul(c,mc.st),rem-n,mc))return true;path.pop()}return false};
+  for(let L=0;L<=maxC;L++){path.length=0;if(dfs(c0,L,null))return path.slice()}return null}
+ // white cross database (4 edges, no B moves)
+ const CM=[...Array(18).keys()].filter(m=>(m/3|0)!==5);let DB=null,INV=null;
+ const enc=(p,o)=>(((p[0]*12+p[1])*12+p[2])*12+p[3])*16+(o[0]|o[1]<<1|o[2]<<2|o[3]<<3);
+ const step=(key,m)=>{const o=[key&1,key>>1&1,key>>2&1,key>>3&1];let k=key>>4;const p=[];for(let i=3;i>=0;i--){p[i]=k%12;k=(k-p[i])/12}
+  const np=p.map(x=>INV[m][x]),no=o.map((x,i)=>(x+MV[m].eo[np[i]])%2);return enc(np,no)};
+ function buildDB(){if(DB)return;INV=MV.map(v=>{const r=[];v.ep.forEach((j,i)=>r[j]=i);return r});DB=new Int8Array(12*12*12*12*16).fill(-1);
+  const s=enc([4,5,6,7],[0,0,0,0]),q=[s];DB[s]=0;for(let h=0;h<q.length;h++){const k=q[h];for(const m of CM){const n=step(k,m);if(DB[n]<0){DB[n]=DB[k]+1;q.push(n)}}}}
+ function solve(cube){buildDB();let c=cube;const out=[];const ap=(ms,st)=>{for(const m of ms){c=mul(c,MV[m]);out.push([st,m])}};
+  // 1 cross
+  {const key=c0=>{const p=[],o=[];for(let i=0;i<4;i++){const j=c0.ep.indexOf(4+i);p.push(j);o.push(c0.eo[j])}return enc(p,o)};
+   let k=key(c),g=0;while(DB[k]>0&&g++<20){for(const m of CM){const n=step(k,m);if(DB[n]===DB[k]-1){ap([m],1);k=n;break}}}}
+  if(!crossOK(c))return null;
+  // 2 corners (pick the cheapest remaining one each time)
+  {let rem=[...CT];const done=[];while(rem.length){let best=null,bt=null;for(const t of rem){const ids=done.concat(t);const r=srch(c,sexy.concat(Um),x=>crossOK(x)&&ids.every(i=>x.cp[i]===i&&x.co[i]===0),24);if(!r)continue;const w=r.reduce((a,m)=>a+m.ms.length,0);if(!best||w<best.w)best={r,w},bt=t}
+   if(!best)return null;best.r.forEach(m=>ap(m.ms,2));rem=rem.filter(x=>x!==bt);done.push(bt)}}
+  // 3 middle layer
+  {let rem=[...MT];const done=[];while(rem.length){let best=null,bt=null;for(const t of rem){const ids=done.concat(t);const r=srch(c,mid.concat(Um),x=>crossOK(x)&&cornOK(x,4)&&ids.every(i=>x.ep[i]===i&&x.eo[i]===0),26);if(!r)continue;const w=r.reduce((a,m)=>a+m.ms.length,0);if(!best||w<best.w)best={r,w},bt=t}
+   if(!best)return null;best.r.forEach(m=>ap(m.ms,3));rem=rem.filter(x=>x!==bt);done.push(bt)}}
+  // 4 yellow cross
+  {const r=srch(c,cross.concat(Um),x=>two(x)&&[0,1,2,3].every(i=>x.eo[i]===0),40);if(!r)return null;r.forEach(m=>ap(m.ms,4))}
+  // 5 turn the yellow corners up (Sune family)
+  {const r=srch(c,orient.concat(Um),x=>two(x)&&[0,1,2,3].every(i=>x.eo[i]===0&&x.co[i]===0),50);if(!r)return null;r.forEach(m=>ap(m.ms,5))}
+  // 6 final: swap the last layer pieces into place
+  {const r=srch(c,eperm.concat(cperm).concat(Um),x=>isSolved(x),70);if(!r)return null;r.forEach(m=>ap(m.ms,6))}
+  if(!isSolved(c))return null;
+  return out}
+ return{solve,isSolved,crossOK,buildDB,mvIdx}})();
+//LBL-END
+
 //CONV-START
 const CDEF=[[1,1,1,'URF'],[-1,1,1,'UFL'],[-1,1,-1,'ULB'],[1,1,-1,'UBR'],[1,-1,1,'DFR'],[-1,-1,1,'DLF'],[-1,-1,-1,'DBL'],[1,-1,-1,'DRB']],EDEF=[[1,1,0,'UR'],[0,1,1,'UF'],[-1,1,0,'UL'],[0,1,-1,'UB'],[1,-1,0,'DR'],[0,-1,1,'DF'],[-1,-1,0,'DL'],[0,-1,-1,'DB'],[1,0,1,'FR'],[-1,0,1,'FL'],[-1,0,-1,'BL'],[1,0,-1,'BR']];
-function cubieFromS(list){const col={};
- for(const s of list){const L=FACES.find(f=>FN[f].every((v,i)=>v===Math.round(s.n[i])));col[s.p.map((v,i)=>Math.round(v-.485*s.n[i])).join()+L]=FACES.find(f=>DEF[f]===s.c)}
+const UL=['D','U','L','R','F','B'];
+function cubieFromS(list,user){const col={};
+ for(const s of list){const n=user?[-s.n[0],-s.n[1],s.n[2]]:s.n,p=user?[-s.p[0],-s.p[1],s.p[2]]:s.p,L=FACES.find(f=>FN[f].every((v,i)=>v===Math.round(n[i])));col[p.map((v,i)=>Math.round(v-.485*n[i])).join()+L]=user?UL[s.c]:FACES.find(f=>DEF[f]===s.c)}
  const cp=[],co=[],ep=[],eo=[];
  for(const [x,y,z,nm] of CDEF){const cs=[...nm].map(f=>col[[x,y,z].join()+f]);let k=0;while(k<3&&cs[k]!=='U'&&cs[k]!=='D')k++;if(k===3)return null;
   const a=cs[(k+1)%3],b=cs[(k+2)%3],j=CDEF.findIndex(c=>c[3][1]===a&&c[3][2]===b);if(j<0)return null;cp.push(j);co.push(k)}
@@ -272,38 +330,51 @@ async function startCam(){
  catch(e){camOn=false;const n=e&&e.name,deny=n==='NotAllowedError'||n==='SecurityError',none=n==='NotFoundError'||!navigator.mediaDevices;
   $('err').textContent=none?'No camera found. The scan needs a camera, and the page must be served over HTTPS.':deny?'Camera access was blocked. Allow the camera in your browser’s address bar or site settings, then try again.':'Could not start the camera ('+(n||'error')+'). Close other apps using it, then try again.';
   $('go').textContent='Try again';$('ov').style.display='flex'}}
-function beginScan(){run++;gtok++;resetCube();SC=[];okc=0;acc=null;last=null;miss=0;mb=null;failSince=0;guideOn=false;$('guide').style.display='none';$('notes').style.display='none';
+function beginScan(){run++;gtok++;resetCube();SC=[];okc=0;acc=null;last=null;miss=0;mb=null;failSince=0;guideOn=false;inner.rotation.z=0;$('guide').style.display='none';$('notes').style.display='none';
  document.querySelectorAll('#chips i').forEach(i=>i.style.background='');bar(0);phase='scan';$('prev').style.display='block';hudScan()}
 const restart=()=>camOn?beginScan():startCam();
 $('rs').onclick=restart;$('go').onclick=startCam;
 // ---------- solution guide ----------
-const FNAME={U:'top',D:'bottom',L:'left',R:'right',F:'front',B:'back'};
-let sol=[],gi=0,gbusy=false,gtok=0,guideOn=false;
-const seqOf=nm=>nm[1]==='2'?[nm[0],nm[0]]:[nm],invSeq=nm=>nm[1]==='2'?[nm[0],nm[0]]:[nm[1]==="'"?nm[0]:nm[0]+"'"];
+const FNAME={U:'top',D:'bottom',L:'left',R:'right',F:'front',B:'back'},UIDX={U:1,D:0,F:4,B:5,R:3,L:2},STD={U:'D',D:'U',L:'R',R:'L',F:'F',B:'B'};
+const STAGES=[null,
+ ['White cross','Four white edges on the bottom (white) face, each matching its side-centre colour.'],
+ ['White corners','Finish the white face. The whole bottom layer is now solid and the side colours match.'],
+ ['Middle layer','Fill the four edges of the middle layer. Two layers are done.'],
+ ['Yellow cross','Make a yellow plus (+) on the top face.'],
+ ['Yellow corners','Turn the top corners yellow-up so the whole top face is yellow.'],
+ ['Final swaps','Move the last pieces into place. The cube may look messy mid-way. That is normal.']];
+let sol=[],stg=[],gi=0,gbusy=false,gtok=0,guideOn=false,method='easy';
+const std=nm=>STD[nm[0]]+nm.slice(1),seqOf=nm=>nm[1]==='2'?[nm[0],nm[0]]:[nm],invSeq=nm=>nm[1]==='2'?[nm[0],nm[0]]:[nm[1]==="'"?nm[0]:nm[0]+"'"];
 function playSeq(seq,cb){let i=0;const t=gtok;(function nx(){if(t!==gtok)return;if(i>=seq.length){cb&&cb();return}move(seq[i++],nx)})()}
-const viewQ=new THREE.Quaternion();
-function faceView(f){const q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(...FN[f]),new THREE.Vector3(0,0,1));return new THREE.Quaternion().setFromEuler(new THREE.Euler(.5,-.55,0)).multiply(q)}
-function hilite(f){const[ax,l]=f?M[f]:[0,9];cubies.forEach(c=>{const on=f&&Math.round(c.position[ax])===l;c.children.forEach(m=>{if(m.userData.f)m.material.emissive.setRGB(on?.3:0,on?.3:0,on?.3:0)})})}
-function startGuide(list){sol=list;gi=0;gbusy=false;guideOn=true;phase='guide';$('guide').style.display='block';
- $('glist').innerHTML=sol.map((m,i)=>'<span>'+m+'</span>').join('');
- setHud(sol.length?sol.length+' moves to solve':'Already solved ✓','Follow the steps below. Face names are the colour of each face’s centre sticker.',sol.length?'':'#7CFC7C');renderGuide(true)}
+const viewQ=new THREE.Quaternion(),VIEWS={d:[.45,-.5],L:[.45,.5],D:[-.5,-.5],B:[.45,Math.PI-.5]};
+const viewFor=f=>{const v=VIEWS[f]||VIEWS.d;return new THREE.Quaternion().setFromEuler(new THREE.Euler(v[0],v[1],0))};
+function hilite(f){const[ax,l]=f?M[STD[f]]:[0,9];cubies.forEach(c=>{const on=f&&Math.round(c.position[ax])===l;c.children.forEach(m=>{if(m.userData.f)m.material.emissive.setRGB(on?.3:0,on?.3:0,on?.3:0)})})}
+function startGuide(m){method=m||method;buildS();const cube=cubieFromS(S,true),bad=cubeProblem(cube);if(bad)return failScan(bad);
+ let res;if(method==='easy'){const r=LBL.solve(cube);res=r&&r.map(([a,x])=>[a,SV.name(x)])}else{const r=SV.solve(cube,1200);res=r&&r.map(x=>[0,SV.name(x)])}
+ if(!res)return failScan('No solution was found for this scan.');
+ sol=res.map(x=>x[1]);stg=res.map(x=>x[0]);gi=0;gbusy=false;guideOn=true;phase='guide';inner.rotation.z=Math.PI;$('guide').style.display='block';
+ $('glist').innerHTML=sol.map(x=>'<span>'+x+'</span>').join('');$('gm1').className=method==='easy'?'on':'';$('gm2').className=method==='short'?'on':'';renderGuide(true)}
 function renderGuide(first){const n=sol.length,ch=$('glist').children;[...ch].forEach((c,i)=>c.className=i<gi?'done':i===gi?'on':'');
- if(ch[gi]&&ch[gi].scrollIntoView)ch[gi].scrollIntoView({block:'nearest',inline:'center'});
- $('gback').disabled=gi===0;
+ if(ch[gi]&&ch[gi].scrollIntoView)ch[gi].scrollIntoView({block:'nearest',inline:'center'});$('gback').disabled=gi===0;
  if(gi>=n){hilite(null);$('gstep').textContent=n?'All '+n+' moves done':'';$('gname').textContent='✓';$('gname').style.borderColor='#7CFC7C';$('gdesc').textContent=n?'Solved! Your cube should now match the 3D cube.':'Your cube is already solved.';$('gnext').textContent='';
-  $('gshow').style.display=$('gdone').style.display='none';$('gagain').style.display='block';if(n)setHud('Solved! 🎉','Nice work. Scan another cube any time.','#7CFC7C');return}
+  $('gshow').style.display=$('gdone').style.display='none';$('gagain').style.display='block';setHud(n?'Solved! 🎉':'Already solved ✓','Nice work. Scan another cube any time.','#7CFC7C');return}
  $('gshow').style.display=$('gdone').style.display='';$('gagain').style.display='none';
- const nm=sol[gi],f=nm[0],k=DEF[f],cn=PAL[k][0],dir=nm[1]==='2'?'half turn (180°, either direction)':nm[1]==="'"?'quarter turn counter-clockwise':'quarter turn clockwise';
- $('gstep').textContent='Step '+(gi+1)+' of '+n;$('gname').textContent=nm;$('gname').style.borderColor=hex(k);
- $('gdesc').innerHTML='Turn the <b style="color:'+hex(k)+'">'+cn+'-centre</b> ('+FNAME[f]+') face: '+dir+'.';
- $('gnext').textContent=gi+1<n?'Next: '+sol[gi+1]:'Last move!';hilite(f);viewQ.copy(faceView(f));
- if(first)$('gdesc').innerHTML+='<br><small>Tip: hold your cube with the green-centre face toward you and white-centre on top to match the 3D cube.</small>'}
-$('gdone').onclick=()=>{if(gbusy||busy||queue.length||gi>=sol.length)return;gbusy=true;hilite(null);playSeq(seqOf(sol[gi]),()=>{gi++;gbusy=false;renderGuide()})};
-$('gback').onclick=()=>{if(gbusy||busy||queue.length||gi<=0)return;gbusy=true;hilite(null);gi--;playSeq(invSeq(sol[gi]),()=>{gbusy=false;renderGuide()})};
-$('gshow').onclick=()=>{if(gbusy||busy||queue.length||gi>=sol.length)return;gbusy=true;const nm=sol[gi],t=gtok;playSeq(seqOf(nm),()=>setTimeout(()=>{if(t!==gtok)return;playSeq(invSeq(nm),()=>{gbusy=false;renderGuide()})},700))};
+ const nm=sol[gi],f=nm[0],k=UIDX[f],s=stg[gi],dir=nm[1]==='2'?'half turn (180°, either direction)':nm[1]==="'"?'quarter turn counter-clockwise':'quarter turn clockwise';
+ const start=gi===0||stg[gi]!==stg[gi-1];
+ $('gstep').textContent='Move '+(gi+1)+' of '+n+(s?' · Stage '+s+' of 6':'');
+ setHud(s?STAGES[s][0]:'Shortest solution',s?STAGES[s][1]:'Fewest moves. Every face is used, but you never turn the whole cube.');
+ $('gname').textContent=nm;$('gname').style.borderColor=hex(k);
+ $('gdesc').innerHTML='Turn the <b style="color:'+hex(k)+'">'+FNAME[f].toUpperCase()+'</b> face ('+PAL[k][0]+' centre): '+dir+'.'+(first?'<br><small>Hold your cube with GREEN facing you, YELLOW on top (white on the bottom) and ORANGE on your right. Never turn the whole cube.</small>':'');
+ $('gnext').textContent=gi+1<n?'Next: '+sol[gi+1]+(s&&stg[gi+1]!==s?'  (then Stage '+stg[gi+1]+': '+STAGES[stg[gi+1]][0]+')':''):'Last move!';
+ hilite(f);viewQ.copy(viewFor(f))}
+$('gdone').onclick=()=>{if(gbusy||busy||queue.length||gi>=sol.length)return;gbusy=true;hilite(null);playSeq(seqOf(std(sol[gi])),()=>{gi++;gbusy=false;renderGuide()})};
+$('gback').onclick=()=>{if(gbusy||busy||queue.length||gi<=0)return;gbusy=true;hilite(null);gi--;playSeq(invSeq(std(sol[gi])),()=>{gbusy=false;renderGuide()})};
+$('gshow').onclick=()=>{if(gbusy||busy||queue.length||gi>=sol.length)return;gbusy=true;const nm=std(sol[gi]),t=gtok;playSeq(seqOf(nm),()=>setTimeout(()=>{if(t!==gtok)return;playSeq(invSeq(nm),()=>{gbusy=false;renderGuide()})},700))};
+$('gm1').onclick=()=>{if(gbusy||busy||queue.length||method==='easy')return;startGuide('easy')};
+$('gm2').onclick=()=>{if(gbusy||busy||queue.length||method==='short')return;startGuide('short')};
 $('gagain').onclick=restart;
 $('gnote').onclick=()=>{$('notes').style.display=$('notes').style.display==='block'?'none':'block'};$('nclose').onclick=()=>$('notes').style.display='none';
-$('nlist').innerHTML=FACES.map(f=>'<div><b style="background:'+hex(DEF[f])+'">'+f+'</b><span>'+FNAME[f][0].toUpperCase()+FNAME[f].slice(1)+' face, '+PAL[DEF[f]][0]+' centre</span></div>').join('');
+$('nlist').innerHTML='UDFBRL'.split('').map(f=>'<div><b style="background:'+hex(UIDX[f])+'">'+f+'</b><span>'+FNAME[f][0].toUpperCase()+FNAME[f].slice(1)+' face, '+PAL[UIDX[f]][0]+' centre</span></div>').join('');
 addEventListener('keydown',e=>{if(!guideOn)return;if(e.key==='ArrowRight'||e.key==='Enter')$('gdone').click();else if(e.key==='ArrowLeft')$('gback').click();else if(e.key===' '){e.preventDefault();$('gshow').click()}});
 // drag to look around
 let drag=null;cv.addEventListener('pointerdown',e=>{if(guideOn)drag=[e.clientX,e.clientY]});
