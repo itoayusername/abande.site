@@ -65,7 +65,7 @@ input[type=range]{padding:0;border:0;accent-color:var(--acc)}
 <label>Voice<input id="voice"></label>
 <label>Resolution<select id="res"><option value="720">720 × 1280 (faster)</option><option value="1080">1080 × 1920 (sharper)</option></select></label>
 <label class="full">Image source<select id="imgSrc"><option value="pollinations">Free automatic (no key, about 1 image every 15 seconds)</option><option value="manual">Gemini app, free (copy the prompt, paste the image yourself)</option><option value="gemini">Gemini API (paid: needs billing on your Google project)</option></select></label>
-<label>Speech model for caption timing<select id="asrM"><option value="tiny">Tiny (fast, about 40 MB, weak on Tagalog)</option><option value="base">Base (balanced, about 75 MB)</option><option value="small">Small (best for Tagalog, about 250 MB)</option></select></label>
+<label>Speech model for caption timing (phones use Base at most)<select id="asrM"><option value="tiny">Tiny (fast, about 40 MB, weak on Tagalog)</option><option value="base">Base (balanced, about 75 MB)</option><option value="small">Small (best accuracy, about 250 MB, may crash phones)</option></select></label>
 <label>Spoken language (blank = detect)<input id="lang" placeholder="tagalog"></label>
 <label class="full">Caption timing fine-tune: positive = words light up earlier (seconds)<input id="coff" type="range" min="-0.5" max="0.5" step="0.05"></label>
 <label class="full">Voice direction<input id="dir"></label>
@@ -517,14 +517,16 @@ function splitByVoice(){
   refresh();scenes.forEach(upd);
 }
 /* ---------- word-level analysis: Whisper runs in the browser, then is matched to your script ---------- */
+const LOWMEM=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||(navigator.deviceMemory&&navigator.deviceMemory<=4);
+const asrModel=()=>LOWMEM&&S.asrM=="small"?"base":S.asrM;
 let asrP=null,asrKey="";
 async function loadASR(){
-  if(asrP&&asrKey==S.asrM)return asrP;
-  asrKey=S.asrM;
+  if(asrP&&asrKey==asrModel())return asrP;
+  asrKey=asrModel();
   asrP=(async()=>{
     const {pipeline,env}=await import("https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2");
-    env.allowLocalModels=false;
-    const mk=()=>pipeline("automatic-speech-recognition","Xenova/whisper-"+S.asrM,{progress_callback:d=>{if(d.status=="progress")prog(Math.min(1,(d.progress||0)/100),`Downloading the speech model, first time only… ${Math.round(d.progress||0)}%`)}});
+    env.allowLocalModels=false;try{if(LOWMEM)env.backends.onnx.wasm.numThreads=1;env.backends.onnx.wasm.proxy=false}catch(e){}
+    const mk=()=>pipeline("automatic-speech-recognition","Xenova/whisper-"+asrModel(),{progress_callback:d=>{if(d.status=="progress")prog(Math.min(1,(d.progress||0)/100),`Downloading the speech model, first time only… ${Math.round(d.progress||0)}%`)}});
     try{return await mk()}catch(e){env.useBrowserCache=false;return await mk()}
   })();
   asrP.catch(()=>{asrP=null});
@@ -629,15 +631,15 @@ async function analyzeWords(){
   if(!M)throw new Error("Add a voiceover first.");
   let asr;
   try{asr=await loadASR()}catch(e){throw new Error("Couldn’t load the speech model. It needs an internet connection the first time. ("+(e.message||e)+")")}
-  const buf=M.buf,e=envOf(buf),words=[],SEG=28;let st=0;
+  const buf=M.buf,e=envOf(buf),words=[],SEG=LOWMEM?15:28,MINS=LOWMEM?7:12;let st=0;
   while(st<buf.duration-.05){
     let en=Math.min(buf.duration,st+SEG);
-    if(en<buf.duration){const g=e.gaps.filter(x=>{const c=(x.a+x.b)/2;return c>st+12&&c<=st+SEG}).sort((x,y)=>(y.a+y.b)-(x.a+x.b))[0];if(g)en=(g.a+g.b)/2}
+    if(en<buf.duration){const g=e.gaps.filter(x=>{const c=(x.a+x.b)/2;return c>st+MINS&&c<=st+SEG}).sort((x,y)=>(y.a+y.b)-(x.a+x.b))[0];if(g)en=(g.a+g.b)/2}
     prog(Math.min(.99,st/buf.duration),`Listening to your voiceover… ${fmt(st)} of ${fmt(buf.duration)}`);
     const opt={return_timestamps:"word",task:"transcribe"};if(S.lang&&S.lang.trim())opt.language=S.lang.trim().toLowerCase();
     const out=await asr(await resample(buf,st,en),opt);
     (out.chunks||[]).forEach(c=>{const w=(c.text||"").trim(),t0=c.timestamp&&c.timestamp[0];if(!w||t0==null)return;words.push({t:w,n:nrm(w),a:t0+st,b:(c.timestamp[1]!=null?c.timestamp[1]:t0+.3)+st})});
-    st=en;
+    st=en;await new Promise(r=>setTimeout(r,60));
   }
   M.asr=words.filter(w=>w.n);M.al=null;
   if(!M.asr.length)throw new Error("No speech was recognized. Try a larger speech model or set the spoken language in Settings.");
