@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Reels Studio</title>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&family=Cormorant+Garamond:wght@500;600&family=Jost:wght@500&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#EDEFF3;--panel:#fff;--ink:#17203A;--mute:#5E6783;--line:#D9DDE7;--acc:#0E7C86;--accd:#0a5d65;--err:#B42318;--r:12px}
 *{box-sizing:border-box}
@@ -65,11 +65,12 @@ input[type=range]{padding:0;border:0;accent-color:var(--acc)}
 <label>Voice<input id="voice"></label>
 <label>Resolution<select id="res"><option value="720">720 × 1280 (faster)</option><option value="1080">1080 × 1920 (sharper)</option></select></label>
 <label class="full">Image source<select id="imgSrc"><option value="pollinations">Free automatic (no key, about 1 image every 15 seconds)</option><option value="manual">Gemini app, free (copy the prompt, paste the image yourself)</option><option value="gemini">Gemini API (paid: needs billing on your Google project)</option></select></label>
-<label>Speech model for caption timing<select id="asrM"><option value="tiny">Tiny (fast, about 40 MB)</option><option value="base">Base (balanced, about 75 MB)</option><option value="small">Small (most accurate, about 250 MB)</option></select></label>
+<label>Speech model for caption timing<select id="asrM"><option value="tiny">Tiny (fast, about 40 MB, weak on Tagalog)</option><option value="base">Base (balanced, about 75 MB)</option><option value="small">Small (best for Tagalog, about 250 MB)</option></select></label>
 <label>Spoken language (blank = detect)<input id="lang" placeholder="tagalog"></label>
-<label class="full">Caption timing: show words earlier by (seconds)<input id="coff" type="range" min="-0.5" max="0.5" step="0.05"></label>
+<label class="full">Caption timing fine-tune: positive = words light up earlier (seconds)<input id="coff" type="range" min="-0.5" max="0.5" step="0.05"></label>
 <label class="full">Voice direction<input id="dir"></label>
 <label class="full">Visual style added to every image prompt<input id="style"></label>
+<label>Label above captions (optional, e.g. GENESIS 15:1–6)<input id="clabel" placeholder="Leave blank to hide"></label>
 <label>Handle on video (optional)<input id="handle" placeholder="@yourname"></label>
 <label class="check"><input id="caps" type="checkbox"> Show animated captions</label>
 <label class="check"><input id="autoexp" type="checkbox"> When all images are done, export the reel automatically</label>
@@ -126,7 +127,7 @@ input[type=range]{padding:0;border:0;accent-color:var(--acc)}
 <script>
 const $=s=>document.querySelector(s),LS="reelsStudio.v1",GAP=.4,FADE=.35;
 const MIMES=["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm"];
-let S={key:"",voice:"Enceladus",dir:"Read in a calm, warm, patient teacher’s voice. Keep one steady medium-slow pace, a low even pitch and gentle, consistent energy from start to finish. Never rush, and let each sentence end with a soft, natural fall",vmode:"single",ver:2,style:"Vertical 9:16, cinematic lighting, rich detail, consistent look, no text in the image",res:720,imgSrc:"pollinations",guided:1,auto:1,coff:0,asrM:"base",autoexp:true,lang:"tagalog",handle:"",caps:true,ttsM:"gemini-2.5-flash-preview-tts",imgM:"gemini-2.5-flash-image",txtM:"gemini-2.5-flash"};
+let S={key:"",voice:"Enceladus",dir:"Read in a calm, warm, patient teacher’s voice. Keep one steady medium-slow pace, a low even pitch and gentle, consistent energy from start to finish. Never rush, and let each sentence end with a soft, natural fall",vmode:"single",ver:2,style:"Vertical 9:16, cinematic lighting, rich detail, consistent look, no text in the image",res:720,imgSrc:"pollinations",guided:1,auto:1,coff:0,asrM:"small",clabel:"",autoexp:true,lang:"tagalog",handle:"",caps:true,ttsM:"gemini-2.5-flash-preview-tts",imgM:"gemini-2.5-flash-image",txtM:"gemini-2.5-flash"};
 let scenes=[],uid=0,playing=false,stopFlag=false,working=false,T={starts:[],durs:[],total:0},_ac;
 const ac=()=>_ac||(_ac=new(window.AudioContext||window.webkitAudioContext)());
 const mk=(text="",prompt="")=>({id:++uid,k:Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4),text,prompt,img:null,audio:null,dur:null,words:[],busy:false,err:""});
@@ -430,7 +431,13 @@ $("#gen").onclick=()=>{
 /* ---------- voiceover analysis ---------- */
 let M=null;
 const master=()=>S.vmode!="scene",HOP=.01,envC=new WeakMap(),tokens=t=>t.trim().split(/\s+/).filter(w=>/[\p{L}\p{N}]/u.test(w));
-const nsyl=w=>{const l=w.replace(/[^\p{L}\p{N}]/gu,"");if(!l)return 1;if(/^[A-Z0-9]{2,}$/.test(l))return l.length;let c=(l.match(/[aeiouáéíóúàèìòùâêîôû]/gi)||[]).length;if(c&&l.length>2&&/[^aeiouyáéíóúàèìòùâêîôû]y$/i.test(l))c++;return Math.max(1,c)};
+const isTl=()=>/tag|fil|pil/i.test(S.lang||"");
+const nsylEn=l=>{if(/^[A-Z0-9]{2,}$/.test(l))return l.length;let c=(l.match(/[aeiouáéíóúàèìòùâêîôû]/gi)||[]).length;if(c&&l.length>2&&/[^aeiouyáéíóúàèìòùâêîôû]y$/i.test(l))c++;return Math.max(1,c)};
+const nsyl=w=>{const l=w.replace(/[^\p{L}\p{N}]/gu,"");if(!l)return 1;
+  if(isTl()&&!/^[A-Z0-9]{2,}$/.test(l)&&!/ee|oo|ea|ou|tion|th|ght|ck|wh|ing$|ed$|[^aeiou]e$/i.test(l)){
+    const t=l.toLowerCase().normalize("NFC").replace(/[aeiou][wy](?![aeiouáéíóú])/g,"A");
+    return Math.max(1,(t.match(/[aeiouAáéíóú]/g)||[]).length)}
+  return nsylEn(l)};
 const syl=w=>nsyl(w)+w.length*.12;
 function prog(p,label){$("#pw").hidden=p==null;if(p!=null)$("#pf").style.width=Math.round(p*100)+"%";if(label)say(label)}
 function envOf(buf){
@@ -674,17 +681,52 @@ function layer(i,local,dur,a){
   else{const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,"#17203A");g.addColorStop(1,"#0E7C86");x.fillStyle=g;x.fillRect(0,0,W,H)}
   x.globalAlpha=1;
 }
-function chunkOf(w,cur){let g=[];for(let k=0;k<w.length;k++){g.push(k);if(g.length>=3||/[,.;:!?…—]$/.test(w[k].w)){if(cur<=k)return g;g=[]}}return g.length?g:null}
+/* Holy Minute style: left-aligned serif, sentence window, spoken = white, current word = gold, upcoming = dim */
+function winsOf(s){
+  const w=s.words,key=w.length+"|"+(w[0]&&w[0].w)+"|"+(w[w.length-1]&&w[w.length-1].w);
+  if(s._wk==key)return s._win;
+  const out=[];let st=0;
+  for(let k=0;k<w.length;k++){
+    const n=k-st+1,end=/[.!?…]$/.test(w[k].w),soft=/[,;:—]$/.test(w[k].w)&&n>=5,hard=n>=9;
+    if(end||soft||hard||k==w.length-1){out.push([st,k]);st=k+1}
+  }
+  /* don't leave a lonely 1-2 word tail */
+  for(let q=out.length-1;q>0;q--){if(out[q][1]-out[q][0]<2&&out[q][1]-out[q-1][0]<10){out[q-1][1]=out[q][1];out.splice(q,1)}}
+  s._wk=key;s._win=out;return out;
+}
 function caption(s,t){
-  const w=s.words;if(!w||!w.length||t+(+S.coff||0)<w[0].a-.25)return;
-  let cur=0;w.forEach((q,k)=>{if(t+.04+(+S.coff||0)>=q.a)cur=k});
-  const ch=chunkOf(w,cur);if(!ch)return;
-  const g=ch[0],chunk=ch.map(k=>w[k].w),W=cv.width,H=cv.height;
-  let fs=W*.07;const ms=f=>{x.font=`800 ${f}px "Bricolage Grotesque","DM Sans",sans-serif`;return chunk.reduce((a,w)=>a+x.measureText(w).width,0)+x.measureText(" ").width*(chunk.length-1)};
-  let tot=ms(fs);if(tot>W*.88){fs*=W*.88/tot;tot=ms(fs)}
-  let px=(W-tot)/2;const sp=x.measureText(" ").width;
-  x.textAlign="left";x.textBaseline="middle";x.lineJoin="round";x.lineWidth=fs*.16;x.strokeStyle="#000";
-  chunk.forEach((w,k)=>{x.strokeText(w,px,H*.76);x.fillStyle=k==cur-g?"#FFD23F":"#fff";x.fillText(w,px,H*.76);px+=x.measureText(w).width+sp});
+  const w=s.words;if(!w||!w.length)return;
+  const tt=t+(+S.coff||0);if(tt<w[0].a-.3)return;
+  let cur=-1;for(let k=0;k<w.length;k++)if(tt+.03>=w[k].a)cur=k;
+  const wins=winsOf(s);let wi=wins.findIndex(r=>cur<=r[1]);if(wi<0)wi=wins.length-1;
+  const [a,b]=wins[wi],W=cv.width,H=cv.height,mx=W*.075,maxW=W-mx*2;
+  const fs=W*.066,lh=fs*1.28,face=`500 ${fs}px "Cormorant Garamond",Georgia,"Times New Roman",serif`;
+  x.font=face;const sp=x.measureText(" ").width;
+  /* wrap words into lines */
+  const lines=[[]];let lw=0;
+  for(let k=a;k<=b;k++){const ww=x.measureText(w[k].w).width;if(lw&&lw+sp+ww>maxW){lines.push([]);lw=0}lines[lines.length-1].push({k,ww});lw+=(lw?sp:0)+ww}
+  /* fade the window in when it first appears */
+  const appear=Math.min(1,Math.max(0,(tt-(w[a].a-.3))/.22));
+  const top=H*.585,lab=(S.clabel||"").trim();
+  x.save();x.globalAlpha=appear;x.textAlign="left";x.textBaseline="alphabetic";
+  if(lab){
+    const lf=W*.026;x.font=`500 ${lf}px "Jost","DM Sans",sans-serif`;
+    if("letterSpacing" in x)x.letterSpacing=(lf*.18)+"px";
+    x.fillStyle="#D9B96A";x.shadowColor="rgba(0,0,0,.6)";x.shadowBlur=W*.01;x.fillText(lab.toUpperCase(),mx,top);
+    if("letterSpacing" in x)x.letterSpacing="0px";x.shadowBlur=0;
+  }
+  x.font=face;x.shadowColor="rgba(0,0,0,.75)";x.shadowBlur=W*.014;x.shadowOffsetY=W*.003;
+  let y=top+(lab?W*.02:0)+fs*1.0;
+  lines.forEach(ln=>{
+    let px=mx;
+    ln.forEach(o=>{
+      const done=o.k<cur,now=o.k==cur;
+      x.fillStyle=now?"#E9C877":done?"#FFFFFF":"rgba(255,255,255,.42)";
+      x.fillText(w[o.k].w,px,y);px+=o.ww+sp;
+    });
+    y+=lh;
+  });
+  x.restore();
 }
 function frame(t){
   const W=cv.width,H=cv.height;x.fillStyle="#000";x.fillRect(0,0,W,H);
@@ -693,7 +735,7 @@ function frame(t){
   const local=t-T.starts[i],dur=T.durs[i];
   if(i>0&&local<FADE)layer(i-1,T.durs[i-1],T.durs[i-1],1);
   layer(i,local,dur,i>0?Math.min(1,local/FADE):1);
-  const g=x.createLinearGradient(0,H*.55,0,H);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,.6)");x.fillStyle=g;x.fillRect(0,H*.55,W,H*.45);
+  const g=x.createLinearGradient(0,H*.45,0,H);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(.55,"rgba(0,0,0,.38)");g.addColorStop(1,"rgba(0,0,0,.72)");x.fillStyle=g;x.fillRect(0,H*.45,W,H*.55);
   const s=scenes[i];if(S.caps)caption(s,t);
   x.fillStyle="rgba(255,255,255,.9)";x.fillRect(0,0,W*Math.min(1,t/T.total),H*.006);
   if(S.handle){x.font=`600 ${W*.032}px "DM Sans",sans-serif`;x.fillStyle="rgba(255,255,255,.85)";x.textAlign="center";x.textBaseline="middle";x.fillText(S.handle,W/2,H*.945)}
@@ -813,7 +855,7 @@ async function run0(rec){
     if(!mr)throw new Error("This browser can’t record video. Use Chrome or Edge.");
     mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);mr.start(500);
   }
-  await new Promise(res=>{const f=()=>{const t=a.currentTime-t0;if(stopFlag||t>=T.total){res();return}const tt=Math.max(0,t);frame(tt);$("#scrub").value=tt/T.total*1000;drawWF(tt);prog(tt/T.total,`${rec?"Recording":"Playing"} ${Math.round(tt/T.total*100)}% · ${fmt(tt)} of ${fmt(T.total)} · ${Math.ceil(T.total-tt)}s left`);requestAnimationFrame(f)};f()});
+  await new Promise(res=>{const lat=(a.outputLatency||a.baseLatency||0);const f=()=>{const t=a.currentTime-t0-(rec?0:lat);if(stopFlag||t>=T.total){res();return}const tt=Math.max(0,t);frame(tt);$("#scrub").value=tt/T.total*1000;drawWF(tt);prog(tt/T.total,`${rec?"Recording":"Playing"} ${Math.round(tt/T.total*100)}% · ${fmt(tt)} of ${fmt(T.total)} · ${Math.ceil(T.total-tt)}s left`);requestAnimationFrame(f)};f()});
   srcs.forEach(n=>{try{n.stop()}catch(e){}});
   if(rec){
     prog(1,"Finalizing your file…");await new Promise(r=>{mr.onstop=r;mr.stop()});
@@ -916,6 +958,8 @@ $("#asr").onclick=()=>guard(async()=>{
   await analyzeWords();prog(null);
   say(`Word timing ready: ${M.al?M.al.matched:0} of ${M.al?M.al.total:0} script words matched to what is spoken.`);
 });
+$("#clabel").value=S.clabel||"";$("#clabel").oninput=e=>{S.clabel=e.target.value;save();refresh()};
+try{["500 40px \"Cormorant Garamond\"","500 20px Jost"].forEach(f=>document.fonts.load(f).then(()=>refresh()))}catch(e){}
 $("#coff").value=S.coff||0;$("#coff").oninput=e=>{S.coff=+e.target.value;save();refresh()};
 $("#imgSrc").value=S.imgSrc;$("#imgSrc").onchange=e=>{S.imgSrc=e.target.value;save();scenes.forEach(upd);ui()};
 $("#autoexp").checked=S.autoexp!==false;$("#autoexp").onchange=e=>{S.autoexp=e.target.checked;save()};
