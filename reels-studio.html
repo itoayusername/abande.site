@@ -67,6 +67,7 @@ input[type=range]{padding:0;border:0;accent-color:var(--acc)}
 <label class="full">Image source<select id="imgSrc"><option value="pollinations">Free automatic (no key, about 1 image every 15 seconds)</option><option value="manual">Gemini app, free (copy the prompt, paste the image yourself)</option><option value="gemini">Gemini API (paid: needs billing on your Google project)</option></select></label>
 <label>Speech model for caption timing (phones use Base at most)<select id="asrM"><option value="tiny">Tiny (fast, about 40 MB, weak on Tagalog)</option><option value="base">Base (balanced, about 75 MB)</option><option value="small">Small (best accuracy, about 250 MB, may crash phones)</option></select></label>
 <label>Spoken language (blank = detect)<input id="lang" placeholder="tagalog"></label>
+<label class="full">Exported video caption offset: positive = captions earlier in the downloaded file (seconds)<input id="xoff" type="range" min="-0.5" max="0.5" step="0.05"></label>
 <label class="full">Caption timing fine-tune: positive = words light up earlier (seconds)<input id="coff" type="range" min="-0.5" max="0.5" step="0.05"></label>
 <label class="full">Voice direction<input id="dir"></label>
 <label class="full">Visual style added to every image prompt<input id="style"></label>
@@ -698,7 +699,7 @@ function winsOf(s){
 }
 function caption(s,t){
   const w=s.words;if(!w||!w.length)return;
-  const tt=t+(+S.coff||0);if(tt<w[0].a-.3)return;
+  const tt=t+(+S.coff||0)+(window.XO||0);if(tt<w[0].a-.3)return;
   let cur=-1;for(let k=0;k<w.length;k++)if(tt+.03>=w[k].a)cur=k;
   const wins=winsOf(s);let wi=wins.findIndex(r=>cur<=r[1]);if(wi<0)wi=wins.length-1;
   const [a,b]=wins[wi],W=cv.width,H=cv.height,mx=W*.075,maxW=W-mx*2;
@@ -787,7 +788,7 @@ async function fixMp4(blob){
     for(const tr of kids(mf,8,mf.length)){if(tr.t!="traf")continue;
       let id,base=f.s,dd,ds,df;const tk=kids(mf,tr.b,tr.e),th=tk.find(x=>x.t=="tfhd"),fl=dv.getUint32(th.b)&0xffffff;id=dv.getUint32(th.b+4);let p=th.b+8;
       if(fl&1){base=Number(dv.getBigUint64(p));p+=8}if(fl&2)p+=4;if(fl&8){dd=dv.getUint32(p);p+=4}if(fl&16){ds=dv.getUint32(p);p+=4}if(fl&32){df=dv.getUint32(p)}
-      const t=T[id],x=trex[id]||{};if(dd==null)dd=x.dur||0;if(ds==null)ds=x.size||0;if(df==null)df=x.fl||0;
+      const t=T[id],x=trex[id]||{};const td=tk.find(z=>z.t=="tfdt");if(td&&t.start==null){t.start=mf[td.b]?Number(dv.getBigUint64(td.b+4)):dv.getUint32(td.b+4)}if(dd==null)dd=x.dur||0;if(ds==null)ds=x.size||0;if(df==null)df=x.fl||0;
       for(const r of tk){if(r.t!="trun")continue;
         const ver=mf[r.b],tf=dv.getUint32(r.b)&0xffffff,n=dv.getUint32(r.b+4);let q=r.b+8,off=0,ff=null;
         if(tf&1){off=dv.getInt32(q);q+=4}if(tf&4){ff=dv.getUint32(q);q+=4}
@@ -804,13 +805,17 @@ async function fixMp4(blob){
     }
     parts.push(blob.slice(pay,d.e));cum+=d.e-pay;
   }
-  /* constant 30 fps timestamps for video (MediaRecorder gives uneven ones that uploaders dislike) */
-  for(const id of ids0()){const t=T[id];if(t.vid){const n=t.dur.length,tot=t.total;for(let i=0;i<n;i++)t.dur[i]=Math.round((i+1)*tot/n)-Math.round(i*tot/n)}}
+  /* keep REAL timing: snap each video frame to the 30 fps grid by its true timestamp (never stretch evenly) */
+  for(const id of ids0()){const t=T[id];if(t.vid){const tick=Math.max(1,Math.round(t.ts/30));let cum=0,prev=0,tot=0;
+    for(let i=0;i<t.dur.length;i++){cum+=t.dur[i];const e=Math.max(prev+1,Math.round(cum/tick));t.dur[i]=(e-prev)*tick;prev=e}
+    t.total=prev*tick}}
+  /* tracks that really started later than another get an empty edit so audio and video stay in sync */
+  {const tr=ids0().map(i=>T[i]),sec=tr.map(t=>(t.start||0)/t.ts),base=Math.min(...sec);tr.forEach((t,i)=>t.delay=sec[i]-base)}
   function ids0(){return Object.keys(T).map(Number)}
   /* build moov */
   const rle=(arr,fn)=>{const o=[];for(const v of arr){const l=o[o.length-1];if(l&&fn(l.v,v)){l.c++}else o.push({v,c:1})}return o};
   const ids=Object.keys(T).map(Number);let movDur=0;
-  for(const id of ids)movDur=Math.max(movDur,Math.round(T[id].total/T[id].ts*movTS));
+  for(const id of ids)movDur=Math.max(movDur,Math.round((T[id].total/T[id].ts+T[id].delay)*movTS));
   const build=(base)=>{
     const traks=ids.map(id=>{const t=T[id];
       const tk=t.tkhd.slice(),tv=new DataView(tk.buffer),tver=tk[8];
@@ -826,7 +831,8 @@ async function fixMp4(blob){
       const stsz=box("stsz",be(0,0,t.size.length),be(...t.size));
       const stco=box("stco",be(0,t.chunks.length),be(...t.chunks.map(c=>base+c.rel)));
       const stbl=box("stbl",t.stsd,stts,ctts,stss,stsc,stsz,stco);
-      return box("trak",tk,box("mdia",md,t.hdlr,box("minf",...t.media,stbl)));
+      const dl=Math.round(t.delay*movTS),edts=dl>0?box("edts",box("elst",be(0,2),be(dl,0xFFFFFFFF,0x00010000),be(Math.round(t.total/t.ts*movTS),0,0x00010000))):new Uint8Array(0);
+      return box("trak",tk,edts,box("mdia",md,t.hdlr,box("minf",...t.media,stbl)));
     });
     const mh=moov.slice(mvhd.s,mvhd.e),hv=new DataView(mh.buffer);
     if(mh[8]){hv.setBigUint64(32,BigInt(movDur))}else hv.setUint32(24,movDur);
@@ -845,7 +851,7 @@ async function run0(rec){
   if(playing){stopFlag=true;return}
   if(!scenes.length)return say("Add a script first.");
   if(master()&&M&&scenes.some(s=>!s.dur))splitByVoice();
-  playing=true;stopFlag=false;scenes.forEach(upd);ui();$("#dl").hidden=true;
+  window.XO=rec?(+S.xoff||0):0;playing=true;stopFlag=false;scenes.forEach(upd);ui();$("#dl").hidden=true;
   const a=ac();await a.resume();timeline();
   const dest=rec?a.createMediaStreamDestination():null,t0=a.currentTime+.3,srcs=[];
   const go=(buf,at)=>{const n=a.createBufferSource();n.buffer=buf;n.connect(rec?dest:a.destination);n.start(t0+at);srcs.push(n)};
@@ -867,7 +873,7 @@ async function run0(rec){
       dl.textContent="Download reel (."+ext+")";dl.hidden=false;dl.click();
     }
   }
-  playing=false;scenes.forEach(upd);frame(0);$("#scrub").value=0;ui();
+  window.XO=0;playing=false;scenes.forEach(upd);frame(0);$("#scrub").value=0;ui();
   prog(null);if(rec&&!stopFlag)say(`Reel exported (${(sz/1048576).toFixed(1)} MB)${(master()?M:scenes.every(s=>s.audio))?"":" without a voiceover"}. Use the download button if it didn’t start.`);
 }
 $("#play").onclick=()=>run(false);
@@ -962,6 +968,7 @@ $("#asr").onclick=()=>guard(async()=>{
 });
 $("#clabel").value=S.clabel||"";$("#clabel").oninput=e=>{S.clabel=e.target.value;save();refresh()};
 try{["500 40px \"Cormorant Garamond\"","500 20px Jost"].forEach(f=>document.fonts.load(f).then(()=>refresh()))}catch(e){}
+$("#xoff").value=S.xoff||0;$("#xoff").oninput=e=>{S.xoff=+e.target.value;save()};
 $("#coff").value=S.coff||0;$("#coff").oninput=e=>{S.coff=+e.target.value;save();refresh()};
 $("#imgSrc").value=S.imgSrc;$("#imgSrc").onchange=e=>{S.imgSrc=e.target.value;save();scenes.forEach(upd);ui()};
 $("#autoexp").checked=S.autoexp!==false;$("#autoexp").onchange=e=>{S.autoexp=e.target.checked;save()};
