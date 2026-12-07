@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Booth remote</title>
+<style>
+:root{--bg:#fdf6f0;--fg:#2b2320;--card:#fff;--line:#e8d9cf;--acc:#e0586f;--accfg:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1717;--fg:#f4ebe6;--card:#2a2323;--line:#43393a;--acc:#ff7b90;--accfg:#1c1717}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:"Trebuchet MS",system-ui,sans-serif;padding:16px;max-width:520px;margin:auto}
+h1{font:1.8rem Georgia,serif;margin:4px 0 2px}
+.pill{display:inline-block;padding:4px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:.85rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+h2{font-size:.75rem;text-transform:uppercase;letter-spacing:.1em;opacity:.65;margin:0 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:11px 16px;border-radius:99px}
+button.on{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+.go{width:100%;font-size:1.3rem;padding:18px;background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+.go:disabled{opacity:.5}
+.sw{width:38px;height:38px;padding:0;border-radius:50%}.sw.on{outline:3px solid var(--acc);outline-offset:2px}
+input{width:100%;font:inherit;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+img{width:100%;border-radius:6px;display:block}a.btn{display:block;text-align:center;text-decoration:none;margin-top:10px}
+.hide{display:none}
+</style></head><body>
+<h1>Booth remote</h1><span class="pill" id="st">Connecting…</span>
+<div class="card"><button class="go" id="go" disabled>Start photos</button></div>
+<div class="card hide" id="res"><h2>Your strip</h2><img id="img" alt="Your photo strip">
+<a class="btn" id="save" download="photostrip.jpg"><button style="width:100%">Save to phone</button></a>
+<button style="width:100%;margin-top:8px" id="reset">Done</button></div>
+<div class="card"><h2>Layout</h2><div class="row" id="layouts"></div></div>
+<div class="card"><h2>Frame colour</h2><div class="row" id="colors"></div></div>
+<div class="card"><h2>Filter</h2><div class="row" id="filters"></div></div>
+<div class="card"><h2>Caption</h2><input id="cap" maxlength="28" placeholder="Add a caption"></div>
+<script>
+const ROOM=new URLSearchParams(location.search).get('room');
+const LAYOUTS=[['duo','Duo · 2'],['strip3','Strip · 3'],['strip4','Strip · 4'],['grid4','Grid · 2×2'],['big6','Big · 6']];
+const COLORS=['#ffffff','#111111','#f7c6d0','#c9e4de','#cdb4db','#ffd6a5','#bde0fe','#e63946','#2a6f4e','#f4e285'];
+const FILTERS=['Normal','B&W','Sepia','Warm','Cool'];
+let cfg={layout:'strip4',color:'#ffffff',filter:'Normal',caption:''},state='offline';
+const $=id=>document.getElementById(id);
+const send=m=>fetch('msg?room='+ROOM,{method:'POST',body:JSON.stringify({...m,from:'remote'})}).catch(()=>{});
+function ui(){
+ const mk=(el,items,on,pick,txt)=>{el.innerHTML='';items.forEach(it=>{const b=document.createElement('button');txt(b,it);if(on(it))b.classList.add('on');b.onclick=()=>{pick(it);send({type:'config',cfg});ui()};el.appendChild(b)})};
+ mk($('layouts'),LAYOUTS,l=>l[0]===cfg.layout,l=>cfg.layout=l[0],(b,l)=>b.textContent=l[1]);
+ mk($('filters'),FILTERS,f=>f===cfg.filter,f=>cfg.filter=f,(b,f)=>b.textContent=f);
+ $('colors').innerHTML='';COLORS.forEach(c=>{const b=document.createElement('button');b.className='sw'+(c===cfg.color?' on':'');b.style.background=c;b.setAttribute('aria-label',c);b.onclick=()=>{cfg.color=c;send({type:'config',cfg});ui()};$('colors').appendChild(b)});
+}
+$('cap').oninput=e=>{cfg.caption=e.target.value;clearTimeout(window.t);window.t=setTimeout(()=>send({type:'config',cfg}),300)};
+$('go').onclick=()=>{$('res').classList.add('hide');send({type:'start'})};
+$('reset').onclick=()=>{$('res').classList.add('hide');send({type:'reset'})};
+const label={idle:'Ready',shooting:'Taking photos…',done:'Done!',offline:'Booth offline'};
+function status(extra){$('st').textContent=state==='shooting'&&extra?`Photo ${extra.progress} of ${extra.total}`:label[state]||state;$('go').disabled=state!=='idle'&&state!=='done'}
+const es=new EventSource('events?room='+ROOM);
+es.onopen=()=>send({type:'hello'});
+es.onerror=()=>{state='offline';status()};
+es.onmessage=e=>{const m=JSON.parse(e.data);if(m.from!=='booth'||m.type!=='state')return;
+ state=m.state;if(m.cfg){cfg=m.cfg;$('cap').value=cfg.caption||'';ui()}
+ if(m.img){$('img').src=m.img;$('save').href=m.img;$('res').classList.remove('hide')}
+ status(m)};
+ui();status();
+</script></body></html>
