@@ -48,6 +48,7 @@ nav button span{display:grid;place-items:center;width:52px;height:30px;border-ra
 .seg{display:flex;margin:20px 20px 6px;border:1.5px solid var(--umber);border-radius:999px;padding:4px}.seg button{flex:1;padding:12px;border-radius:999px;color:var(--umber);font-weight:600;font-size:16px}.seg button.on{background:var(--blue);color:#fff}
 .brow{display:flex;align-items:center;border-bottom:1px solid var(--line);margin:0 20px}.brow>button:first-child{flex:1;display:flex;justify-content:space-between;align-items:center;padding:22px 0;text-align:left}
 .brow span{font-family:var(--serif);font-size:26px;font-weight:600}.brow small{color:var(--mute);font-size:15px}.brow em{font-style:normal;color:var(--blue2);font-size:12px;font-weight:700;margin-right:8px}
+.seg.lg{margin:0 20px 16px}.dlb{font-size:22px;padding:12px;color:var(--mute)}
 .bgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;padding:8px 20px 30px}.bgrid button{aspect-ratio:1;border-radius:14px;background:var(--px);border:1px solid var(--line);font-size:18px;font-weight:600}.bgrid button.sv{border:2px solid var(--blue);color:var(--blue2)}
 .bh{display:flex;align-items:center;gap:6px;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 10px;position:sticky;top:0;z-index:5;background:var(--pl);border-bottom:1px solid var(--line)}.bh h2{flex:1;font-family:var(--serif);font-size:26px;font-weight:700}.bh button{font-size:20px;padding:8px}.bh span{font-size:12px;color:var(--mute)}
 .rdb{padding:12px 22px 120px;font-family:var(--serif);line-height:1.7}.vs{margin-bottom:6px;padding:2px 8px;border-radius:8px;transition:background .3s}.vs.on{background:#0B5CD51f;color:var(--blue2)}.vs sup{color:var(--blue);font-size:.55em;font-weight:700;margin-right:5px;font-family:var(--sans)}
@@ -104,6 +105,8 @@ import {getFirestore,collection,getDocs,doc,getDoc,setDoc,addDoc,query,orderBy,l
    ===================================================================== */
 const CONFIG = {
   firebase: { apiKey:"AIzaSyB07z7LA8GGWavRQ8DZEgz_qe-2zvQfywI", authDomain:"selah-b31ab.firebaseapp.com", projectId:"selah-b31ab", storageBucket:"selah-b31ab.firebasestorage.app", messagingSenderId:"605045781949", appId:"1:605045781949:web:6d63f1885b9893c0ea8ed4" },
+  tagalogBase: "",   /* optional: your own Tagalog Bible files at {base}/{book}/{chapter}.json */
+  audioBase: "",     /* optional: recorded voiceover at {base}/{en|tl}/{book}/{chapter}.mp3 */
   turn: [],   /* optional TURN servers for calls on strict networks, e.g. [{urls:"turn:...",username:"...",credential:"..."}] */
   r2PublicBase: ""   /* e.g. "https://media.yourdomain.com" – used for reel background images stored in Cloudflare R2 */
 };
@@ -138,20 +141,20 @@ const Backend={
 onAuthStateChanged(auth,async u=>{ user=u; if(u){ try{ await Backend.loadUser() }catch(e){ console.warn("load:",e.code||e) } loadState() } render() });
 
 /* ---------- Bible: offline reading + verse of the day ---------- */
-const NAMES="Genesis,Exodus,Leviticus,Numbers,Deuteronomy,Joshua,Judges,Ruth,1 Samuel,2 Samuel,1 Kings,2 Kings,1 Chronicles,2 Chronicles,Ezra,Nehemiah,Esther,Job,Psalms,Proverbs,Ecclesiastes,Song of Solomon,Isaiah,Jeremiah,Lamentations,Ezekiel,Daniel,Hosea,Joel,Amos,Obadiah,Jonah,Micah,Nahum,Habakkuk,Zephaniah,Haggai,Zechariah,Malachi,Matthew,Mark,Luke,John,Acts,Romans,1 Corinthians,2 Corinthians,Galatians,Ephesians,Philippians,Colossians,1 Thessalonians,2 Thessalonians,1 Timothy,2 Timothy,Titus,Philemon,Hebrews,James,1 Peter,2 Peter,1 John,2 John,3 John,Jude,Revelation".split(",");
+const NAMES_EN="Genesis,Exodus,Leviticus,Numbers,Deuteronomy,Joshua,Judges,Ruth,1 Samuel,2 Samuel,1 Kings,2 Kings,1 Chronicles,2 Chronicles,Ezra,Nehemiah,Esther,Job,Psalms,Proverbs,Ecclesiastes,Song of Solomon,Isaiah,Jeremiah,Lamentations,Ezekiel,Daniel,Hosea,Joel,Amos,Obadiah,Jonah,Micah,Nahum,Habakkuk,Zephaniah,Haggai,Zechariah,Malachi,Matthew,Mark,Luke,John,Acts,Romans,1 Corinthians,2 Corinthians,Galatians,Ephesians,Philippians,Colossians,1 Thessalonians,2 Thessalonians,1 Timothy,2 Timothy,Titus,Philemon,Hebrews,James,1 Peter,2 Peter,1 John,2 John,3 John,Jude,Revelation".split(","), NAMES_TL="Genesis,Exodo,Levitico,Mga Bilang,Deuteronomio,Josue,Mga Hukom,Ruth,1 Samuel,2 Samuel,1 Mga Hari,2 Mga Hari,1 Mga Cronica,2 Mga Cronica,Ezra,Nehemias,Esther,Job,Mga Awit,Mga Kawikaan,Eclesiastes,Awit ng mga Awit,Isaias,Jeremias,Mga Panaghoy,Ezekiel,Daniel,Oseas,Joel,Amos,Abdias,Jonas,Mikas,Nahum,Habacuc,Zefanias,Hagai,Zacarias,Malakias,Mateo,Marcos,Lucas,Juan,Mga Gawa,Mga Taga-Roma,1 Mga Taga-Corinto,2 Mga Taga-Corinto,Mga Taga-Galacia,Mga Taga-Efeso,Mga Taga-Filipos,Mga Taga-Colosas,1 Mga Taga-Tesalonica,2 Mga Taga-Tesalonica,1 Timoteo,2 Timoteo,Tito,Filemon,Mga Hebreo,Santiago,1 Pedro,2 Pedro,1 Juan,2 Juan,3 Juan,Judas,Apocalipsis".split(","), NAMES=[...NAMES_EN];
 const CH="50,40,27,36,34,24,21,4,31,24,22,25,29,36,10,13,10,42,150,31,12,8,66,52,5,48,12,14,3,9,1,4,7,3,3,3,2,14,4,28,16,24,21,28,16,16,13,6,6,4,4,5,3,6,4,3,1,13,5,5,3,5,1,1,1,22".split(",").map(Number);
 const TRANS=[["KJV","King James Version"],["WEB","World English Bible"],["ASV","American Standard Version"]]; /* all public domain */
 const API=CONFIG.bibleApi||"https://bolls.life/get-text";   /* /{TRANSLATION}/{book 1-66}/{chapter}/ → [{verse,text}] */
 const VOTD=[[43,3,16,"John 3:16","For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life."],[19,23,1,"Psalm 23:1","The LORD is my shepherd; I shall not want."],[50,4,13,"Philippians 4:13","I can do all things through Christ which strengtheneth me."],[20,3,5,"Proverbs 3:5–6","Trust in the LORD with all thine heart; and lean not unto thine own understanding. In all thy ways acknowledge him, and he shall direct thy paths."],[23,41,10,"Isaiah 41:10","Fear thou not; for I am with thee: be not dismayed; for I am thy God: I will strengthen thee; yea, I will help thee; yea, I will uphold thee with the right hand of my righteousness."],[45,8,28,"Romans 8:28","And we know that all things work together for good to them that love God, to them who are the called according to his purpose."],[24,29,11,"Jeremiah 29:11","For I know the thoughts that I think toward you, saith the LORD, thoughts of peace, and not of evil, to give you an expected end."],[19,46,10,"Psalm 46:10","Be still, and know that I am God: I will be exalted among the heathen, I will be exalted in the earth."],[40,11,28,"Matthew 11:28","Come unto me, all ye that labour and are heavy laden, and I will give you rest."],[6,1,9,"Joshua 1:9","Have not I commanded thee? Be strong and of a good courage; be not afraid, neither be thou dismayed: for the LORD thy God is with thee whithersoever thou goest."],[19,27,1,"Psalm 27:1","The LORD is my light and my salvation; whom shall I fear? the LORD is the strength of my life; of whom shall I be afraid?"],[45,5,8,"Romans 5:8","But God commendeth his love toward us, in that, while we were yet sinners, Christ died for us."],[58,11,1,"Hebrews 11:1","Now faith is the substance of things hoped for, the evidence of things not seen."],[46,13,13,"1 Corinthians 13:13","And now abideth faith, hope, charity, these three; but the greatest of these is charity."],[19,119,105,"Psalm 119:105","Thy word is a lamp unto my feet, and a light unto my path."],[40,6,33,"Matthew 6:33","But seek ye first the kingdom of God, and his righteousness; and all these things shall be added unto you."],[43,14,6,"John 14:6","Jesus saith unto him, I am the way, the truth, and the life: no man cometh unto the Father, but by me."],[47,12,9,"2 Corinthians 12:9","And he said unto me, My grace is sufficient for thee: for my strength is made perfect in weakness."],[48,2,20,"Galatians 2:20","I am crucified with Christ: nevertheless I live; yet not I, but Christ liveth in me: and the life which I now live in the flesh I live by the faith of the Son of God, who loved me, and gave himself for me."],[49,2,8,"Ephesians 2:8","For by grace are ye saved through faith; and that not of yourselves: it is the gift of God:"],[23,53,5,"Isaiah 53:5","But he was wounded for our transgressions, he was bruised for our iniquities: the chastisement of our peace was upon him; and with his stripes we are healed."],[60,5,7,"1 Peter 5:7","Casting all your care upon him; for he careth for you."],[19,34,8,"Psalm 34:8","O taste and see that the LORD is good: blessed is the man that trusteth in him."],[43,1,29,"John 1:29","The next day John seeth Jesus coming unto him, and saith, Behold the Lamb of God, which taketh away the sin of the world."],[58,4,16,"Hebrews 4:16","Let us therefore come boldly unto the throne of grace, that we may obtain mercy, and find grace to help in time of need."],[25,3,22,"Lamentations 3:22–23","It is of the LORD's mercies that we are not consumed, because his compassions fail not. They are new every morning: great is thy faithfulness."],[33,6,8,"Micah 6:8","He hath shewed thee, O man, what is good; and what doth the LORD require of thee, but to do justly, and to love mercy, and to walk humbly with thy God?"],[19,91,1,"Psalm 91:1","He that dwelleth in the secret place of the most High shall abide under the shadow of the Almighty."],[40,5,16,"Matthew 5:16","Let your light so shine before men, that they may see your good works, and glorify your Father which is in heaven."],[45,12,1,"Romans 12:1","I beseech you therefore, brethren, by the mercies of God, that ye present your bodies a living sacrifice, holy, acceptable unto God, which is your reasonable service."],[19,62,1,"Psalm 62:1","Truly my soul waiteth upon God: from him cometh my salvation."]];
-let bt=store.get("selah.bt","KJV"), fs=store.get("selah.fs",19), B={view:"books",test:"OT",stale:true,saved:{},cnt:{},total:0}, dl={run:false}, rtok=0;
+let lang=store.get("selah.lang","en"), bt=store.get("selah.lang","en")==="tl"?"TAGALOG":store.get("selah.bt","KJV"), fs=store.get("selah.fs",19), B={view:"books",test:"OT",stale:true,saved:{},cnt:{},total:0}, dl={run:false}, rtok=0;
+if(lang==="tl")NAMES.splice(0,66,...NAMES_TL);
 const idb=new Promise((res,rej)=>{try{const r=indexedDB.open("selah-bible",1);r.onupgradeneeded=()=>r.result.createObjectStore("ch");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
 const tx=async(m,f)=>{const d=await idb;return new Promise((res,rej)=>{const t=d.transaction("ch",m),q=f(t.objectStore("ch"));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})};
 const cget=k=>tx("readonly",s=>s.get(k)), cput=(k,v)=>tx("readwrite",s=>s.put(v,k)), ckeys=()=>tx("readonly",s=>s.getAllKeys());
 const clean=t=>String(t).replace(/<S>\d+<\/S>/g,"").replace(/<[^>]+>/g,"").replace(/\s+/g," ").trim();
 async function getChapter(tr,b,c){
   const k=`${tr}:${b}:${c}`; const hit=await cget(k).catch(()=>null); if(hit) return hit;
-  const r=await fetch(`${API}/${tr}/${b}/${c}/`); if(!r.ok) throw new Error("http "+r.status);
-  const v=(await r.json()).map(x=>[x.verse,clean(x.text)]); if(!v.length) throw new Error("empty");
+  let v; if(tr==="TAGALOG") v=await fetchTL(b,c); else { const r=await fetch(`${API}/${tr}/${b}/${c}/`); if(!r.ok) throw new Error("http "+r.status); v=(await r.json()).map(x=>[x.verse,clean(x.text)]) } if(!v.length) throw new Error("empty");
   await cput(k,v).catch(()=>{}); return v;
 }
 async function loadSaved(){ let ks=[]; try{ks=await ckeys()}catch(e){} const s={},n={}; let t=0; ks.forEach(k=>{const [x,b,c]=k.split(":"); if(x===bt){s[b+":"+c]=1;n[b]=(n[b]||0)+1;t++}}); B.saved=s;B.cnt=n;B.total=t }
@@ -160,11 +163,12 @@ function votd(){ const d=new Date(),n=Math.floor((d-new Date(d.getFullYear(),0,0
 function updProg(){ const b=$("#dlb"),t=$("#dlt"); if(b)b.style.width=(dl.done/dl.total*100)+"%"; if(t)t.textContent=`Saving ${dl.done} of ${dl.total} chapters…` }
 async function saveBible(what){
   if(dl.run) return; if(!navigator.onLine) return toast("Connect to the internet to save the Bible offline");
+  if(bt==="TAGALOG"&&!CONFIG.tagalogBase&&isNaN(+what)) return toast("Tagalog saves one book at a time. Use the download icon next to a book.");
   const bs=what==="OT"?[...Array(39)].map((_,i)=>i+1):what==="NT"?[...Array(27)].map((_,i)=>i+40):what==="ALL"?[...Array(66)].map((_,i)=>i+1):[+what];
   const jobs=[]; bs.forEach(b=>{for(let c=1;c<=CH[b-1];c++) if(!B.saved[b+":"+c]) jobs.push([b,c])});
   if(!jobs.length) return toast("Already saved offline");
   dl={run:true,done:0,total:jobs.length,cancel:false,err:0}; const tr=bt; render(); let i=0;
-  const w=async()=>{ while(i<jobs.length&&!dl.cancel){ const [b,c]=jobs[i++]; try{await getChapter(tr,b,c)}catch(e){dl.err++; if(!navigator.onLine)dl.cancel=true} dl.done++; updProg() } };
+  const w=async()=>{ while(i<jobs.length&&!dl.cancel){ const [b,c]=jobs[i++]; try{await getChapter(tr,b,c);await cacheAudio(b,c)}catch(e){dl.err++; if(!navigator.onLine)dl.cancel=true} dl.done++; updProg() } };
   await Promise.all([w(),w(),w()]); const bad=dl.err, stopped=dl.cancel; dl={run:false}; await loadSaved();
   toast(stopped?"Download stopped":bad?`Saved with ${bad} failed. Tap again to retry`:"Saved for offline reading"); render();
 }
@@ -218,28 +222,28 @@ function begin(el){
   stopFeed(); const r=(F.t==="you"?FEEDS.you:FEEDS.bible)[+el.dataset.i]; if(!r||r.end)return;
   const box=el.querySelector(".kw"); cur={el,r,box,sp:[...box.children],i:-1}; hl(0);
   if(snd&&"speechSynthesis" in window){ const st=[];let p=0;r.t.split(" ").forEach(w=>{st.push(p);p+=w.length+1});
-    const u=new SpeechSynthesisUtterance(r.t);u.rate=.9;u.onboundary=e=>{if(e.name&&e.name!=="word")return;let k=st.length-1;for(let j=0;j<st.length;j++)if(st[j]>e.charIndex){k=j-1;break}hl(Math.max(0,k))};u.onend=()=>fin(el);speechSynthesis.speak(u) }
+    const u=new SpeechSynthesisUtterance(r.t);u.rate=.9;useVoice(u,F.t==="bible"?lang:"en");u.onboundary=e=>{if(e.name&&e.name!=="word")return;let k=st.length-1;for(let j=0;j<st.length;j++)if(st[j]>e.charIndex){k=j-1;break}hl(Math.max(0,k))};u.onend=()=>fin(el);speechSynthesis.speak(u) }
   else T=setInterval(()=>{ if(paused||!cur)return; if(cur.i+1>=cur.sp.length){clearInterval(T);fin(el)}else hl(cur.i+1) },380);
 }
 function setupFeed(){ const f=$("#feed"); if(!f)return; const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&e.intersectionRatio>=.7){paused=false;e.target.classList.remove("paused");begin(e.target)}}),{root:f,threshold:[.7]}); f.querySelectorAll(".reel").forEach(r=>io.observe(r)) }
 /* ---------- listen / read ---------- */
 let L={on:false,i:-1,rate:1};
 const dur=n=>{const m=n*7;return (m>=60?Math.floor(m/60)+" h ":"")+(m%60)+" min"};
-function stopL(){L.on=false;L.i=-1;try{speechSynthesis.cancel()}catch(e){}}
-function openRead(b,c,auto){ try{speechSynthesis.cancel()}catch(e){} if(!auto)L.on=false; L.i=-1; const n=++rtok; B={...B,view:"read",book:b,ch:c,loading:true,err:null,verses:null}; store.set("selah.last",[b,c]); FEEDS.bible=null; render();
-  getChapter(bt,b,c).then(v=>{if(n!==rtok)return;B.verses=v;B.loading=false;B.stale=true;render();if(L.on)setTimeout(()=>say(0),300)}).catch(()=>{if(n!==rtok)return;L.on=false;B.loading=false;B.err=navigator.onLine?"Couldn’t load this chapter. Please try again.":"You’re offline and this chapter isn’t saved yet. While online, open Profile and save the Bible for offline use.";render()}) }
+function stopL(){L.on=false;L.i=-1;try{speechSynthesis.cancel()}catch(e){}if(AU){AU.pause();AU=null}}
+function openRead(b,c,auto){ try{speechSynthesis.cancel()}catch(e){} if(AU){AU.pause();AU=null} if(!auto)L.on=false; L.i=-1; const n=++rtok; B={...B,view:"read",book:b,ch:c,loading:true,err:null,verses:null}; store.set("selah.last",[b,c]); FEEDS.bible=null; render();
+  getChapter(bt,b,c).then(v=>{if(n!==rtok)return;B.verses=v;B.loading=false;B.stale=true;render();if(L.on)setTimeout(startVoice,300)}).catch(()=>{if(n!==rtok)return;L.on=false;B.loading=false;B.err=navigator.onLine?"Couldn’t load this chapter. Please try again.":"You’re offline and this chapter isn’t saved yet. While online, open Profile and save the Bible for offline use.";render()}) }
 function step(d,auto){ let b=B.book,c=B.ch+d; if(c<1){b--;if(b<1)return;c=CH[b-1]}else if(c>CH[b-1]){b++;if(b>66){stopL();return render()}c=1} openRead(b,c,auto) }
 function mark(i){ const e=document.querySelectorAll(".vs"); e.forEach((x,j)=>x.classList.toggle("on",j===i)); if(e[i])e[i].scrollIntoView({block:"center",behavior:"smooth"}) }
-function say(i){ if(!L.on||!B.verses)return; if(i>=B.verses.length)return step(1,true); L.i=i;mark(i); const u=new SpeechSynthesisUtterance(B.verses[i][1]);u.rate=L.rate;u.onend=()=>{if(L.on&&L.i===i)say(i+1)};speechSynthesis.speak(u) }
-function togL(){ if(!("speechSynthesis" in window))return toast("Audio isn’t supported on this device"); if(L.on){stopL()}else{L.on=true;say(Math.max(0,L.i))} const b=$("#lp"); if(b)b.innerHTML=L.on?PAUSEI:PLAYI }
+function say(i){ if(!L.on||!B.verses)return; if(i>=B.verses.length)return step(1,true); L.i=i;mark(i); const u=new SpeechSynthesisUtterance(B.verses[i][1]);u.rate=L.rate;useVoice(u);u.onend=()=>{if(L.on&&L.i===i)say(i+1)};speechSynthesis.speak(u) }
+function togL(){ if(L.on){ if(AU){L.on=false;AU.pause()}else stopL() } else if(AU){L.on=true;AU.play().catch(()=>{})} else { if(!CONFIG.audioBase&&!("speechSynthesis" in window))return toast("Audio isn’t supported on this device"); L.on=true;startVoice() } const b=$("#lp"); if(b)b.innerHTML=L.on?PAUSEI:PLAYI }
 function listen(){
-  if(B.view==="chap"){const b=B.book;return `<div class="screen"><div class="bh"><button data-bback aria-label="Back">${ic("back")}</button><h2>${NAMES[b-1]}</h2></div><div class="bgrid">${Array.from({length:CH[b-1]},(_,i)=>`<button class="${B.saved[b+":"+(i+1)]?"sv":""}" data-bc="${i+1}">${i+1}</button>`).join("")}</div></div>`}
+  if(B.view==="chap"){const b=B.book;return `<div class="screen"><div class="bh"><button data-bback aria-label="Back">${ic("back")}</button><h2>${NAMES[b-1]}</h2><button data-bs="${b}" aria-label="Save ${NAMES[b-1]} offline">${ic("dl")}</button></div><div class="bgrid">${Array.from({length:CH[b-1]},(_,i)=>`<button class="${B.saved[b+":"+(i+1)]?"sv":""}" data-bc="${i+1}">${i+1}</button>`).join("")}</div></div>`}
   if(B.view==="read"){const b=B.book,c=B.ch;
     const body=B.loading?`<div class="empty">Loading…</div>`:B.err?`<div class="empty">${B.err}</div>`:B.verses.map(([v,t])=>`<p class="vs"><sup>${v}</sup>${esc(t)}</p>`).join("");
-    return `<div class="screen"><div class="bh"><button data-bback aria-label="Back">${ic("back")}</button><h2>${NAMES[b-1]} ${c}</h2><span>${bt}</span><button data-bfs="-1" aria-label="Smaller text">A−</button><button data-bfs="1" aria-label="Larger text">A+</button></div><div class="rdb" style="font-size:${fs}px">${body}</div></div><div class="lbar"><button data-bnav="-1" aria-label="Previous chapter">${ic("prev")}</button><button class="gold" id="lp" data-lplay aria-label="Play or pause">${L.on?PAUSEI:PLAYI}</button><button data-bnav="1" aria-label="Next chapter">${ic("next")}</button><button class="sp" data-lrate>${L.rate}×</button></div>`}
+    return `<div class="screen"><div class="bh"><button data-bback aria-label="Back">${ic("back")}</button><h2>${NAMES[b-1]} ${c}</h2><span>${bt==="TAGALOG"?"ADB":bt}</span><button data-bfs="-1" aria-label="Smaller text">A−</button><button data-bfs="1" aria-label="Larger text">A+</button></div><div class="rdb" style="font-size:${fs}px">${body}</div></div><div class="lbar"><button data-bnav="-1" aria-label="Previous chapter">${ic("prev")}</button><button class="gold" id="lp" data-lplay aria-label="Play or pause">${L.on?PAUSEI:PLAYI}</button><button data-bnav="1" aria-label="Next chapter">${ic("next")}</button><button class="sp" data-lrate>${L.rate}×</button></div>`}
   const OT=B.test==="OT",last=store.get("selah.last",[41,1]); let rows="";
-  for(let b=OT?1:40;b<=(OT?39:66);b++){const n=B.cnt[b]||0;rows+=`<div class="brow"><button data-bb="${b}"><span>${NAMES[b-1]}</span><small>${n===CH[b-1]?`<em>Saved</em>`:""}${dur(CH[b-1])}</small></button></div>`}
-  return `<div class="screen"><div class="ph">Listen</div><button class="hero2" data-hero><b>${NAMES[last[0]-1]} ${last[1]}</b><small>8 min</small><span class="pb">${PLAYI}</span></button><div class="seg"><button class="${OT?"on":""}" data-bt="OT">Old Testament</button><button class="${OT?"":"on"}" data-bt="NT">New Testament</button></div>${rows}</div>`;
+  for(let b=OT?1:40;b<=(OT?39:66);b++){const n=B.cnt[b]||0;rows+=`<div class="brow"><button data-bb="${b}"><span>${NAMES[b-1]}</span><small>${n===CH[b-1]?`<em>Saved</em>`:""}${dur(CH[b-1])}</small></button><button class="dlb" data-bs="${b}" aria-label="Save ${NAMES[b-1]} offline">${ic(n===CH[b-1]?"check":"dl")}</button></div>`}
+  return `<div class="screen"><div class="ph">Listen</div><div class="seg lg"><button class="${lang==="en"?"on":""}" data-lang="en">English</button><button class="${lang==="tl"?"on":""}" data-lang="tl">Tagalog</button></div><button class="hero2" data-hero><b>${NAMES[last[0]-1]} ${last[1]}</b><small>8 min</small><span class="pb">${PLAYI}</span></button><div class="seg"><button class="${OT?"on":""}" data-bt="OT">Old Testament</button><button class="${OT?"":"on"}" data-bt="NT">New Testament</button></div>${rows}</div>`;
 }
 /* ---------- search ---------- */
 async function kw(q){ const d=await idb, out=[]; return new Promise(res=>{const r=d.transaction("ch").objectStore("ch").openCursor();r.onsuccess=()=>{const c=r.result;if(!c||out.length>=30)return res(out);const [t,b,ch]=c.key.split(":");if(t===bt)for(const [v,x] of c.value)if(x.toLowerCase().includes(q)){out.push([+b,+ch,v,x]);if(out.length>=30)break}c.continue()};r.onerror=()=>res(out)}) }
@@ -259,7 +263,8 @@ function meV(){ const m=mins(), prog=dl.run?`<div class="bar2"><i id="dlb" style
   return `<div class="screen"><div class="me"><div class="av">${esc(pname()[0])}</div><div><h2>${esc(pname())}</h2><small style="color:var(--mute)">${user?esc(user.email||""):"Guest"}</small></div></div>
   <div class="stats"><div><b>${m.t}</b><small>holy minutes today</small></div><div><b>${m.st}</b><small>day streak</small></div><div><b>${m.all}</b><small>total minutes</small></div></div>
   <div class="card"><h3>Free for everyone</h3><small>Selah has no subscription and no membership. Read, listen and connect at no cost.</small></div>
-  <div class="card"><h3>Offline Bible</h3><small>${B.total} of 1189 chapters saved • ${bt}. Read and listen anywhere, even without internet.</small>${prog}<select id="btr" aria-label="Translation">${TRANS.map(([k,n])=>`<option value="${k}" ${k===bt?"selected":""}>${k} – ${n}</option>`).join("")}</select></div>
+  <div class="card"><h3>Offline Bible</h3><small>${B.total} of 1189 chapters saved • ${bt}. Read and listen anywhere, even without internet.</small>${lang==="tl"&&!CONFIG.tagalogBase?`<small style="margin-top:6px">Tagalog saves one book at a time with the download icon in Listen, about one chapter every 2 seconds.</small>`:""}${prog}${lang==="tl"?`<select disabled aria-label="Translation"><option>Ang Dating Biblia (1905)</option></select>`:`<select id="btr" aria-label="Translation">${TRANS.map(([k,n])=>`<option value="${k}" ${k===bt?"selected":""}>${k} – ${n}</option>`).join("")}</select>`}</div>
+  ${voiceCard()}
   <div class="card">${user?`<button class="lnk" data-out>Sign out</button>`:`<h3>Sync everywhere</h3><small>Sign in to keep your minutes, likes and saved list across devices.</small><button class="gold sm" style="margin-top:14px" data-auth>Sign in</button>`}</div><div style="height:20px"></div></div>` }
 /* ---------- shell ---------- */
 function render(){
@@ -275,6 +280,30 @@ function render(){
 }
 async function openCm(id,col="reels"){ $("#sh").innerHTML=`<div class="scrim" data-cclose></div><section class="sheet"><header><b>Comments</b><button data-cclose aria-label="Close">✕</button></header><div class="cl" id="cl">Loading…</div><div class="cf"><input id="ci" placeholder="${user?"Add a comment":"Sign in to comment"}" maxlength="300" aria-label="Comment"><button class="gold sm" data-cpost="${id}" data-ccol="${col}">Post</button></div></section>`;
   const l=await Backend.comments(col,id), c=$("#cl"); if(c)c.innerHTML=l.length?l.map(x=>`<div class="cm"><b>${esc(x.name||"Friend")}</b>${esc(x.text)}</div>`).join(""):`<div class="empty" style="padding:30px 0">No comments yet.</div>` }
+
+/* ---------- language (English / Tagalog), voices, recorded audio ---------- */
+const USFM="GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV".split(" ");
+let tlLast=0, tlIds=null, AU=null;
+const tlGate=async()=>{const t=Math.max(Date.now(),tlLast+2200);tlLast=t;const w=t-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w))};  /* the free Tagalog source allows about 15 requests per 30 seconds */
+async function tlId(b){ if(!tlIds){ tlIds=USFM; try{ await tlGate(); const r=await fetch("https://bible-api.com/data/tagalog"); if(r.ok){const a=((await r.json()).books||[]).map(x=>x.id); if(a.length===66)tlIds=a} }catch(e){} } return tlIds[b-1] }
+async function fetchTL(b,c){
+  if(CONFIG.tagalogBase){ const r=await fetch(`${CONFIG.tagalogBase}/${b}/${c}.json`); if(!r.ok)throw new Error("http "+r.status); return r.json() }
+  const id=await tlId(b); await tlGate(); const r=await fetch(`https://bible-api.com/data/tagalog/${id}/${c}`); if(!r.ok)throw new Error("http "+r.status);
+  const v=((await r.json()).verses||[]).map(x=>[x.verse,clean(x.text)]); if(!v.length)throw new Error("empty"); return v }
+function setLang(l){ stopL(); lang=l; store.set("selah.lang",l); bt=l==="tl"?"TAGALOG":store.get("selah.bt","KJV"); NAMES.splice(0,66,...(l==="tl"?NAMES_TL:NAMES_EN)); B.stale=true;B.view="books";FEEDS.bible=null; render() }
+const voicesFor=l=>{try{return speechSynthesis.getVoices().filter(v=>{const x=v.lang.toLowerCase().replace("_","-");return l==="tl"?(x.startsWith("fil")||x.startsWith("tl")):x.startsWith("en")})}catch(e){return[]}};
+function pickVoice(l){ const m=voicesFor(l); if(!m.length)return null; const s=store.get("selah.voice",{})[l], f=m.find(v=>v.name===s); if(f)return f;
+  const sc=v=>(/natural|neural|premium|enhanced|google/i.test(v.name)?10:0)+(/en-(us|gb)/i.test(v.lang)?1:0)+(!navigator.onLine&&!v.localService?-100:0); return m.slice().sort((a,b)=>sc(b)-sc(a))[0] }
+function useVoice(u,l=lang){ const v=pickVoice(l); u.lang=v?v.lang:(l==="tl"?"fil-PH":"en-US"); if(v)u.voice=v; else if(l==="tl"&&!useVoice.w){useVoice.w=1;toast("No Tagalog voice on this phone. See Profile → Voice.")} }
+try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{if(location.hash==="#me")render()}}catch(e){}
+function voiceCard(){ const vs=voicesFor(lang), cur=(pickVoice(lang)||{}).name;
+  return `<div class="card"><h3>Voice</h3><small>${vs.length?"Pick the voice you like best. Voices marked Natural or Google usually sound best.":lang==="tl"?"No Tagalog voice found on this phone. Install Filipino voice data in your phone’s Text-to-speech settings.":"No voices found yet."}</small>${vs.length?`<select id="vsel" aria-label="Voice">${vs.map(v=>`<option value="${esc(v.name)}" ${cur===v.name?"selected":""}>${esc(v.name)}${v.localService?" · works offline":""}</option>`).join("")}</select>`:""}<div class="obt" style="margin-top:10px"><button data-vtest>Test voice</button></div></div>` }
+async function audioSrc(b,c){ if(!CONFIG.audioBase)return null; const url=`${CONFIG.audioBase}/${lang}/${b}/${c}.mp3`; try{const ch=await caches.open("selah-audio"),hit=await ch.match(url);if(hit)return URL.createObjectURL(await hit.blob())}catch(e){} return url }
+async function cacheAudio(b,c){ if(!CONFIG.audioBase)return; const url=`${CONFIG.audioBase}/${lang}/${b}/${c}.mp3`; try{const ch=await caches.open("selah-audio");if(await ch.match(url))return;const r=await fetch(url);if(r.ok)await ch.put(url,r)}catch(e){} }
+async function startVoice(){ if(!B.verses)return; const src=await audioSrc(B.book,B.ch); if(!L.on)return; if(src)playAudio(src); else say(Math.max(0,L.i)) }
+function playAudio(src){ if(AU)AU.pause(); const a=AU=new Audio(src); a.playbackRate=L.rate; const tot=B.verses.reduce((s,v)=>s+v[1].length,0); let acc=0, li=-1; const cum=B.verses.map(v=>(acc+=v[1].length)/tot);
+  a.ontimeupdate=()=>{ if(!a.duration)return; const i=cum.findIndex(x=>a.currentTime/a.duration<=x); if(i>=0&&i!==li){li=i;mark(i)} };
+  a.onended=()=>{AU=null;step(1,true)}; a.onerror=()=>{AU=null;if(L.on)say(Math.max(0,L.i))}; a.play().catch(()=>{AU=null;if(L.on)say(Math.max(0,L.i))}) }
 
 /* ---------- community: posts, rooms, group chat ---------- */
 let C={t:"feed",posts:null,rooms:null,room:null,unsub:null,msgs:[]};
@@ -369,7 +398,7 @@ document.addEventListener("click",async e=>{
   if(d.bnav){step(+d.bnav,L.on);return}
   if(d.bfs){fs=Math.max(15,Math.min(32,fs+ +d.bfs*2));store.set("selah.fs",fs);render();return}
   if(d.lplay!==undefined){togL();return}
-  if(d.lrate!==undefined){const r=[1,1.2,1.5,.8];L.rate=r[(r.indexOf(L.rate)+1)%4];t.textContent=L.rate+"×";if(L.on){speechSynthesis.cancel();setTimeout(()=>say(L.i),60)}return}
+  if(d.lrate!==undefined){const r=[1,1.2,1.5,.8];L.rate=r[(r.indexOf(L.rate)+1)%4];t.textContent=L.rate+"×";if(AU)AU.playbackRate=L.rate;else if(L.on){speechSynthesis.cancel();setTimeout(()=>say(L.i),60)}return}
   if(d.ct){C.t=d.ct;render();return}
   if(d.ppost!==undefined){const x=$("#pt").value.trim();if(!x)return;try{await Backend.addPost($("#pk").value,x);C.posts=null;render();toast("Posted")}catch(e){toast("Couldn’t post. Check your connection.")}return}
   if(d.amen){const p=(C.posts||[]).find(x=>x.id===d.amen);if(!p||!user)return;const on=!(p.likedBy||[]).includes(user.uid);p.likedBy=on?[...(p.likedBy||[]),user.uid]:(p.likedBy||[]).filter(u=>u!==user.uid);t.classList.toggle("on",on);t.querySelector("span").textContent=p.likedBy.length;Backend.likePost(d.amen,on).catch(()=>toast("Couldn’t update"));return}
@@ -384,6 +413,8 @@ document.addEventListener("click",async e=>{
   if(d.cmic!==undefined&&CALL){CALL.muted=!CALL.muted;CALL.stream.getAudioTracks().forEach(x=>x.enabled=!CALL.muted);drawCall();return}
   if(d.ccam!==undefined&&CALL){CALL.camOff=!CALL.camOff;CALL.stream.getVideoTracks().forEach(x=>x.enabled=!CALL.camOff);drawCall();return}
   if(d.cend!==undefined){endCall();return}
+  if(d.lang){setLang(d.lang);return}
+  if(d.vtest!==undefined){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(lang==="tl"?"Magandang araw. Ito ang boses para sa pagbabasa ng Biblia.":"Good day. This is the voice for reading the Bible.");useVoice(u);speechSynthesis.speak(u)}catch(e){toast("Voice isn’t supported on this device")}return}
   if(d.out!==undefined){doSignOut();return}
   if(d.auth!==undefined){openAuth();return}
   if(d.aclose!==undefined){$("#au").innerHTML="";return}
@@ -391,7 +422,8 @@ document.addEventListener("click",async e=>{
   if(d.signup!==undefined){doAuth(()=>createUserWithEmailAndPassword(auth,$("#em").value.trim(),$("#pw").value));return}
   if(d.google!==undefined){doAuth(()=>signInWithPopup(auth,new GoogleAuthProvider()));return}
 });
-document.addEventListener("change",e=>{ if(e.target.id==="btr"){bt=e.target.value;store.set("selah.bt",bt);B.stale=true;FEEDS.bible=null;render()} });
+document.addEventListener("change",e=>{ if(e.target.id==="vsel"){const o=store.get("selah.voice",{});o[lang]=e.target.value;store.set("selah.voice",o);return}
+  if(e.target.id==="btr"){store.set("selah.bt",e.target.value);if(lang==="en")bt=e.target.value;B.stale=true;FEEDS.bible=null;render()} });
 let tk=0; setInterval(()=>{ if(document.hidden)return; const k=dk(new Date()); sec[k]=(sec[k]||0)+10; store.set("selah.sec",sec); if(++tk%6===0&&user)Backend.setUser("sec",sec) },10000);
 window.addEventListener("hashchange",render);
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
