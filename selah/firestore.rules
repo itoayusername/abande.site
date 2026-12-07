@@ -1,0 +1,51 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+
+    // Your own minutes, likes and settings
+    match /users/{uid}/data/{k} { allow read, write: if request.auth.uid == uid; }
+
+    // Inspiration stories shown in the reels feed (add these from the Firebase console)
+    match /reels/{id} {
+      allow read: if true;
+      allow write: if false;
+      match /comments/{c} {
+        allow read: if true;
+        allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      }
+    }
+
+    // Community posts
+    match /posts/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow update: if signedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likedBy']);
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      match /comments/{c} {
+        allow read: if signedIn();
+        allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      }
+    }
+    match /reports/{id} { allow create: if signedIn(); }
+
+    // Cell group / discussion rooms, chat and call signalling
+    match /rooms/{rid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.owner == request.auth.uid;
+      allow update, delete: if signedIn() && resource.data.owner == request.auth.uid;
+      match /messages/{m} {
+        allow read: if signedIn();
+        allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      }
+      match /peers/{u} {
+        allow read: if signedIn();
+        allow write: if request.auth.uid == u;
+      }
+      match /signals/{s} {
+        allow create: if signedIn() && request.resource.data.from == request.auth.uid;
+        allow read, delete: if signedIn() && resource.data.to == request.auth.uid;
+      }
+    }
+  }
+}

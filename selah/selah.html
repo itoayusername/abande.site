@@ -3,91 +3,108 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0a0b1c">
+<meta name="theme-color" content="#2A1202">
 <title>Selah – pause and reflect</title>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230B5CD5'/%3E%3Crect x='6' y='4.5' width='4' height='15' rx='2' fill='%23EBC99D'/%3E%3Crect x='14' y='9' width='4' height='10.5' rx='2' fill='%23EBC99D'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0a0b1c;--card:#171a35;--ink:#f3ecdf;--mute:#9a9ab5;--line:#ffffff1a;--gold:#e0bd79;--gold2:#c49a52;--serif:'Cormorant Garamond',Georgia,serif;--sans:'Figtree',system-ui,sans-serif;--nav:calc(66px + env(safe-area-inset-bottom,0px))}
+:root{--paper:#EBC99D;--pl:#F6E6CB;--px:#FCF4E4;--umber:#411E04;--um2:#2A1202;--blue:#0B5CD5;--blue2:#0847A8;--ink:#411E04;--mute:#7B5A3C;--line:rgba(65,30,4,.16);--serif:'Fraunces',Georgia,serif;--sans:'Figtree',system-ui,sans-serif;--nav:calc(70px + env(safe-area-inset-bottom,0px))}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;background:#000;font-family:var(--sans);color:var(--ink);-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}svg.f{fill:currentColor;stroke:none}
-#app{max-width:480px;height:100%;margin:0 auto;position:relative;overflow:hidden;background:linear-gradient(180deg,#232a5c 0,#0d1030 32%,var(--bg) 100%)}
-.screen{position:absolute;inset:0 0 var(--nav) 0;overflow-y:auto;scrollbar-width:none}.screen::-webkit-scrollbar{display:none}
-.ph{font-family:var(--serif);font-size:46px;padding:calc(22px + env(safe-area-inset-top,0px)) 22px 14px;font-weight:500}
-nav{position:absolute;left:0;right:0;bottom:0;height:var(--nav);z-index:30;display:flex;background:#080918f2;border-top:1px solid #ffffff14;padding-bottom:env(safe-area-inset-bottom,0px)}
-nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#8d8da8;font-size:26px}
-nav button.on{color:var(--gold)}nav button.on::after{content:"";width:5px;height:5px;border-radius:50%;background:var(--gold)}nav button:not(.on)::after{content:"";width:5px;height:5px}
-.gold{background:linear-gradient(180deg,#f1dfb4,#c49a52);color:#1d1508;font-weight:700;border-radius:999px;padding:16px 24px;font-size:18px}.gold.sm{padding:10px 18px;font-size:14px}
-.empty{padding:90px 34px;text-align:center;color:var(--mute);line-height:1.5;font-size:16px}
-/* feed */
-.feed{position:absolute;inset:0 0 var(--nav) 0;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain}.feed::-webkit-scrollbar{display:none}
+#app{max-width:480px;height:100%;margin:0 auto;position:relative;overflow:hidden;background:var(--pl)}
+.screen{position:absolute;inset:0 0 var(--nav) 0;overflow-y:auto;scrollbar-width:none;background:var(--pl)}.screen::-webkit-scrollbar{display:none}
+.fwrap{position:absolute;inset:0 0 var(--nav) 0;background:var(--um2);color:var(--px)}
+.ph{font-family:var(--serif);font-size:40px;padding:calc(22px + env(safe-area-inset-top,0px)) 22px 14px;font-weight:700;letter-spacing:-.5px}
+nav{position:absolute;left:0;right:0;bottom:0;height:var(--nav);z-index:30;display:flex;background:var(--um2);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#EBC99Dbb;font-size:11px;font-weight:600}
+nav button span{display:grid;place-items:center;width:52px;height:30px;border-radius:999px;font-size:22px}nav button.on{color:#fff}nav button.on span{background:var(--blue)}
+.gold{background:var(--blue);color:#fff;font-weight:700;border-radius:999px;padding:15px 24px;font-size:17px}.gold.sm{padding:10px 18px;font-size:14px}.gold:disabled{opacity:.5}
+.empty{padding:80px 34px;text-align:center;color:var(--mute);line-height:1.5}.fwrap .empty{color:#EBC99Dcc}
+/* reels feed */
+.feed{position:absolute;inset:0;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain}.feed::-webkit-scrollbar{display:none}
 .reel{height:100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;overflow:hidden;background:linear-gradient(170deg,var(--a),var(--b))}
-.reel .bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 26%,#ffffff2e,transparent 55%)}.reel .bg span{position:absolute;top:16%;left:0;right:0;text-align:center;font-size:150px;opacity:.4;filter:blur(1px)}
+.reel .bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 26%,#EBC99D33,transparent 58%)}.reel .bg span{position:absolute;top:16%;left:0;right:0;text-align:center;font-size:150px;opacity:.42}
 .reel img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.reel .shade{position:absolute;inset:0;background:linear-gradient(#0008,transparent 22%,transparent 40%,#050612ee 82%)}
+.reel .shade{position:absolute;inset:0;background:linear-gradient(#2A1202aa,transparent 24%,transparent 38%,#1a0b02ee 84%)}
 .txt{position:absolute;left:24px;right:84px;bottom:56px}
-.txt small{display:block;color:var(--gold);letter-spacing:.2em;font-size:14px;text-transform:uppercase;margin-bottom:12px}
-.kw{font-family:var(--serif);font-size:31px;line-height:1.26;font-weight:500;max-height:calc(1.26em*3);overflow:hidden;position:relative;color:#ffffff60}
-.kw span.p{color:#fff}.kw span.c{color:var(--gold)}
+.txt small{display:block;color:var(--paper);letter-spacing:.18em;font-size:13px;font-weight:700;text-transform:uppercase;margin-bottom:12px}
+.kw{font-family:var(--serif);font-size:29px;line-height:1.34;font-weight:600;max-height:calc(1.34em*3);overflow:hidden;position:relative;color:#EBC99D66}
+.kw span.p{color:var(--px)}.kw span.c{color:#fff;background:var(--blue);box-shadow:0 0 0 4px var(--blue);border-radius:4px}
 .rail{position:absolute;right:12px;bottom:130px;display:flex;flex-direction:column;gap:14px;z-index:4}
-.rail button{width:50px;height:50px;border-radius:50%;background:#0a0b1c99;border:1px solid #ffffff30;display:grid;place-items:center;font-size:23px;backdrop-filter:blur(6px)}.rail button.on{color:#ff6b7d;border-color:#ff6b7d88}
+.rail button{width:50px;height:50px;border-radius:50%;background:#2A1202b3;border:1px solid #EBC99D55;display:grid;place-items:center;font-size:23px;color:var(--px);backdrop-filter:blur(6px)}.rail button.on{color:#6FA6FF;border-color:#6FA6FF}.rail button.on svg{fill:currentColor}
 .reel .cta{position:absolute;left:24px;bottom:110px}
-.reel.paused::after{content:"❚❚";position:absolute;inset:0;margin:auto;width:78px;height:78px;border-radius:50%;background:#0008;display:grid;place-items:center;font-size:26px;pointer-events:none}
+.reel.paused::after{content:"❚❚";position:absolute;inset:0;margin:auto;width:78px;height:78px;border-radius:50%;background:#2A1202cc;color:#fff;display:grid;place-items:center;font-size:26px;pointer-events:none}
 .ftabs{position:absolute;top:0;left:0;right:0;z-index:8;padding:calc(18px + env(safe-area-inset-top,0px)) 22px 0;pointer-events:none}
-.ftabs .r2{display:flex;gap:24px;font-family:var(--serif);font-size:25px;pointer-events:auto}.ftabs button{color:#ffffff88;font-family:inherit;font-size:inherit;text-shadow:0 1px 8px #0008}.ftabs button.on{color:#fff}
-.fline{height:2px;background:#ffffff33;margin-top:12px;border-radius:2px}.fline i{display:block;height:100%;width:0;background:var(--gold);border-radius:2px;transition:width .3s linear}
+.ftabs .r2{display:flex;gap:24px;font-family:var(--serif);font-size:23px;font-weight:600;pointer-events:auto}.ftabs button{color:#FCF4E480;font-family:inherit;font-size:inherit;font-weight:inherit;text-shadow:0 1px 8px #0008}.ftabs button.on{color:#fff}
+.fline{height:3px;background:#EBC99D44;margin-top:12px;border-radius:3px}.fline i{display:block;height:100%;width:0;background:var(--paper);border-radius:3px;transition:width .3s linear}
 /* listen */
-.hero2{height:215px;border-radius:26px;margin:0 20px;position:relative;overflow:hidden;padding:24px;display:flex;flex-direction:column;justify-content:flex-end;text-align:left;width:calc(100% - 40px);background:radial-gradient(ellipse at 50% 75%,#d9954855,transparent 60%),linear-gradient(180deg,#323c6a,#12163a 62%,#1b1a33);border:1px solid var(--line)}
-.hero2::before{content:"";position:absolute;left:0;right:0;bottom:36%;height:36%;background:#0a0d22;clip-path:polygon(0 100%,10% 45%,22% 65%,38% 12%,55% 58%,70% 28%,85% 62%,100% 36%,100% 100%)}
-.hero2 b{position:relative;font-family:var(--serif);font-size:46px;font-weight:500}.hero2 small{position:relative;color:#cfcfe6;font-size:17px}
-.hero2 .pb{position:absolute;right:24px;bottom:24px;width:58px;height:58px;border-radius:50%;background:linear-gradient(180deg,#f1dfb4,#c49a52);color:#1d1508;display:grid;place-items:center;font-size:24px}
-.seg{display:flex;margin:22px 20px 6px;border:1px solid var(--line);border-radius:999px;padding:5px;background:#0b0c1ecc}.seg button{flex:1;padding:14px;border-radius:999px;color:var(--mute);font-size:18px}.seg button.on{background:#3a3226;color:var(--gold);border:1px solid #8a7348}
-.brow{display:flex;align-items:center;border-bottom:1px solid var(--line);margin:0 20px}.brow>button:first-child{flex:1;display:flex;justify-content:space-between;align-items:center;padding:24px 0;text-align:left}
-.brow span{font-family:var(--serif);font-size:30px}.brow small{color:var(--mute);font-size:16px}.brow em{font-style:normal;color:#6fcf97;font-size:13px;margin:0 4px}
-.bgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;padding:8px 20px 30px}.bgrid button{aspect-ratio:1;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:18px}.bgrid button.sv{border-color:#8a7348;color:var(--gold)}
-.bh{display:flex;align-items:center;gap:6px;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 10px;position:sticky;top:0;z-index:5;background:linear-gradient(#0d1030,#0d1030e6)}.bh h2{flex:1;font-family:var(--serif);font-size:30px;font-weight:500}.bh button{font-size:20px;padding:8px}.bh span{font-size:12px;color:var(--mute)}
-.rdb{padding:10px 24px 110px;font-family:var(--serif);line-height:1.7}.vs{margin-bottom:8px;color:#ffffffcc;transition:color .3s}.vs.on{color:var(--gold)}.vs sup{color:var(--gold2);font-size:.55em;font-weight:700;margin-right:5px;font-family:var(--sans)}
-.lbar{position:absolute;left:0;right:0;bottom:var(--nav);display:flex;justify-content:center;align-items:center;gap:22px;padding:14px;background:linear-gradient(transparent,#090a1a 55%);z-index:6;font-size:26px}
-.lbar .gold{width:62px;height:62px;padding:0;display:grid;place-items:center;font-size:26px}.lbar .sp{font-size:14px;border:1px solid var(--line);border-radius:999px;padding:6px 12px}
-/* search, profile */
-.sq{margin:4px 20px 12px;width:calc(100% - 40px);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:15px 20px;color:var(--ink);font:inherit;font-size:16px}
-.res{margin:0 20px}.res button{display:block;width:100%;text-align:left;padding:14px 0;border-bottom:1px solid var(--line)}.res b{font-family:var(--serif);font-size:22px;font-weight:600}.res small{display:block;color:var(--mute);margin-top:3px;line-height:1.4}
-.card{margin:6px 20px 16px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px}
-.card h3{font-family:var(--serif);font-size:26px;font-weight:600;margin-bottom:4px}.card small{color:var(--mute);line-height:1.45;display:block}
-.me{display:flex;align-items:center;gap:16px;padding:calc(26px + env(safe-area-inset-top,0px)) 22px 14px}.av{width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,#f1dfb4,#a87a38);color:#1d1508;display:grid;place-items:center;font-family:var(--serif);font-size:34px;font-weight:700}
-.me h2{font-family:var(--serif);font-size:32px;font-weight:500}.stats{display:flex;gap:10px;margin:0 20px 8px}.stats div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:center}.stats b{display:block;font-family:var(--serif);font-size:32px;color:var(--gold)}.stats small{color:var(--mute);font-size:12px}
-.bar2{height:6px;background:#ffffff1c;border-radius:6px;overflow:hidden;margin:12px 0}.bar2 i{display:block;height:100%;background:var(--gold);transition:width .2s}
-.obt{display:flex;gap:8px;flex-wrap:wrap}.obt button{background:#2a2e57;border:1px solid var(--line);border-radius:999px;padding:10px 14px;font-size:13px;font-weight:600}.obt button.l{background:transparent}
-.card select{width:100%;margin-top:12px;background:#0d1030;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit}
-.lnk{display:block;width:100%;text-align:left;padding:14px 4px;border-bottom:1px solid var(--line);font-size:16px}
-/* onboarding + sheets */
-.onb{position:absolute;inset:0;z-index:60;background:linear-gradient(180deg,#2c3366,#12163a 40%,#0a0b1c);display:flex;flex-direction:column;align-items:center;padding:calc(18px + env(safe-area-inset-top,0px)) 24px calc(24px + env(safe-area-inset-bottom,0px))}
-.ob-top{width:100%;display:flex;align-items:center;gap:12px;color:var(--mute);font-size:26px}.segs{flex:1;display:flex;gap:6px}.segs i{flex:1;height:3px;border-radius:3px;background:#ffffff2a}.segs i.on{background:var(--gold)}
-.candle{margin-top:60px;position:relative;width:60px;height:110px}.candle i{position:absolute;left:18px;top:0;width:24px;height:44px;border-radius:50% 50% 50% 50%/70% 70% 30% 30%;background:radial-gradient(circle at 50% 70%,#fff3c4,#f6a93b 60%,#e07a1f);box-shadow:0 0 50px 14px #f6a93b55;animation:fl 2.4s ease-in-out infinite}.candle b{position:absolute;left:16px;top:46px;width:28px;height:60px;border-radius:4px;background:linear-gradient(90deg,#e8d8b0,#fbf3dc,#cdb98a)}
-@keyframes fl{50%{transform:scale(1.06,.96) skewX(2deg)}}
-.onb h1{font-family:var(--serif);font-size:62px;font-weight:500;margin:46px 0 24px}.vcard{width:100%;border:1px solid #ffffff2a;border-radius:30px;background:#1c1f3acc;padding:30px 26px}.vcard p{font-family:var(--serif);font-size:30px;line-height:1.35}.vcard small{display:block;margin-top:22px;color:var(--gold);letter-spacing:.2em;text-transform:uppercase;font-size:14px}.onb .gold{margin-top:auto;width:100%}
-.scrim{position:absolute;inset:0;background:#000a;z-index:70}.sheet{position:absolute;left:0;right:0;bottom:0;max-height:75%;background:#14172f;border-radius:24px 24px 0 0;z-index:71;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,0px)}
-.sheet header{display:flex;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--line)}.cl{overflow:auto;padding:10px 20px;min-height:120px}.cm{padding:9px 0;line-height:1.4}.cm b{display:block;font-size:12px;color:var(--mute)}.cf{display:flex;gap:8px;padding:12px 20px}.cf input,.au input{flex:1;background:#0d1030;border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--ink);font:inherit;width:100%}
-.au{position:absolute;inset:0;z-index:80;background:#000b;display:flex;align-items:flex-end}.au .sh{width:100%;background:#14172f;border-radius:24px 24px 0 0;padding:26px 22px calc(22px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
-.logo{display:flex;align-items:center;gap:8px;font-family:var(--serif);font-size:34px;color:var(--gold)}.logo i{font-style:normal;display:grid}.au .tg{text-align:center;color:var(--mute);font-family:var(--serif);font-style:italic;font-size:18px;margin:-4px 0 6px}
-.au .btn{background:var(--gold);color:#1d1508;border-radius:12px;padding:14px;font-weight:700}.au .btn.sec2{background:transparent;color:var(--ink);border:1px solid var(--line)}.au .skip{color:var(--mute);padding:8px}.err{color:#ff8a8a;font-size:13px;min-height:16px}
-.toast{position:absolute;bottom:90px;left:50%;transform:translateX(-50%);background:#f3ecdf;color:#111;padding:10px 18px;border-radius:999px;font-size:14px;z-index:99;white-space:nowrap}
+.hero2{height:215px;border-radius:26px;margin:0 20px;position:relative;overflow:hidden;padding:24px;display:flex;flex-direction:column;justify-content:flex-end;text-align:left;width:calc(100% - 40px);background:radial-gradient(ellipse at 50% 85%,#0B5CD580,transparent 62%),linear-gradient(180deg,#7a4416,#2A1202 75%);color:var(--px)}
+.hero2::before{content:"";position:absolute;left:0;right:0;bottom:34%;height:36%;background:#1a0b02;clip-path:polygon(0 100%,10% 45%,22% 65%,38% 12%,55% 58%,70% 28%,85% 62%,100% 36%,100% 100%)}
+.hero2 b{position:relative;font-family:var(--serif);font-size:44px;font-weight:700}.hero2 small{position:relative;color:var(--paper);font-size:16px}
+.hero2 .pb{position:absolute;right:22px;bottom:22px;width:58px;height:58px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:24px}
+.seg{display:flex;margin:20px 20px 6px;border:1.5px solid var(--umber);border-radius:999px;padding:4px}.seg button{flex:1;padding:12px;border-radius:999px;color:var(--umber);font-weight:600;font-size:16px}.seg button.on{background:var(--blue);color:#fff}
+.brow{display:flex;align-items:center;border-bottom:1px solid var(--line);margin:0 20px}.brow>button:first-child{flex:1;display:flex;justify-content:space-between;align-items:center;padding:22px 0;text-align:left}
+.brow span{font-family:var(--serif);font-size:26px;font-weight:600}.brow small{color:var(--mute);font-size:15px}.brow em{font-style:normal;color:var(--blue2);font-size:12px;font-weight:700;margin-right:8px}
+.bgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;padding:8px 20px 30px}.bgrid button{aspect-ratio:1;border-radius:14px;background:var(--px);border:1px solid var(--line);font-size:18px;font-weight:600}.bgrid button.sv{border:2px solid var(--blue);color:var(--blue2)}
+.bh{display:flex;align-items:center;gap:6px;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 10px;position:sticky;top:0;z-index:5;background:var(--pl);border-bottom:1px solid var(--line)}.bh h2{flex:1;font-family:var(--serif);font-size:26px;font-weight:700}.bh button{font-size:20px;padding:8px}.bh span{font-size:12px;color:var(--mute)}
+.rdb{padding:12px 22px 120px;font-family:var(--serif);line-height:1.7}.vs{margin-bottom:6px;padding:2px 8px;border-radius:8px;transition:background .3s}.vs.on{background:#0B5CD51f;color:var(--blue2)}.vs sup{color:var(--blue);font-size:.55em;font-weight:700;margin-right:5px;font-family:var(--sans)}
+.lbar{position:absolute;left:0;right:0;bottom:var(--nav);display:flex;justify-content:center;align-items:center;gap:22px;padding:14px;background:linear-gradient(#F6E6CB00,var(--pl) 50%);z-index:6;font-size:26px}
+.lbar .gold{width:62px;height:62px;padding:0;display:grid;place-items:center;font-size:26px}.lbar .sp{font-size:14px;border:1.5px solid var(--umber);border-radius:999px;padding:6px 12px;font-weight:600}
+/* search + profile */
+.sq{margin:4px 20px 12px;width:calc(100% - 40px);background:var(--px);border:1px solid var(--line);border-radius:999px;padding:15px 20px;color:var(--ink);font:inherit;font-size:16px}
+.res{margin:0 20px}.res button{display:block;width:100%;text-align:left;padding:14px 0;border-bottom:1px solid var(--line)}.res b{font-family:var(--serif);font-size:21px;font-weight:700}.res small{display:block;color:var(--mute);margin-top:3px;line-height:1.4}
+.card{margin:6px 20px 16px;background:var(--px);border:1px solid var(--line);border-radius:20px;padding:18px}
+.card h3{font-family:var(--serif);font-size:24px;font-weight:700;margin-bottom:4px}.card small{color:var(--mute);line-height:1.45;display:block}
+.me{display:flex;align-items:center;gap:16px;padding:calc(26px + env(safe-area-inset-top,0px)) 22px 14px}.av{width:72px;height:72px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-family:var(--serif);font-size:32px;font-weight:700}
+.me h2{font-family:var(--serif);font-size:30px;font-weight:700}.stats{display:flex;gap:10px;margin:0 20px 10px}.stats div{flex:1;background:var(--px);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:center}.stats b{display:block;font-family:var(--serif);font-size:30px;color:var(--blue2)}.stats small{color:var(--mute);font-size:12px}
+.bar2{height:6px;background:#411E0422;border-radius:6px;overflow:hidden;margin:12px 0}.bar2 i{display:block;height:100%;background:var(--blue);transition:width .2s}
+.obt{display:flex;gap:8px;flex-wrap:wrap}.obt button{background:var(--umber);color:var(--px);border-radius:999px;padding:10px 14px;font-size:13px;font-weight:600}.obt button.l{background:transparent;color:var(--umber);border:1.5px solid var(--umber)}
+.card select,.comp select{width:100%;margin-top:12px;background:var(--pl);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit}
+.lnk{display:block;width:100%;text-align:left;padding:12px 4px;font-size:16px;font-weight:600}
+.brand{display:flex;align-items:center;gap:9px;font-family:var(--serif);font-weight:700;font-size:26px}.brand i{width:34px;height:34px;border-radius:10px;background:var(--blue);color:var(--paper);display:grid;place-items:center;font-size:20px;font-style:normal}
+/* community */
+.comp{margin:0 20px 14px;background:var(--px);border:1px solid var(--line);border-radius:20px;padding:14px}
+.comp textarea,.sheet textarea{width:100%;border:0;background:transparent;font:inherit;font-size:16px;resize:none;color:var(--ink);outline:0}.cr{display:flex;gap:10px;align-items:center}.cr select{margin:0;flex:1}
+.post{margin:0 20px 12px;padding:16px;border-radius:20px;background:var(--px);border:1px solid var(--line)}.pt{display:flex;align-items:center;gap:10px}.pt div{flex:1}.pt b{display:block}.pt small{color:var(--mute);font-size:12px}
+.av2{width:38px;height:38px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:700}
+.k{font-style:normal;font-size:11px;font-weight:700;border-radius:999px;padding:4px 10px;background:var(--paper)}.k0{background:var(--umber);color:var(--px)}.k1{background:var(--blue);color:#fff}
+.post p{font-size:16px;line-height:1.5;margin:12px 0}.pa{display:flex;gap:6px}.pa button{display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;font-size:14px;font-weight:600;color:var(--mute)}.pa button.on{background:#0B5CD51f;color:var(--blue2)}.pa button:last-child{margin-left:auto}
+.room{display:flex;align-items:center;gap:14px;width:calc(100% - 40px);margin:0 20px 12px;padding:16px;border-radius:20px;background:var(--px);border:1px solid var(--line);text-align:left}.room b{font-family:var(--serif);font-size:20px}.room small{display:block;color:var(--mute);margin-top:2px}
+.ri{width:46px;height:46px;border-radius:14px;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:24px;flex:none}
+.rd{display:block;padding:10px 22px 0;color:var(--mute)}.ml{padding:12px 16px 20px}.m{max-width:82%;margin:6px 0;padding:10px 14px;border-radius:18px 18px 18px 4px;background:var(--px);border:1px solid var(--line);line-height:1.4;word-wrap:break-word}.m.me{margin-left:auto;background:var(--blue);color:#fff;border-color:var(--blue);border-radius:18px 18px 4px 18px}.m b{display:block;font-size:11px;opacity:.7}
+.cin{position:absolute;left:0;right:0;bottom:var(--nav);display:flex;gap:8px;padding:10px 14px;background:var(--pl);border-top:1px solid var(--line);z-index:6}.cin input,.cf input,.sheet input,.au input{flex:1;width:100%;background:var(--px);border:1px solid var(--line);border-radius:999px;padding:12px 16px;color:var(--ink);font:inherit}
+/* calls */
+.call{position:absolute;inset:0;z-index:90;background:#1a0b02;display:flex;flex-direction:column;color:#fff}
+.cg{flex:1;display:grid;gap:8px;padding:calc(14px + env(safe-area-inset-top,0px)) 10px 8px;grid-auto-rows:1fr;min-height:0}
+.tile{position:relative;border-radius:20px;overflow:hidden;background:linear-gradient(160deg,#7a4416,#2A1202);display:grid;place-items:center}.tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.tile.nov video{opacity:0}.tile.me video{transform:scaleX(-1)}
+.tile .in{font-family:var(--serif);font-size:54px;font-weight:700;color:var(--paper)}.tile .nm{position:absolute;left:10px;bottom:9px;background:#0009;padding:3px 10px;border-radius:999px;font-size:12px}
+.cc{display:flex;justify-content:center;gap:16px;padding:12px 14px calc(22px + env(safe-area-inset-bottom,0px))}.cc button{width:58px;height:58px;border-radius:50%;background:#ffffff26;display:grid;place-items:center;font-size:24px;color:#fff}.cc button.off{background:#fff;color:var(--um2)}.cc .end{background:#d93025}.cc .end svg{transform:rotate(135deg)}
+.cn{text-align:center;font-size:12px;color:#EBC99Dcc;padding-bottom:4px}
+/* sheets */
+.scrim{position:absolute;inset:0;background:#2A1202aa;z-index:70}.sheet{position:absolute;left:0;right:0;bottom:0;max-height:80%;background:var(--pl);border-radius:24px 24px 0 0;z-index:71;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,0px);overflow:auto}
+.sheet header{display:flex;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--line);font-size:18px}.cl{overflow:auto;padding:10px 20px;min-height:120px}.cm{padding:9px 0;line-height:1.4}.cm b{display:block;font-size:12px;color:var(--mute)}.cf{display:flex;gap:8px;padding:12px 20px}
+.fm{padding:16px 20px;display:flex;flex-direction:column;gap:10px}.fm input,.fm select,.fm textarea{border-radius:14px}.fm textarea{background:var(--px);border:1px solid var(--line);padding:12px}
+.au{position:absolute;inset:0;z-index:80;background:#2A1202cc;display:flex;align-items:flex-end}.au .sh{width:100%;background:var(--pl);border-radius:24px 24px 0 0;padding:26px 22px calc(22px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
+.au .tg{text-align:center;color:var(--mute);font-style:italic;margin:-4px 0 6px}.au .btn{background:var(--blue);color:#fff;border-radius:999px;padding:14px;font-weight:700}.au .btn.sec2{background:transparent;color:var(--umber);border:1.5px solid var(--umber)}.au .skip{color:var(--mute);padding:8px}.err{color:#b3261e;font-size:13px;min-height:16px}
+.toast{position:absolute;bottom:92px;left:50%;transform:translateX(-50%);background:var(--umber);color:var(--px);padding:10px 18px;border-radius:999px;font-size:14px;z-index:99;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div id="app"><div id="view"></div><nav id="nav"></nav><div id="ov"></div><div id="sh"></div><div id="au"></div></div>
+<div id="app"><div id="view"></div><nav id="nav"></nav><div id="sh"></div><div id="au"></div><div id="call"></div></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signInWithPopup,GoogleAuthProvider,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore,collection,getDocs,doc,getDoc,setDoc,addDoc,query,orderBy,limit,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getFirestore,collection,getDocs,doc,getDoc,setDoc,addDoc,query,orderBy,limit,serverTimestamp,onSnapshot,where,deleteDoc,updateDoc,arrayUnion,arrayRemove} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 /* =====================================================================
    CONFIG
    ===================================================================== */
 const CONFIG = {
   firebase: { apiKey:"AIzaSyB07z7LA8GGWavRQ8DZEgz_qe-2zvQfywI", authDomain:"selah-b31ab.firebaseapp.com", projectId:"selah-b31ab", storageBucket:"selah-b31ab.firebasestorage.app", messagingSenderId:"605045781949", appId:"1:605045781949:web:6d63f1885b9893c0ea8ed4" },
+  turn: [],   /* optional TURN servers for calls on strict networks, e.g. [{urls:"turn:...",username:"...",credential:"..."}] */
   r2PublicBase: ""   /* e.g. "https://media.yourdomain.com" – used for reel background images stored in Cloudflare R2 */
 };
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -107,8 +124,16 @@ const Backend={
       if(sn.exists()) store.set("selah."+k,JSON.parse(sn.data().json));
       else { const loc=store.get("selah."+k,DEF[k]); if(Object.keys(loc).length) await setDoc(r,{json:JSON.stringify(loc)}) } } },
   logout(){ return signOut(auth) },
-  async comments(id){ try{ return (await getDocs(query(collection(db,"reels",id,"comments"),orderBy("at","desc"),limit(50)))).docs.map(d=>d.data()) }catch(e){ return [] } },
-  addComment(id,text){ return addDoc(collection(db,"reels",id,"comments"),{uid:user.uid,name:pname(),text,at:serverTimestamp()}) }
+  async comments(col,id){ try{ return (await getDocs(query(collection(db,col,id,"comments"),orderBy("at","desc"),limit(50)))).docs.map(d=>d.data()) }catch(e){ return [] } },
+  addComment(col,id,text){ return addDoc(collection(db,col,id,"comments"),{uid:user.uid,name:pname(),text,at:serverTimestamp()}) },
+  async posts(){ try{ return (await getDocs(query(collection(db,"posts"),orderBy("at","desc"),limit(40)))).docs.map(d=>({id:d.id,...d.data()})) }catch(e){ console.warn("posts:",e.code||e); return null } },
+  addPost(kind,text){ return addDoc(collection(db,"posts"),{uid:user.uid,name:pname(),kind,text,likedBy:[],at:serverTimestamp()}) },
+  likePost(id,on){ return updateDoc(doc(db,"posts",id),{likedBy:on?arrayUnion(user.uid):arrayRemove(user.uid)}) },
+  report(id){ return addDoc(collection(db,"reports"),{uid:user.uid,post:id,at:serverTimestamp()}) },
+  async rooms(){ try{ return (await getDocs(query(collection(db,"rooms"),orderBy("at","desc"),limit(40)))).docs.map(d=>({id:d.id,...d.data()})) }catch(e){ console.warn("rooms:",e.code||e); return null } },
+  createRoom(name,desc,type){ return addDoc(collection(db,"rooms"),{name,desc,type,owner:user.uid,ownerName:pname(),at:serverTimestamp()}) },
+  watchMessages(rid,cb){ return onSnapshot(query(collection(db,"rooms",rid,"messages"),orderBy("at","desc"),limit(100)),sn=>cb(sn.docs.map(d=>d.data()).reverse()),e=>console.warn("chat:",e.code||e)) },
+  send(rid,text){ return addDoc(collection(db,"rooms",rid,"messages"),{uid:user.uid,name:pname(),text,at:serverTimestamp()}) }
 };
 onAuthStateChanged(auth,async u=>{ user=u; if(u){ try{ await Backend.loadUser() }catch(e){ console.warn("load:",e.code||e) } loadState() } render() });
 
@@ -150,14 +175,14 @@ async function saveBible(what){
 const $=s=>document.querySelector(s), view=$("#view");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const UP="M7 10v11H3V10zm4 11h7a3 3 0 0 0 3-2l2-7a2 2 0 0 0-2-3h-6l1-5a2 2 0 0 0-2-2l-5 8z";
-const IC={candle:'<path d="M12 2c1.6 2 2.4 3.4 2.4 4.6a2.4 2.4 0 0 1-4.8 0C9.6 5.4 10.4 4 12 2z"/><rect x="8.5" y="10.5" width="7" height="11" rx="1.5"/>',head:'<path d="M3 15v-3a9 9 0 0 1 18 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/>',vol:'<path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 6a9 9 0 0 1 0 12"/>',mute:'<path d="M11 5L6 9H3v6h3l5 4zM22 9l-6 6M16 9l6 6"/>',down:`<g transform="rotate(180 12 12)"><path d="${UP}"/></g>`,heart:'<path d="M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 22l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>',share:'<path d="M12 15V3m-4 4l4-4 4 4M5 12v8h14v-8"/>',chat:'<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M9 22l3-4"/>',back:'<path d="M15 5l-7 7 7 7"/>',dl:'<path d="M12 3v12m-5-5l5 5 5-5M4 21h16"/>',check:'<path d="M4 12l5 5L20 6"/>',prev:'<path d="M6 5v14M19 5L9 12l10 7z"/>',next:'<path d="M18 5v14M5 5l10 7-10 7z"/>'};
+const IC={reels:'<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M10 8l6 4-6 4z"/>',people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 3-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14c3 0 4.5 2 4.5 5"/>',mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/>',micoff:'<path d="M3 3l18 18M9 9v2a3 3 0 0 0 5 2M15 9V5a3 3 0 0 0-6 0M5 11a7 7 0 0 0 11 5M12 18v4"/>',cam:'<rect x="2" y="6" width="14" height="12" rx="3"/><path d="M16 10l6-3v10l-6-3"/>',camoff:'<path d="M3 3l18 18M7 6h6a3 3 0 0 1 3 3v3M16 12l6 3V7l-6 3M2 8v8a3 3 0 0 0 3 3h8"/>',phone:'<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>',send:'<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>',flag:'<path d="M4 22V4M4 4h14l-3 5 3 5H4"/>',head:'<path d="M3 15v-3a9 9 0 0 1 18 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/>',vol:'<path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 6a9 9 0 0 1 0 12"/>',mute:'<path d="M11 5L6 9H3v6h3l5 4zM22 9l-6 6M16 9l6 6"/>',down:`<g transform="rotate(180 12 12)"><path d="${UP}"/></g>`,heart:'<path d="M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 22l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>',share:'<path d="M12 15V3m-4 4l4-4 4 4M5 12v8h14v-8"/>',chat:'<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M9 22l3-4"/>',back:'<path d="M15 5l-7 7 7 7"/>',dl:'<path d="M12 3v12m-5-5l5 5 5-5M4 21h16"/>',check:'<path d="M4 12l5 5L20 6"/>',prev:'<path d="M6 5v14M19 5L9 12l10 7z"/>',next:'<path d="M18 5v14M5 5l10 7-10 7z"/>'};
 const ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
-const PLAYI='<svg class="f" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>', PAUSEI='<svg class="f" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>', CANDLE=ic("candle");
+const PLAYI='<svg class="f" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>', PAUSEI='<svg class="f" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>', MARK='<svg class="f" viewBox="0 0 24 24"><rect x="4" y="3" width="6" height="18" rx="3"/><rect x="14" y="8" width="6" height="13" rx="3"/></svg>';
 function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;$("#app").appendChild(t);setTimeout(()=>t.remove(),1700)}
 let likes=Backend.getUser("likes",{}), dis=Backend.getUser("dis",{}), sec=Backend.getUser("sec",{});
 function loadState(){likes=Backend.getUser("likes",{});dis=Backend.getUser("dis",{});sec=Backend.getUser("sec",{});FEEDS.you=youFeed(FEEDS.extra||[])}
 /* ---------- content: human stories (Bible people) ---------- */
-const P=[["#3a2a5e","#0c0d24"],["#5a3a2b","#150f1c"],["#1f4a5a","#0a1424"],["#4a2a3e","#120b1c"],["#2e3f6e","#0b0f26"],["#4b4a2a","#13130c"]];
+const P=[["#8a5320","#2A1202"],["#0B5CD5","#14233f"],["#B07D45","#411E04"],["#0847A8","#2A1202"],["#6b3a12","#1a0b02"],["#3d6fcf","#2A1202"]];
 const STORIES=[["abraham","Genesis 15:1–6","Abraham was old, and he had no child of his own. One night God took him outside and said, look up at the stars and count them if you can. So many will your family be. Abraham believed God, and God counted his trust as righteousness.","⭐"],
 ["hannah","1 Samuel 1","Hannah wept at the house of the Lord, asking for a child. She prayed silently, and the priest thought she was troubled. God heard her. She named her son Samuel, which means heard by God.","🙏"],
 ["ruth","Ruth 1:16","Ruth was a widow in a foreign land. Her mother-in-law told her to go home. Ruth said, wherever you go I will go, and your people will be my people. Her loyalty led her to a field, a redeemer, and a place in the family of David.","🌾"],
@@ -166,7 +191,7 @@ const STORIES=[["abraham","Genesis 15:1–6","Abraham was old, and he had no chi
 ["zacchaeus","Luke 19:1–10","Zacchaeus was short, rich, and disliked by everyone. He climbed a tree just to see Jesus. Jesus looked up and said, come down, I am staying at your house today. One meal turned a life around.","🌳"],
 ["lamb","John 1:29","John the Baptist saw Jesus walking toward him and said, look, the Lamb of God who takes away the sin of the world. Every lamb on every altar had pointed to this moment. One sacrifice, once for all.","🐑"]].map((s,i)=>({id:s[0],ref:s[1],t:s[2],g:s[3],c:P[i%P.length]}));
 const FEEDS={you:null,bible:null,extra:[]}; let F={t:"you"};
-const youFeed=x=>{const [,,,r,t]=votd();return [{id:"votd",ref:"Verse of the day · "+r,t,g:"🕯️",c:["#3b3070","#0c0d24"]},...x,...STORIES].filter(r=>!dis[r.id])};
+const youFeed=x=>{const [,,,r,t]=votd();return [{id:"votd",ref:"Verse of the day · "+r,t,g:"🕯️",c:["#0B5CD5","#2A1202"]},...x,...STORIES].filter(r=>!dis[r.id])};
 FEEDS.you=youFeed([]);
 const media=u=>/^https?:/.test(u)?u:(CONFIG.r2PublicBase?CONFIG.r2PublicBase+"/"+u:u);
 let snd=false, paused=false, cur=null, T=null;
@@ -233,28 +258,91 @@ function mins(){ const t=Math.floor((sec[dk(new Date())]||0)/60); let st=0; cons
 function meV(){ const m=mins(), prog=dl.run?`<div class="bar2"><i id="dlb" style="width:${dl.done/dl.total*100}%"></i></div><small id="dlt">Saving ${dl.done} of ${dl.total} chapters…</small><div class="obt" style="margin-top:10px"><button class="l" data-bx>Cancel</button></div>`:`<div class="bar2"><i style="width:${B.total/1189*100}%"></i></div><div class="obt"><button data-bs="OT">Old Testament</button><button data-bs="NT">New Testament</button><button data-bs="ALL">Whole Bible</button></div>`;
   return `<div class="screen"><div class="me"><div class="av">${esc(pname()[0])}</div><div><h2>${esc(pname())}</h2><small style="color:var(--mute)">${user?esc(user.email||""):"Guest"}</small></div></div>
   <div class="stats"><div><b>${m.t}</b><small>holy minutes today</small></div><div><b>${m.st}</b><small>day streak</small></div><div><b>${m.all}</b><small>total minutes</small></div></div>
+  <div class="card"><h3>Free for everyone</h3><small>Selah has no subscription and no membership. Read, listen and connect at no cost.</small></div>
   <div class="card"><h3>Offline Bible</h3><small>${B.total} of 1189 chapters saved • ${bt}. Read and listen anywhere, even without internet.</small>${prog}<select id="btr" aria-label="Translation">${TRANS.map(([k,n])=>`<option value="${k}" ${k===bt?"selected":""}>${k} – ${n}</option>`).join("")}</select></div>
   <div class="card">${user?`<button class="lnk" data-out>Sign out</button>`:`<h3>Sync everywhere</h3><small>Sign in to keep your minutes, likes and saved list across devices.</small><button class="gold sm" style="margin-top:14px" data-auth>Sign in</button>`}</div><div style="height:20px"></div></div>` }
 /* ---------- shell ---------- */
 function render(){
-  const h=location.hash.slice(1), tab=["listen","search","me"].includes(h)?h:"feed";
+  const h=location.hash.slice(1), tab=["listen","community","search","me"].includes(h)?h:"feed";
   stopFeed(); if(tab!=="listen"&&L.on)stopL();
-  view.innerHTML=tab==="feed"?feed():tab==="listen"?listen():tab==="search"?searchV():meV();
-  $("#nav").innerHTML=[["feed","candle","Home"],["listen","head","Listen"],["search","search","Search"],["me","user","Profile"]].map(([r,i,l])=>`<button class="${tab===r?"on":""}" data-go="${r==="feed"?"":r}" aria-label="${l}">${ic(i)}</button>`).join("");
+  view.innerHTML=tab==="feed"?`<div class="fwrap">${feed()}</div>`:tab==="listen"?listen():tab==="community"?communityV():tab==="search"?searchV():meV();
+  $("#nav").innerHTML=[["feed","reels","Home"],["listen","head","Listen"],["community","people","Community"],["search","search","Search"],["me","user","Profile"]].map(([r,i,l])=>`<button class="${tab===r?"on":""}" data-go="${r==="feed"?"":r}" aria-label="${l}"><span>${ic(i)}</span>${l}</button>`).join("");
   if(tab==="feed"){ if(F.t==="bible"&&!FEEDS.bible)loadBibleReels(); setupFeed() }
   if((tab==="listen"||tab==="me")&&B.stale){B.stale=false;loadSaved().then(render)}
   if(tab==="listen"&&L.on&&L.i>=0)mark(L.i);
+  if(tab==="community"){ if(user){ if(C.t==="feed"&&C.posts===null)loadPosts(); if(C.t==="rooms"&&C.rooms===null)loadRooms() } if(C.room)paintMsgs(); const mi=$("#mi"); if(mi)mi.onkeydown=e=>{if(e.key==="Enter")sendMsg()} }
   const sq=$("#sq"); if(sq){let t;sq.oninput=()=>{clearTimeout(t);t=setTimeout(()=>doSearch(sq.value),250)};doSearch("")}
 }
-const ONB=[["Peace.","You will keep whoever’s mind is steadfast in perfect peace, because he trusts in you.","Isaiah 26:3 · WEB"],["Hope.","Now the God of hope fill you with all joy and peace in believing, that ye may abound in hope, through the power of the Holy Ghost.","Romans 15:13 · KJV"],["Rest.","Come unto me, all ye that labour and are heavy laden, and I will give you rest.","Matthew 11:28 · KJV"]]; let OI=0;
-function onboard(i){ OI=i; const [t,v,r]=ONB[i]; $("#ov").innerHTML=`<div class="onb"><div class="ob-top"><button data-onb aria-label="Back" style="${i?"":"visibility:hidden"}">${ic("back")}</button><div class="segs">${ONB.map((_,j)=>`<i class="${j<=i?"on":""}"></i>`).join("")}</div></div><div class="candle"><i></i><b></b></div><h1>${t}</h1><div class="vcard"><p>${esc(v)}</p><small>${esc(r)}</small></div><button class="gold" data-onx>${i<2?"Continue":"Begin"}</button></div>` }
-async function openCm(id){ $("#sh").innerHTML=`<div class="scrim" data-cclose></div><section class="sheet"><header><b>Comments</b><button data-cclose aria-label="Close">✕</button></header><div class="cl" id="cl">Loading…</div><div class="cf"><input id="ci" placeholder="${user?"Add a comment":"Sign in to comment"}" maxlength="300" aria-label="Comment"><button class="gold sm" data-cpost="${id}">Post</button></div></section>`;
-  const l=await Backend.comments(id), c=$("#cl"); if(c)c.innerHTML=l.length?l.map(x=>`<div class="cm"><b>${esc(x.name||"Friend")}</b>${esc(x.text)}</div>`).join(""):`<div class="empty" style="padding:30px 0">No comments yet.</div>` }
+async function openCm(id,col="reels"){ $("#sh").innerHTML=`<div class="scrim" data-cclose></div><section class="sheet"><header><b>Comments</b><button data-cclose aria-label="Close">✕</button></header><div class="cl" id="cl">Loading…</div><div class="cf"><input id="ci" placeholder="${user?"Add a comment":"Sign in to comment"}" maxlength="300" aria-label="Comment"><button class="gold sm" data-cpost="${id}" data-ccol="${col}">Post</button></div></section>`;
+  const l=await Backend.comments(col,id), c=$("#cl"); if(c)c.innerHTML=l.length?l.map(x=>`<div class="cm"><b>${esc(x.name||"Friend")}</b>${esc(x.text)}</div>`).join(""):`<div class="empty" style="padding:30px 0">No comments yet.</div>` }
+
+/* ---------- community: posts, rooms, group chat ---------- */
+let C={t:"feed",posts:null,rooms:null,room:null,unsub:null,msgs:[]};
+const KINDS=["Prayer request","Testimony","Discussion"];
+const ago=t=>{if(!t||!t.toMillis)return"just now";const s=Math.max(1,(Date.now()-t.toMillis())/1e3|0);return s<60?"just now":s<3600?(s/60|0)+" min ago":s<86400?(s/3600|0)+" h ago":(s/86400|0)+" d ago"};
+const needAuth=()=>`<div class="card"><h3>Join the community</h3><small>Sign in to share prayer requests and testimonies, and to join cell groups. Selah is free for everyone.</small><button class="gold sm" style="margin-top:14px" data-auth>Sign in</button></div>`;
+function postHTML(p){ const l=p.likedBy||[], me=user&&l.includes(user.uid);
+  return `<article class="post"><div class="pt"><span class="av2">${esc((p.name||"F")[0])}</span><div><b>${esc(p.name||"Friend")}</b><small>${ago(p.at)}</small></div><em class="k k${KINDS.indexOf(p.kind)}">${esc(p.kind||"Discussion")}</em></div><p>${esc(p.text)}</p><div class="pa"><button class="${me?"on":""}" data-amen="${p.id}">🙏 <span>${l.length}</span> Amen</button><button data-pcm="${p.id}">${ic("chat")} Comment</button><button data-rep="${p.id}" aria-label="Report post">${ic("flag")}</button></div></article>` }
+function communityV(){
+  if(C.room) return roomV();
+  const seg=`<div class="seg"><button class="${C.t==="feed"?"on":""}" data-ct="feed">Posts</button><button class="${C.t==="rooms"?"on":""}" data-ct="rooms">Rooms</button></div>`; let body;
+  if(!user) body=needAuth();
+  else if(C.t==="feed") body=`<div class="comp"><textarea id="pt" rows="3" maxlength="500" placeholder="Share a prayer request, a testimony or a question…" aria-label="New post"></textarea><div class="cr"><select id="pk" aria-label="Post type">${KINDS.map(k=>`<option>${k}</option>`).join("")}</select><button class="gold sm" data-ppost>Post</button></div></div>`+(C.posts===null?`<div class="empty">Loading…</div>`:C.posts.length?C.posts.map(postHTML).join(""):`<div class="empty">No posts yet. Be the first to share.</div>`);
+  else body=`<div style="margin:0 20px 14px"><button class="gold sm" data-rnew>＋ Create a room</button></div>`+(C.rooms===null?`<div class="empty">Loading…</div>`:C.rooms.length?C.rooms.map(r=>`<button class="room" data-rjoin="${r.id}"><span class="ri">${ic("people")}</span><div><b>${esc(r.name)}</b><small>${r.type==="cell"?"Cell group":"Discussion"} · ${esc(r.ownerName||"")}</small>${r.desc?`<small>${esc(r.desc)}</small>`:""}</div></button>`).join(""):`<div class="empty">No rooms yet. Create one for your cell group.</div>`);
+  return `<div class="screen"><div class="ph">Community</div>${seg}<div style="height:14px"></div>${body}<div style="height:24px"></div></div>`;
+}
+const loadPosts=async()=>{C.posts=(await Backend.posts())||[];if(location.hash==="#community")render()};
+const loadRooms=async()=>{C.rooms=(await Backend.rooms())||[];if(location.hash==="#community")render()};
+function roomV(){ const r=C.room; return `<div class="screen" style="bottom:calc(var(--nav) + 66px)"><div class="bh"><button data-rback aria-label="Back">${ic("back")}</button><h2>${esc(r.name)}</h2><button data-call="a" aria-label="Start audio call">${ic("phone")}</button><button data-call="v" aria-label="Start video call">${ic("cam")}</button></div>${r.desc?`<small class="rd">${esc(r.desc)}</small>`:""}<div class="ml" id="ml"></div></div><div class="cin"><input id="mi" placeholder="Message the group" maxlength="500" aria-label="Message"><button class="gold sm" data-msend aria-label="Send">${ic("send")}</button></div>` }
+function paintMsgs(){ const el=$("#ml"); if(!el)return; el.innerHTML=C.msgs.length?C.msgs.map(m=>`<div class="m ${user&&m.uid===user.uid?"me":""}"><b>${esc(m.name||"Friend")}</b>${esc(m.text)}</div>`).join(""):`<div class="empty" style="padding:40px 0">No messages yet. Say hello 👋</div>`; const s=el.closest(".screen"); if(s)s.scrollTop=s.scrollHeight }
+function openRoom(id){ const r=(C.rooms||[]).find(x=>x.id===id); if(!r)return; if(C.unsub)C.unsub(); C.room=r;C.msgs=[]; C.unsub=Backend.watchMessages(id,m=>{C.msgs=m;paintMsgs()}); render() }
+function leaveRoom(){ if(C.unsub)C.unsub(); C.unsub=null;C.room=null; render() }
+function sendMsg(){ const i=$("#mi"),t=i&&i.value.trim(); if(!t||!C.room)return; i.value=""; Backend.send(C.room.id,t).catch(()=>toast("Couldn’t send. Try again.")) }
+function newRoom(){ $("#sh").innerHTML=`<div class="scrim" data-cclose></div><section class="sheet"><header><b>Create a room</b><button data-cclose aria-label="Close">✕</button></header><div class="fm"><input id="rn" placeholder="Room name, e.g. Tuesday Cell Group" maxlength="60" aria-label="Room name"><textarea id="rdsc" rows="2" maxlength="160" placeholder="What is this room about?" aria-label="Description"></textarea><select id="rt" aria-label="Room type"><option value="cell">Cell group</option><option value="talk">Discussion</option></select><button class="gold" data-rcreate>Create room</button></div></section>` }
+/* ---------- audio / video calls: WebRTC mesh, signalling through Firestore ---------- */
+const ICE=[{urls:"stun:stun.l.google.com:19302"},...(CONFIG.turn||[])];
+let CALL=null;
+const sig=(to,type,data)=>addDoc(collection(db,"rooms",CALL.rid,"signals"),{from:user.uid,to,type,data:JSON.stringify(data),at:serverTimestamp()});
+const flush=o=>{(o.q||[]).forEach(c=>o.pc.addIceCandidate(c).catch(()=>{}));o.q=[]};
+const fresh=d=>{const t=d.data().at;return !t||Date.now()-t.toMillis()<90000};
+function connect(id,init){
+  if(CALL.pcs[id])return CALL.pcs[id]; const pc=new RTCPeerConnection({iceServers:ICE}), o=CALL.pcs[id]={pc,stream:null,q:[]};
+  CALL.stream.getTracks().forEach(t=>pc.addTrack(t,CALL.stream));
+  pc.onicecandidate=e=>{if(e.candidate)sig(id,"ice",e.candidate.toJSON()).catch(()=>{})};
+  pc.ontrack=e=>{o.stream=e.streams[0];e.track.onmute=e.track.onunmute=drawCall;drawCall()};
+  pc.onconnectionstatechange=()=>{if(pc.connectionState==="failed"||pc.connectionState==="closed")dropPeer(id)};
+  if(init)pc.createOffer().then(x=>pc.setLocalDescription(x)).then(()=>sig(id,"offer",{type:pc.localDescription.type,sdp:pc.localDescription.sdp})).catch(()=>{});
+  return o }
+async function onSignal(s){
+  if(!CALL||(s.at&&Date.now()-s.at.toMillis()>60000))return; const o=CALL.pcs[s.from]||connect(s.from,false), pc=o.pc, d=JSON.parse(s.data);
+  try{ if(s.type==="offer"){await pc.setRemoteDescription(d);const a=await pc.createAnswer();await pc.setLocalDescription(a);await sig(s.from,"answer",{type:a.type,sdp:a.sdp});flush(o)}
+  else if(s.type==="answer"){await pc.setRemoteDescription(d);flush(o)}
+  else if(s.type==="ice"){pc.remoteDescription?pc.addIceCandidate(d).catch(()=>{}):o.q.push(d)} }catch(e){console.warn("signal:",e)} }
+function dropPeer(id){ if(!CALL)return; const o=CALL.pcs[id]; if(o){try{o.pc.close()}catch(e){}delete CALL.pcs[id]} delete CALL.names[id]; drawCall() }
+async function startCall(video){
+  if(!user)return openAuth(); if(CALL||!C.room)return; const rid=C.room.id;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return toast("Calls aren’t supported on this browser");
+  let stream; try{stream=await navigator.mediaDevices.getUserMedia({audio:true,video:video?{facingMode:"user",width:{ideal:640},height:{ideal:480}}:false})}catch(e){return toast(video?"Allow camera and microphone to join":"Allow the microphone to join")}
+  const others=(await getDocs(collection(db,"rooms",rid,"peers")).catch(()=>({docs:[]}))).docs.filter(d=>d.id!==user.uid&&fresh(d));
+  if(others.length>=5){stream.getTracks().forEach(t=>t.stop());return toast("This call is full (6 people)")}
+  CALL={rid,video,stream,pcs:{},names:{},muted:false,camOff:false,unsubs:[],ids:""}; const pr=doc(db,"rooms",rid,"peers",user.uid);
+  await setDoc(pr,{name:pname(),video,at:serverTimestamp()}); CALL.hb=setInterval(()=>updateDoc(pr,{at:serverTimestamp()}).catch(()=>{}),30000);
+  CALL.unsubs.push(onSnapshot(query(collection(db,"rooms",rid,"signals"),where("to","==",user.uid)),sn=>sn.docChanges().forEach(c=>{if(c.type==="added"){onSignal(c.doc.data());deleteDoc(c.doc.ref).catch(()=>{})}})));
+  CALL.unsubs.push(onSnapshot(collection(db,"rooms",rid,"peers"),sn=>{ if(!CALL)return; CALL.names={}; sn.docs.filter(d=>d.id===user.uid||fresh(d)).forEach(d=>CALL.names[d.id]=d.data().name); Object.keys(CALL.pcs).forEach(i=>{if(!CALL.names[i])dropPeer(i)}); const k=Object.keys(CALL.names).sort().join(); if(k!==CALL.ids){CALL.ids=k;drawCall()} }));
+  others.forEach(d=>connect(d.id,true)); drawCall() }
+function drawCall(){
+  if(!CALL)return; const ids=Object.keys(CALL.names).filter(i=>i!==user.uid), n=ids.length+1;
+  const tile=(id,me)=>{const s=me?CALL.stream:(CALL.pcs[id]||{}).stream, hv=me?CALL.video&&!CALL.camOff:!!s&&s.getVideoTracks().some(t=>t.readyState==="live"&&!t.muted), nm=me?"You":(CALL.names[id]||"Friend");
+    return `<div class="tile ${me?"me":""} ${hv?"":"nov"}"><video data-v="${me?"me":id}" autoplay playsinline ${me?"muted":""}></video>${hv?"":`<span class="in">${esc(nm[0])}</span>`}<span class="nm">${esc(nm)}${!me&&!s?" · connecting…":""}</span></div>`};
+  $("#call").innerHTML=`<div class="call"><div class="cg" style="grid-template-columns:repeat(${n<=2?1:2},1fr)">${tile(user.uid,true)}${ids.map(i=>tile(i,false)).join("")}</div><div class="cn">${CALL.video?"Video":"Audio"} call · ${n} in call · best for up to 6 people</div><div class="cc"><button class="${CALL.muted?"off":""}" data-cmic aria-label="${CALL.muted?"Unmute":"Mute"}">${ic(CALL.muted?"micoff":"mic")}</button>${CALL.video?`<button class="${CALL.camOff?"off":""}" data-ccam aria-label="Camera">${ic(CALL.camOff?"camoff":"cam")}</button>`:""}<button class="end" data-cend aria-label="Leave call">${ic("phone")}</button></div></div>`;
+  document.querySelectorAll("#call video").forEach(v=>{const k=v.dataset.v,s=k==="me"?CALL.stream:(CALL.pcs[k]||{}).stream; if(s&&v.srcObject!==s)v.srcObject=s}) }
+async function endCall(){ if(!CALL)return; const c=CALL; CALL=null; clearInterval(c.hb); c.unsubs.forEach(u=>u()); Object.values(c.pcs).forEach(o=>{try{o.pc.close()}catch(e){}}); c.stream.getTracks().forEach(t=>t.stop()); deleteDoc(doc(db,"rooms",c.rid,"peers",user.uid)).catch(()=>{}); $("#call").innerHTML="" }
+window.addEventListener("pagehide",()=>{if(CALL)endCall()});
 
 const authErr=c=>({"auth/invalid-credential":"Wrong email or password.","auth/invalid-email":"That email doesn’t look right.","auth/missing-password":"Enter your password.","auth/email-already-in-use":"That email already has an account. Try signing in.","auth/weak-password":"Use at least 6 characters.","auth/operation-not-allowed":"This sign-in method isn’t enabled in the Firebase console yet.","auth/popup-closed-by-user":"Sign-in was cancelled.","auth/unauthorized-domain":"Add this site’s domain in Firebase → Authentication → Settings → Authorized domains.","auth/network-request-failed":"No connection. Try again."}[c]||"Something went wrong. Try again.");
-function openAuth(){ $("#au").innerHTML=`<div class="au"><div class="sh"><div class="logo" style="justify-content:center"><i>${CANDLE}</i>Selah</div><p class="tg">pause and reflect</p><input id="em" type="email" autocomplete="email" placeholder="Email" aria-label="Email"><input id="pw" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password"><div class="err" id="err" role="alert"></div><button class="btn" data-signin>Sign in</button><button class="btn sec2" data-signup>Create account</button><button class="btn sec2" data-google>Continue with Google</button><button class="skip" data-aclose>Not now</button></div></div>`; $("#em").focus() }
+function openAuth(){ $("#au").innerHTML=`<div class="au"><div class="sh"><div class="brand" style="justify-content:center"><i>${MARK}</i>Selah</div><p class="tg">pause and reflect</p><input id="em" type="email" autocomplete="email" placeholder="Email" aria-label="Email"><input id="pw" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password"><div class="err" id="err" role="alert"></div><button class="btn" data-signin>Sign in</button><button class="btn sec2" data-signup>Create account</button><button class="btn sec2" data-google>Continue with Google</button><button class="skip" data-aclose>Not now</button></div></div>`; $("#em").focus() }
 async function doAuth(fn){ const er=$("#err"); er.textContent=""; try{ await fn(); $("#au").innerHTML=""; toast("Welcome to Selah") }catch(e){ er.textContent=authErr(e.code) } }
-async function doSignOut(){ await Backend.logout(); KEYS.forEach(k=>store.set("selah."+k,DEF[k])); loadState(); toast("Signed out"); render() }
+async function doSignOut(){ await Backend.logout(); endCall();C.posts=null;C.rooms=null;C.room=null;KEYS.forEach(k=>store.set("selah."+k,DEF[k])); loadState(); toast("Signed out"); render() }
 
 /* ---------- events ---------- */
 document.addEventListener("click",async e=>{
@@ -266,9 +354,9 @@ document.addEventListener("click",async e=>{
   if(d.dis){ dis[d.dis]=1; Backend.setUser("dis",dis); FEEDS.you=youFeed(FEEDS.extra); toast("We’ll show less like this"); const n=t.closest(".reel").nextElementSibling; n&&n.scrollIntoView({behavior:"smooth"}); return }
   if(d.like){ likes[d.like]=!likes[d.like]; Backend.setUser("likes",likes); t.classList.toggle("on",!!likes[d.like]); return }
   if(d.share){ const r=[...FEEDS.you||[],...FEEDS.bible||[]].find(x=>x.id===d.share); if(!r)return; const x=`${r.ref}\n${r.t}\n— Selah, pause and reflect`; navigator.share?navigator.share({text:x}).catch(()=>{}):navigator.clipboard&&navigator.clipboard.writeText(x).then(()=>toast("Copied"),()=>{}); return }
-  if(d.cm){openCm(d.cm);return}
+  if(d.cm){openCm(d.cm,"reels");return}
   if(d.cclose!==undefined){$("#sh").innerHTML="";return}
-  if(d.cpost){ if(!user){$("#sh").innerHTML="";openAuth();return} const v=$("#ci").value.trim(); if(!v)return; try{await Backend.addComment(d.cpost,v);openCm(d.cpost)}catch(x){toast("Couldn’t post the comment")} return }
+  if(d.cpost){ if(!user){$("#sh").innerHTML="";openAuth();return} const v=$("#ci").value.trim(); if(!v)return; try{await Backend.addComment(d.ccol||"reels",d.cpost,v);openCm(d.cpost,d.ccol||"reels")}catch(x){toast("Couldn’t post the comment")} return }
   if(d.fnext!==undefined){ const l=store.get("selah.last",[41,1]); let b=l[0],c=l[1]+1; if(c>CH[b-1]){b++;c=1} if(b>66)b=1; store.set("selah.last",[b,c]); FEEDS.bible=null; render(); return }
   if(d.bt){B.test=d.bt;render();return}
   if(d.bb||d.bb2){B.book=+(d.bb||d.bb2);B.view="chap";if(d.bb2&&location.hash!=="#listen")location.hash="listen";else render();return}
@@ -282,8 +370,20 @@ document.addEventListener("click",async e=>{
   if(d.bfs){fs=Math.max(15,Math.min(32,fs+ +d.bfs*2));store.set("selah.fs",fs);render();return}
   if(d.lplay!==undefined){togL();return}
   if(d.lrate!==undefined){const r=[1,1.2,1.5,.8];L.rate=r[(r.indexOf(L.rate)+1)%4];t.textContent=L.rate+"×";if(L.on){speechSynthesis.cancel();setTimeout(()=>say(L.i),60)}return}
-  if(d.onx!==undefined){ if(OI<2)onboard(OI+1); else{store.set("selah.onb",1);$("#ov").innerHTML=""} return }
-  if(d.onb!==undefined){onboard(Math.max(0,OI-1));return}
+  if(d.ct){C.t=d.ct;render();return}
+  if(d.ppost!==undefined){const x=$("#pt").value.trim();if(!x)return;try{await Backend.addPost($("#pk").value,x);C.posts=null;render();toast("Posted")}catch(e){toast("Couldn’t post. Check your connection.")}return}
+  if(d.amen){const p=(C.posts||[]).find(x=>x.id===d.amen);if(!p||!user)return;const on=!(p.likedBy||[]).includes(user.uid);p.likedBy=on?[...(p.likedBy||[]),user.uid]:(p.likedBy||[]).filter(u=>u!==user.uid);t.classList.toggle("on",on);t.querySelector("span").textContent=p.likedBy.length;Backend.likePost(d.amen,on).catch(()=>toast("Couldn’t update"));return}
+  if(d.pcm){openCm(d.pcm,"posts");return}
+  if(d.rep){Backend.report(d.rep).then(()=>toast("Reported. Thank you for helping keep Selah safe.")).catch(()=>toast("Couldn’t send the report"));return}
+  if(d.rnew!==undefined){newRoom();return}
+  if(d.rcreate!==undefined){const n=$("#rn").value.trim();if(!n)return toast("Give the room a name");try{await Backend.createRoom(n,$("#rdsc").value.trim(),$("#rt").value);$("#sh").innerHTML="";C.rooms=null;render()}catch(e){toast("Couldn’t create the room")}return}
+  if(d.rjoin){openRoom(d.rjoin);return}
+  if(d.rback!==undefined){leaveRoom();return}
+  if(d.msend!==undefined){sendMsg();return}
+  if(d.call){startCall(d.call==="v");return}
+  if(d.cmic!==undefined&&CALL){CALL.muted=!CALL.muted;CALL.stream.getAudioTracks().forEach(x=>x.enabled=!CALL.muted);drawCall();return}
+  if(d.ccam!==undefined&&CALL){CALL.camOff=!CALL.camOff;CALL.stream.getVideoTracks().forEach(x=>x.enabled=!CALL.camOff);drawCall();return}
+  if(d.cend!==undefined){endCall();return}
   if(d.out!==undefined){doSignOut();return}
   if(d.auth!==undefined){openAuth();return}
   if(d.aclose!==undefined){$("#au").innerHTML="";return}
@@ -295,7 +395,7 @@ document.addEventListener("change",e=>{ if(e.target.id==="btr"){bt=e.target.valu
 let tk=0; setInterval(()=>{ if(document.hidden)return; const k=dk(new Date()); sec[k]=(sec[k]||0)+10; store.set("selah.sec",sec); if(++tk%6===0&&user)Backend.setUser("sec",sec) },10000);
 window.addEventListener("hashchange",render);
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
-render(); if(!store.get("selah.onb",0)) onboard(0);
+render();
 Backend.reels().then(r=>{ if(r.length){ FEEDS.extra=r; FEEDS.you=youFeed(r); if(F.t==="you"&&(!cur||cur.el.dataset.i==="0"))render() } });
 
 </script>

@@ -1,5 +1,5 @@
 /* Selah service worker: lets the app open offline after the first visit. Keep sw.js next to the HTML file. */
-const V="selah-v2", HOSTS=["fonts.googleapis.com","fonts.gstatic.com","www.gstatic.com"];
+const V="selah-v3", HOSTS=["fonts.googleapis.com","fonts.gstatic.com","www.gstatic.com"];
 self.addEventListener("install",()=>self.skipWaiting());
 self.addEventListener("activate",e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k!==V)await caches.delete(k);await clients.claim()})()));
 self.addEventListener("fetch",e=>{
