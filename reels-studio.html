@@ -331,7 +331,12 @@ async function gem(model,body){
   }
 }
 const inline=j=>(j.candidates?.[0]?.content?.parts||[]).find(p=>p.inlineData)?.inlineData||null;
-const loadImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src});
+const loadImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>{
+  const sc=Math.max(1080/(i.naturalWidth||1),1920/(i.naturalHeight||1))*1.25;
+  if(sc>=.9||!i.naturalWidth)return res(i);
+  try{const c=document.createElement("canvas");c.width=Math.round(i.naturalWidth*sc);c.height=Math.round(i.naturalHeight*sc);c.getContext("2d").drawImage(i,0,0,c.width,c.height);
+    c.toBlob(b=>{if(!b)return res(i);const j=new Image();j.onload=()=>res(j);j.onerror=()=>res(i);j.src=URL.createObjectURL(b)},"image/jpeg",.92)}catch(e){res(i)}
+};i.onerror=rej;i.src=src});
 
 async function tts(text){try{return await tts1(text,.3)}catch(e){if(/temperature/i.test(e.message))return tts1(text);throw e}}
 async function tts1(text,temp){
@@ -823,7 +828,7 @@ function winsOf(s){
   }
   /* don't leave a lonely 1-2 word tail */
   for(let q=out.length-1;q>0;q--){if(out[q][1]-out[q][0]<2&&out[q][1]-out[q-1][0]<10){out[q-1][1]=out[q][1];out.splice(q,1)}}
-  s._wk=key;s._win=out;return out;
+  s._wk=key;s._win=out;s._lc={};return out;
 }
 const hexA=(h,a)=>{h=String(h||"#fff").replace("#","");if(h.length==3)h=[...h].map(c=>c+c).join("");const n=parseInt(h,16)||0xffffff;return`rgba(${n>>16&255},${n>>8&255},${n&255},${a})`};
 function caption(s,t){
@@ -833,10 +838,11 @@ function caption(s,t){
   const wins=winsOf(s);let wi=wins.findIndex(r=>cur<=r[1]);if(wi<0)wi=wins.length-1;
   const [a,b]=wins[wi],W=cv.width,H=cv.height,mx=W*.075,maxW=W-mx*2;
   const fs=W*.066,lh=fs*1.28,face=`500 ${fs}px "Cormorant Garamond",Georgia,"Times New Roman",serif`;
-  x.font=face;const sp=x.measureText(" ").width;
-  /* wrap words into lines */
-  const lines=[[]];let lw=0;
-  for(let k=a;k<=b;k++){const ww=x.measureText(w[k].w).width;if(lw&&lw+sp+ww>maxW){lines.push([]);lw=0}lines[lines.length-1].push({k,ww});lw+=(lw?sp:0)+ww}
+  x.font=face;const lc=s._lc||(s._lc={}),ck=wi+"|"+W;let L=lc[ck];
+  if(!L){const sp0=x.measureText(" ").width,ls=[[]];let lw=0;
+    for(let k=a;k<=b;k++){const ww=x.measureText(w[k].w).width;if(lw&&lw+sp0+ww>maxW){ls.push([]);lw=0}ls[ls.length-1].push({k,ww});lw+=(lw?sp0:0)+ww}
+    L=lc[ck]={sp:sp0,lines:ls}}
+  const sp=L.sp,lines=L.lines;
   /* fade the window in when it first appears */
   const appear=Math.min(1,Math.max(0,(tt-(w[a].a-.3))/.22));
   const top=H*.585,lab=(S.clabel||"").trim();
@@ -844,10 +850,10 @@ function caption(s,t){
   if(lab){
     const lf=W*.026;x.font=`500 ${lf}px "Jost","DM Sans",sans-serif`;
     if("letterSpacing" in x)x.letterSpacing=(lf*.18)+"px";
-    x.fillStyle=S.chl||"#D9B96A";x.shadowColor="rgba(0,0,0,.6)";x.shadowBlur=W*.01;x.fillText(lab.toUpperCase(),mx,top);
+    x.fillStyle=S.chl||"#D9B96A";x.shadowColor="rgba(0,0,0,.8)";x.shadowBlur=0;x.shadowOffsetY=W*.003;x.fillText(lab.toUpperCase(),mx,top);
     if("letterSpacing" in x)x.letterSpacing="0px";x.shadowBlur=0;
   }
-  x.font=face;x.shadowColor="rgba(0,0,0,.75)";x.shadowBlur=W*.014;x.shadowOffsetY=W*.003;
+  x.font=face;x.shadowColor="rgba(0,0,0,.85)";x.shadowBlur=0;x.shadowOffsetX=0;x.shadowOffsetY=W*.004;
   let y=top+(lab?W*.02:0)+fs*1.0;
   lines.forEach(ln=>{
     let px=mx;
@@ -864,7 +870,7 @@ let logoImg=null;
 function setLogo(src){if(!src){logoImg=null;refresh();return}const i=new Image();i.onload=()=>{logoImg=i;refresh()};i.src=src}
 function drawLogo(W,H){if(!logoImg)return;let w=W*(S.lsize||.16),h=w*logoImg.naturalHeight/logoImg.naturalWidth;if(h>H*.25){h=H*.25;w=h*logoImg.naturalWidth/logoImg.naturalHeight}
   const m=W*.05,p=S.lpos||"tr",X=p[1]=="l"?m:p[1]=="r"?W-w-m:(W-w)/2,Y=p[0]=="t"?H*.04:H-h-H*(S.handle?.085:.055);
-  x.save();x.shadowColor="rgba(0,0,0,.35)";x.shadowBlur=W*.012;x.drawImage(logoImg,X,Y,w,h);x.restore()}
+  x.drawImage(logoImg,X,Y,w,h)}
 function frame(t){
   const W=cv.width,H=cv.height;x.fillStyle="#000";x.fillRect(0,0,W,H);
   if(!scenes.length||!T.total){x.fillStyle="#9aa3bd";x.font=`600 ${W*.05}px "DM Sans",sans-serif`;x.textAlign="center";x.textBaseline="middle";x.fillText("Your reel appears here",W/2,H/2);return}
@@ -981,7 +987,7 @@ async function fixMp4(blob){
 }
 
 /* ---------- play and export ---------- */
-async function run(rec){try{await run0(rec)}catch(e){playing=false;stopFlag=false;prog(null);scenes.forEach(upd);ui();say("Something went wrong: "+(e.message||e))}}
+async function run(rec){try{if(rec&&LOWMEM&&+S.res>720){cv.width=720;cv.height=1280}await run0(rec)}catch(e){playing=false;stopFlag=false;prog(null);scenes.forEach(upd);ui();say("Something went wrong: "+(e.message||e))}finally{if(rec&&(cv.width!=+S.res)){size();refresh()}}}
 async function run0(rec){
   if(playing){stopFlag=true;return}
   if(!scenes.length)return say("Add a script first.");
@@ -991,15 +997,19 @@ async function run0(rec){
   const dest=rec?a.createMediaStreamDestination():null,t0=a.currentTime+.3,srcs=[];
   const go=(buf,at)=>{const n=a.createBufferSource();n.buffer=buf;n.connect(rec?dest:a.destination);n.start(t0+at);srcs.push(n)};
   if(master()){if(M)go(M.buf,0)}else scenes.forEach((s,i)=>s.audio&&go(s.audio,T.starts[i]));
+  let lock=null;
+  if(rec){try{if(navigator.wakeLock)lock=await navigator.wakeLock.request("screen")}catch(e){}
+    if(LOWMEM&&asrP){try{const m=await asrP;if(m&&m.dispose)await m.dispose()}catch(e){}asrP=null}
+    scenes.forEach(q=>{try{q.img&&x.drawImage(q.img,0,0,1,1)}catch(e){}})}
   let mr,chunks=[],mime="",sz=0;
   if(rec){
     const st=cv.captureStream(30);dest.stream.getAudioTracks().forEach(t=>st.addTrack(t));
-    for(const m of [...MIMES.filter(m=>MediaRecorder.isTypeSupported(m)),""]){try{mr=new MediaRecorder(st,m?{mimeType:m,videoBitsPerSecond:8e6}:{});mime=m;break}catch(e){}}
+    for(const m of [...MIMES.filter(m=>MediaRecorder.isTypeSupported(m)),""]){try{mr=new MediaRecorder(st,m?{mimeType:m,videoBitsPerSecond:(+cv.width>=1080?7e6:4.5e6)}:{});mime=m;break}catch(e){}}
     if(!mr)throw new Error("This browser can’t record video. Use Chrome or Edge.");
     mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);mr.start(500);
   }
-  await new Promise(res=>{const lat=(a.outputLatency||a.baseLatency||0);const f=()=>{const t=a.currentTime-t0-(rec?0:lat);if(stopFlag||t>=T.total){res();return}const tt=Math.max(0,t);frame(tt);$("#scrub").value=tt/T.total*1000;drawWF(tt);prog(tt/T.total,`${rec?"Recording":"Playing"} ${Math.round(tt/T.total*100)}% · ${fmt(tt)} of ${fmt(T.total)} · ${Math.ceil(T.total-tt)}s left`);requestAnimationFrame(f)};f()});
-  srcs.forEach(n=>{try{n.stop()}catch(e){}});
+  await new Promise(res=>{const lat=(a.outputLatency||a.baseLatency||0);const f=()=>{const t=a.currentTime-t0-(rec?0:lat);if(stopFlag||t>=T.total){res();return}const tt=Math.max(0,t);frame(tt);if((window._lu||0)+300<performance.now()){window._lu=performance.now();$("#scrub").value=tt/T.total*1000;drawWF(tt);prog(tt/T.total,`${rec?"Recording":"Playing"} ${Math.round(tt/T.total*100)}% · ${fmt(tt)} of ${fmt(T.total)} · ${Math.ceil(T.total-tt)}s left`)}requestAnimationFrame(f)};f()});
+  srcs.forEach(n=>{try{n.stop()}catch(e){}});try{lock&&lock.release()}catch(e){}
   if(rec){
     prog(1,"Finalizing your file…");await new Promise(r=>{mr.onstop=r;mr.stop()});
     if(!stopFlag){
