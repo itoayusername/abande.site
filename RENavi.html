@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#EBC99D">
+<title>RENavi</title>
+<style>
+:root{--paper:#EBC99D;--paper-lt:#F6E8CE;--umber:#411E04;--umber-2:#7a4a22;--blue:#0B5CD5;
+--bg:var(--paper-lt);--card:#FBF1DD;--text:var(--umber);--muted:var(--umber-2);--line:rgba(65,30,4,.15);--accent:var(--blue);--on-accent:#fff}
+:root[data-theme=night]{--bg:#240F02;--card:#341705;--text:var(--paper);--muted:#c19c6e;--line:rgba(235,201,157,.18);--accent:#5b9bff;--on-accent:#0a1a33}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-top:env(safe-area-inset-top)}
+.serif{font-family:Georgia,"Iowan Old Style",Palatino,serif}
+header{padding:18px 18px 8px;max-width:760px;margin:auto}
+.logo{display:flex;align-items:center;justify-content:space-between}
+.logo h1{margin:0;font:700 28px Georgia,serif;letter-spacing:.5px}
+.logo h1 b{color:var(--accent)}
+.icon{border:0;background:var(--card);color:var(--text);width:40px;height:40px;border-radius:12px;font-size:18px;border:1px solid var(--line);cursor:pointer}
+form{display:flex;gap:8px;margin:14px 0 10px}
+input[type=search]{flex:1;min-width:0;padding:13px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:16px}
+input:focus{outline:2px solid var(--accent)}
+.btn{border:0;background:var(--accent);color:var(--on-accent);padding:0 18px;border-radius:14px;font-weight:600;font-size:15px;cursor:pointer;min-height:44px}
+.btn.alt{background:transparent;color:var(--accent);border:1.5px solid var(--accent);min-height:38px;padding:0 14px;border-radius:12px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--text);padding:7px 14px;border-radius:99px;font-size:14px;cursor:pointer}
+.chip.on{background:var(--umber);color:var(--paper);border-color:var(--umber)}
+:root[data-theme=night] .chip.on{background:var(--paper);color:var(--umber)}
+main{max-width:760px;margin:auto;padding:6px 18px 110px}
+h2.sec{font:700 20px Georgia,serif;margin:14px 0 10px}
+.list{display:grid;gap:12px}
+.book{display:flex;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.cover{flex:none;width:68px;height:100px;border-radius:6px 10px 10px 6px;background:var(--umber);color:var(--paper);display:flex;align-items:flex-end;padding:7px;font:700 11px/1.2 Georgia,serif;overflow:hidden;position:relative;box-shadow:3px 3px 0 rgba(65,30,4,.25);border-left:5px solid var(--blue)}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.info{flex:1;min-width:0;display:flex;flex-direction:column}
+.info h3{margin:0;font:700 16px/1.25 Georgia,serif;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.info p{margin:3px 0 8px;color:var(--muted);font-size:13px}
+.act{margin-top:auto;display:flex;gap:8px;align-items:center}
+.bar{height:4px;border-radius:4px;background:var(--line);flex:1;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
+.msg{text-align:center;color:var(--muted);padding:30px 10px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;max-width:240px;border:0;background:none;color:var(--muted);padding:12px 0;font-size:13px;font-weight:600;cursor:pointer}
+nav button span{display:block;font-size:20px}
+nav button.on{color:var(--accent)}
+#reader{position:fixed;inset:0;background:var(--rbg);color:var(--rtext);display:none;flex-direction:column;z-index:10;padding-top:env(safe-area-inset-top)}
+#reader.show{display:flex}
+#reader{--rbg:var(--paper);--rtext:var(--umber)}
+#reader.night{--rbg:#1c0b01;--rtext:#EBC99D}
+.rtop{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid rgba(65,30,4,.18)}
+#reader.night .rtop{border-color:rgba(235,201,157,.2)}
+.rtop .t{flex:1;min-width:0;text-align:center;font:600 14px Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rtop button{border:0;background:rgba(65,30,4,.08);color:inherit;min-width:40px;height:38px;border-radius:10px;font-size:16px;cursor:pointer}
+#reader.night .rtop button{background:rgba(235,201,157,.12)}
+#prog{height:3px;background:var(--blue);width:0}
+#scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#text{max-width:640px;margin:auto;padding:26px 22px 120px;font-family:Georgia,"Iowan Old Style",Palatino,serif;line-height:1.75;text-align:left;hyphens:auto}
+#text p{margin:0 0 1em;text-indent:1.4em}
+#text h2{font-size:1.3em;text-align:center;margin:2.2em 0 1em;color:var(--blue)}
+#reader.night #text h2{color:#7fb0ff}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--umber);color:var(--paper);padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:90%;display:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><h1>RE<b>Navi</b></h1><button class="icon" id="theme" title="Theme">🌙</button></div>
+  <form id="f"><input type="search" id="q" placeholder="Search title or author…" autocomplete="off"><button class="btn">Search</button></form>
+  <div class="chips" id="chips"></div>
+</header>
+<main><div id="view"></div></main>
+<nav><button id="n1" class="on"><span>🔎</span>Discover</button><button id="n2"><span>📚</span>My Library</button></nav>
+
+<div id="reader">
+  <div class="rtop"><button id="back">←</button><div class="t" id="rt"></div><button id="fm">A−</button><button id="fp">A+</button><button id="rth">🌙</button></div>
+  <div id="prog"></div>
+  <div id="scroll"><div id="text"></div></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let theme=store.get('theme','light'),fsize=store.get('fsize',19),tab='discover',topic='',saved={};
+
+/* storage */
+const dbp=new Promise((res,rej)=>{const r=indexedDB.open('renavi',1);r.onupgradeneeded=()=>r.result.createObjectStore('books',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function tx(mode,fn){const d=await dbp;return new Promise((res,rej)=>{const t=d.transaction('books',mode);const q=fn(t.objectStore('books'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})}
+const allBooks=()=>tx('readonly',s=>s.getAll());
+const getBook=id=>tx('readonly',s=>s.get(id));
+const putBook=b=>tx('readwrite',s=>s.put(b));
+const delBook=id=>tx('readwrite',s=>s.delete(id));
+
+function toast(m,ms=2800){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',ms)}
+function applyTheme(){document.documentElement.dataset.theme=theme;$('#theme').textContent=theme=='night'?'☀️':'🌙';$('#rth').textContent=theme=='night'?'☀️':'🌙';$('#reader').classList.toggle('night',theme=='night');document.querySelector('meta[name=theme-color]').content=theme=='night'?'#240F02':'#EBC99D'}
+function toggleTheme(){theme=theme=='night'?'light':'night';store.set('theme',theme);applyTheme()}
+
+/* network */
+async function fetchAny(url,type){
+  const tries=[url,'https://corsproxy.io/?'+encodeURIComponent(url),'https://api.allorigins.win/raw?url='+encodeURIComponent(url)];
+  let err;
+  for(const u of tries){try{const r=await fetch(u);if(r.ok)return type=='json'?await r.json():await r.text()}catch(e){err=e}}
+  throw err||new Error('Network error');
+}
+
+/* UI */
+const topics=['Popular','Fiction','Adventure','Philosophy','History','Science','Poetry','Mystery','Children','Religion'];
+$('#chips').innerHTML=topics.map((t,i)=>`<button class="chip${i?'':' on'}" data-t="${i?t.toLowerCase():''}">${t}</button>`).join('');
+$('#chips').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;document.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');topic=c.dataset.t;$('#q').value='';setTab('discover',true)};
+$('#f').onsubmit=e=>{e.preventDefault();setTab('discover',true)};
+$('#n1').onclick=()=>setTab('discover');$('#n2').onclick=()=>setTab('library');
+$('#theme').onclick=$('#rth').onclick=toggleTheme;
+
+function coverHTML(b){
+  const img=b.cover?`<img src="${esc(b.cover)}" loading="lazy" alt="" onerror="this.remove()">`:'';
+  return `<div class="cover">${esc(b.title).slice(0,40)}${img}</div>`;
+}
+function setTab(t,search){
+  tab=t;$('#n1').classList.toggle('on',t=='discover');$('#n2').classList.toggle('on',t=='library');
+  document.querySelector('form').style.display=document.querySelector('.chips').style.display=t=='discover'?'':'none';
+  t=='discover'?discover():library();
+}
+async function discover(){
+  const v=$('#view'),q=$('#q').value.trim();
+  v.innerHTML='<div class="msg">Searching the shelves…</div>';
+  const lib=await allBooks();saved={};lib.forEach(b=>saved[b.id]=1);
+  try{
+    const url='https://gutendex.com/books?'+(q?'search='+encodeURIComponent(q):'')+(topic?'&topic='+encodeURIComponent(topic):'');
+    const d=await fetchAny(url,'json');
+    window._res={};
+    if(!d.results.length){v.innerHTML='<div class="msg">No books found. Try another title or author.</div>';return}
+    v.innerHTML=`<h2 class="sec">${q?'Results for “'+esc(q)+'”':topic?esc(topic[0].toUpperCase()+topic.slice(1)):'Popular free books'}</h2><div class="list">`+d.results.map(b=>{
+      const f=b.formats,txt=Object.keys(f).find(k=>k.startsWith('text/plain'));
+      const o={id:b.id,title:b.title,author:(b.authors[0]?.name||'Unknown').replace(/^(.+), (.+)$/,'$2 $1'),cover:f['image/jpeg'],url:txt?f[txt]:(f['text/html']||'')};
+      _res[b.id]=o;
+      return `<div class="book">${coverHTML(o)}<div class="info"><h3>${esc(o.title)}</h3><p>${esc(o.author)}</p><div class="act">${saved[o.id]?`<button class="btn" data-read="${o.id}">Read</button><span style="font-size:13px;color:var(--muted)">✓ Saved offline</span>`:`<button class="btn alt" data-dl="${o.id}">⬇ Download</button>`}</div></div></div>`}).join('')+'</div>';
+  }catch(e){v.innerHTML='<div class="msg">Couldn’t reach the book catalog. Check your internet connection and try again.</div>'}
+}
+async function library(){
+  const v=$('#view'),l=await allBooks();
+  if(!l.length){v.innerHTML='<div class="msg">Your library is empty.<br>Download a book from Discover to read it offline.</div>';return}
+  v.innerHTML='<h2 class="sec">My Library</h2><div class="list">'+l.map(b=>`<div class="book">${coverHTML(b)}<div class="info"><h3>${esc(b.title)}</h3><p>${esc(b.author)}</p><div class="act"><button class="btn" data-read="${b.id}">${b.progress>0.01?'Continue':'Read'}</button><div class="bar"><i style="width:${Math.round((b.progress||0)*100)}%"></i></div><button class="icon" style="width:36px;height:36px;font-size:15px" data-del="${b.id}" title="Remove">🗑</button></div></div></div>`).join('')+'</div>';
+}
+$('#view').onclick=async e=>{
+  const dl=e.target.closest('[data-dl]'),rd=e.target.closest('[data-read]'),dd=e.target.closest('[data-del]');
+  if(dl){const b=_res[dl.dataset.dl];dl.disabled=true;dl.textContent='Downloading…';
+    try{if(!b.url)throw 0;let t=await fetchAny(b.url,'text');
+      if(/<html|<!DOCTYPE/i.test(t.slice(0,500)))t=t.replace(/<style[\s\S]*?<\/style>/gi,'').replace(/<\/(p|div|h\d)>/gi,'\n\n').replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#?\w+;/g,'');
+      await putBook({...b,text:t,progress:0,added:Date.now()});toast('Saved for offline reading');discover()}
+    catch(x){dl.disabled=false;dl.textContent='⬇ Download';toast('Download failed. Please try again.')}}
+  if(rd)openBook(+rd.dataset.read);
+  if(dd&&confirm('Remove this book from your device?')){await delBook(+dd.dataset.del);library()}
+};
+
+/* reader */
+let cur=null;
+function clean(t){
+  const s=t.search(/\*\*\* ?START OF[^\n]*\n/),e=t.search(/\*\*\* ?END OF/);
+  if(s>=0)t=t.slice(t.indexOf('\n',s)+1);if(e>=0&&e>s)t=t.slice(0,t.search(/\*\*\* ?END OF/));
+  return t.replace(/\r/g,'').trim();
+}
+function render(t){
+  return clean(t).split(/\n\s*\n/).map(p=>{p=p.trim();if(!p)return'';
+    const one=p.replace(/\s*\n\s*/g,' ');
+    if(one.length<70&&(/^(CHAPTER|BOOK|PART|ACT|SCENE|PREFACE|CONTENTS|INTRODUCTION)\b/i.test(one)||(one===one.toUpperCase()&&/[A-Z]/.test(one))))return`<h2>${esc(one)}</h2>`;
+    return`<p>${esc(one)}</p>`}).join('');
+}
+async function openBook(id){
+  const b=await getBook(id);if(!b)return;cur=b;
+  $('#rt').textContent=b.title;$('#text').innerHTML=render(b.text);$('#text').style.fontSize=fsize+'px';
+  $('#reader').classList.add('show');applyTheme();
+  const sc=$('#scroll');requestAnimationFrame(()=>{sc.scrollTop=(b.progress||0)*(sc.scrollHeight-sc.clientHeight)});
+}
+let st;$('#scroll').onscroll=()=>{const sc=$('#scroll'),p=sc.scrollTop/Math.max(1,sc.scrollHeight-sc.clientHeight);$('#prog').style.width=p*100+'%';
+  clearTimeout(st);st=setTimeout(()=>{if(cur){cur.progress=p;putBook(cur)}},600)};
+$('#back').onclick=()=>{$('#reader').classList.remove('show');cur=null;setTab(tab)};
+const sz=d=>{fsize=Math.min(30,Math.max(14,fsize+d));store.set('fsize',fsize);$('#text').style.fontSize=fsize+'px'};
+$('#fm').onclick=()=>sz(-1);$('#fp').onclick=()=>sz(1);
+
+applyTheme();discover();
+</script>
+</body>
+</html>
