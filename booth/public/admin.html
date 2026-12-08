@@ -38,7 +38,7 @@ table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{padding:8px;bor
 <small>Main</small><a data-t="overview" class="on">🏠 Dashboard Overview</a><a data-t="telemetry">📊 Booth Telemetry</a>
 <small>Management</small><a data-t="finance">💳 Finance & Pricing</a><a data-t="rent">🏢 Rent & Operations</a><a data-t="paper">📦 Paper & Ink Stock</a><a data-t="util">⚡ Utilities & Expenses</a><a data-t="peak">📈 Peak & Idle</a>
 <small>System</small><a data-t="kiosk">🖥️ Kiosk Controls & Banner</a>
-<small>Admin key</small><details><summary>Show / import</summary><input id="keybox" style="margin-top:8px"><div class="row"><button id="keycopy">Copy</button><button id="keyset">Use key</button></div></details>
+
 </nav>
 <main>
 <div id="top"><b>Booth:</b><select id="sel"></select><button id="ren">Rename</button><button id="rem" class="d">Remove</button><span id="bindmsg" style="opacity:.7"></span></div>
@@ -90,77 +90,9 @@ table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{padding:8px;bor
 <div id="modal"><div class="card"><div class="row" style="margin:0 0 10px;justify-content:space-between"><h3>Transaction Logs & Test Removal</h3><button id="txclose">×</button></div>
 <table><thead><tr><th>Date & Time</th><th>Booth</th><th>Cost</th><th>Status</th><th></th></tr></thead><tbody id="txbody"></tbody></table></div></div>
 <div id="toast"></div>
-<script>
-const $=id=>document.getElementById(id),php=n=>'₱'+(+n||0).toFixed(2);
-let KEY=localStorage.adminKey;if(!KEY){KEY=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');localStorage.adminKey=KEY}
-$('keybox').value=KEY;
-$('keycopy').onclick=()=>navigator.clipboard.writeText(KEY).then(()=>toast('Key copied'));
-$('keyset').onclick=()=>{const v=$('keybox').value.trim();if(v.length>=16){localStorage.adminKey=v;location.reload()}};
-const api=(p,b)=>fetch('api/admin/'+p,{method:b?'POST':'GET',headers:{'x-admin':KEY,'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined}).then(r=>r.json().catch(()=>({}))).catch(()=>({error:'network'}));
-let tt;function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',2200)}
-let sel=localStorage.adminSel||'all',D=null,filled=null;
-
-// nav
-document.querySelectorAll('#side a').forEach(a=>a.onclick=()=>{document.querySelectorAll('#side a').forEach(x=>x.classList.toggle('on',x===a));document.querySelectorAll('section').forEach(s=>s.classList.toggle('show',s.dataset.t===a.dataset.t));$('side').classList.remove('open')});
-$('menu').onclick=()=>$('side').classList.toggle('open');
-
-// bind via QR
-(async()=>{const t=new URLSearchParams(location.search).get('bind');if(!t)return;
- const r=await api('bind',{token:t});history.replaceState(null,'',location.pathname);
- if(r.id){sel=r.id;localStorage.adminSel=sel;toast('Booth bound ✓')}else toast('QR expired. Reopen it on the booth.');refresh(true)})();
-
-async function refresh(force){
- D=await api('overview?booth='+encodeURIComponent(sel));
- if(D.error==='network'){return}
- const list=D.booths||[];
- if(sel!=='all'&&!list.find(b=>b.id===sel)){sel='all';D=await api('overview?booth=all')}
- const s=$('sel');if(s.dataset.sig!==JSON.stringify(list.map(b=>[b.id,b.name]))||force){
-  s.dataset.sig=JSON.stringify(list.map(b=>[b.id,b.name]));
-  s.innerHTML='<option value="all">🌐 All Booths (Overall Fleet Data)</option>'+list.map(b=>`<option value="${b.id}">${b.name.replace(/</g,'&lt;')}</option>`).join('');s.value=sel}
- $('bindmsg').textContent=list.length?'':'No booth yet. Scan the QR shown on a booth to bind it.';
- const t=D.stats||{};
- $('s_sess').textContent=t.sessions||0;$('s_paper').textContent=t.paper||0;$('s_used').textContent=t.paperUsed||0;$('s_gross').textContent=php(t.gross);$('s_net').textContent=php(t.net);
- $('idle').textContent=(t.idleMins||0)+' mins';$('peak').textContent=t.peak||'N/A';
- $('lastc').textContent='Last Customer Session: '+(t.last?new Date(t.last).toLocaleString():'Never');
- $('ecalc').textContent=`Daily: ${php(t.daily)} | Weekly: ${php(t.weekly)} | Monthly: ${php(t.monthly)}`;
- const rows=sel==='all'?list:list.filter(b=>b.id===sel);
- $('tele').innerHTML=rows.length?rows.map(b=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><span class="badge ${b.online?'on':'off'}">${b.online?'ONLINE':'OFFLINE'}</span> <b>${b.name.replace(/</g,'&lt;')}</b>
-  <div style="opacity:.7;margin-top:6px;font-size:.9rem">Last Active: ${b.lastActive?new Date(b.lastActive).toLocaleString():'Never'}<br>IP Address: ${b.ip||'N/A'}<br>State: ${b.state||'N/A'}<br>Paper: ${b.paper}${b.maintenance?' · <b>Maintenance</b>':''}</div></div>`).join(''):'<span class="badge off">OFFLINE</span> No booths bound.';
- const key=sel;if(force||filled!==key){filled=key;fill()}
- toggles();
-}
-function fill(){const s=D.settings||{},e=s.exp||{};
- $('pk').value=s.pk||'';$('sk').value='';$('sk').placeholder=s.skSet?'saved ✓ (enter to replace)':'';
- $('price').value=s.price??'';$('rentamt').value=s.rentAmount||'';$('pcost').value=s.paperCost??'';$('icost').value=s.inkCost??'';
- $('e_start').value=e.start||'';$('e_elec').value=e.elec||'';$('e_net').value=e.net||'';$('e_load').value=e.loadExp||'';$('e_other').value=e.other||'';
- $('btext').value=(s.banner||{}).text||''}
-function toggles(){const s=D.settings||{};
- $('renttog').textContent=(s.rentMode?'Disable':'Enable')+' Rent Mode';
- $('edittog').textContent=(s.editMode?'Disable':'Enable')+' Edit Mode';
- $('maintog').textContent=(s.manualMaint?'Disable':'Enable')+' Maintenance Mode'}
-$('sel').onchange=e=>{sel=e.target.value;localStorage.adminSel=sel;refresh(true)};
-const patch=async(p,msg)=>{const r=await api('settings',{booth:sel,patch:p});toast(r.error?'Failed':msg||'Saved');refresh(true)};
-$('ren').onclick=async()=>{if(sel==='all')return toast('Pick a booth');const n=prompt('Booth name',$('sel').selectedOptions[0].textContent);if(n){await api('rename',{booth:sel,name:n});refresh(true)}};
-$('rem').onclick=async()=>{if(sel==='all')return toast('Pick a booth');if(confirm('Remove this booth from your dashboard?')){await api('unbind',{booth:sel});sel='all';refresh(true)}};
-$('pmsave').onclick=async()=>{const r=await api('paymongo',{booth:sel,pk:$('pk').value,sk:$('sk').value});toast(r.error?'Failed':'Keys saved');refresh(true)};
-$('pmtest').onclick=async()=>{const r=await api('paymongo/test',{booth:sel});toast(r.ok?'Key works ✓':'Failed: '+(r.error||''))};
-$('pricesave').onclick=()=>patch({price:$('price').value},'Price updated');
-$('rentsave').onclick=async()=>{await api('rent',{booth:sel,amount:$('rentamt').value});toast('Rent saved');refresh(true)};
-$('renttog').onclick=()=>patch({rentMode:!(D.settings||{}).rentMode});
-$('edittog').onclick=()=>patch({editMode:!(D.settings||{}).editMode});
-$('pstock').onclick=async()=>{await api('paper',{booth:sel,delta:$('pdelta').value});$('pdelta').value='';toast('Stock updated');refresh(true)};
-$('csave').onclick=()=>patch({paperCost:$('pcost').value,inkCost:$('icost').value},'Unit costs saved');
-$('esave').onclick=()=>patch({exp:{start:$('e_start').value,elec:$('e_elec').value,net:$('e_net').value,loadExp:$('e_load').value,other:$('e_other').value}},'Expenses saved');
-$('bshow').onclick=()=>patch({banner:{text:$('btext').value,show:true}},'Banner shown');
-$('bhide').onclick=()=>patch({banner:{text:$('btext').value,show:false}},'Banner hidden');
-$('reload').onclick=async()=>{await api('cmd',{booth:sel,cmd:'reload'});toast('Reload sent')};
-$('maintog').onclick=()=>patch({manualMaint:!(D.settings||{}).manualMaint});
-
-// transactions
-async function loadTx(){const rows=await api('tx?booth='+encodeURIComponent(sel));
- $('txbody').innerHTML=Array.isArray(rows)&&rows.length?rows.map(r=>`<tr><td>${new Date(r.t).toLocaleString()}</td><td>${r.name.replace(/</g,'&lt;')}</td><td>${php(r.cost)}</td><td>${r.status}</td><td><button class="d" data-b="${r.booth}" data-t="${r.id}">Delete</button></td></tr>`).join(''):'<tr><td colspan="5">No transactions</td></tr>'}
-$('txopen').onclick=()=>{$('modal').style.display='grid';loadTx()};$('txclose').onclick=()=>$('modal').style.display='none';
-$('txbody').onclick=async e=>{const b=e.target.closest('button');if(!b)return;await api('tx/delete',{booth:b.dataset.b,tx:b.dataset.t});loadTx();refresh()};
-
-refresh(true);setInterval(()=>refresh(false),5000);
-</script></body></html>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="admin.js"></script></body></html>

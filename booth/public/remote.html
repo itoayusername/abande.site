@@ -29,32 +29,8 @@ img{width:100%;border-radius:6px;display:block}a.btn{display:block;text-align:ce
 <div class="card"><h2>Frame colour</h2><div class="row" id="colors"></div></div>
 <div class="card"><h2>Filter</h2><div class="row" id="filters"></div></div>
 <div class="card"><h2>Caption</h2><input id="cap" maxlength="28" placeholder="Add a caption"></div>
-<script>
-const ROOM=new URLSearchParams(location.search).get('room');
-const LAYOUTS=[['duo','Duo · 2'],['strip3','Strip · 3'],['strip4','Strip · 4'],['grid4','Grid · 2×2'],['big6','Big · 6']];
-const COLORS=['#ffffff','#111111','#f7c6d0','#c9e4de','#cdb4db','#ffd6a5','#bde0fe','#e63946','#2a6f4e','#f4e285'];
-const FILTERS=['Normal','B&W','Sepia','Warm','Cool'];
-let cfg={layout:'strip4',color:'#ffffff',filter:'Normal',caption:''},state='offline';
-const $=id=>document.getElementById(id);
-const send=m=>fetch('msg?room='+ROOM,{method:'POST',body:JSON.stringify({...m,from:'remote'})}).catch(()=>{});
-function ui(){
- const mk=(el,items,on,pick,txt)=>{el.innerHTML='';items.forEach(it=>{const b=document.createElement('button');txt(b,it);if(on(it))b.classList.add('on');b.onclick=()=>{pick(it);send({type:'config',cfg});ui()};el.appendChild(b)})};
- mk($('layouts'),LAYOUTS,l=>l[0]===cfg.layout,l=>cfg.layout=l[0],(b,l)=>b.textContent=l[1]);
- mk($('filters'),FILTERS,f=>f===cfg.filter,f=>cfg.filter=f,(b,f)=>b.textContent=f);
- $('colors').innerHTML='';COLORS.forEach(c=>{const b=document.createElement('button');b.className='sw'+(c===cfg.color?' on':'');b.style.background=c;b.setAttribute('aria-label',c);b.onclick=()=>{cfg.color=c;send({type:'config',cfg});ui()};$('colors').appendChild(b)});
-}
-$('cap').oninput=e=>{cfg.caption=e.target.value;clearTimeout(window.t);window.t=setTimeout(()=>send({type:'config',cfg}),300)};
-$('go').onclick=()=>{$('res').classList.add('hide');send({type:'start'})};
-$('cancel').onclick=()=>send({type:'reset'});
-$('reset').onclick=()=>{$('res').classList.add('hide');send({type:'reset'})};
-const label={idle:'Ready',paying:'Waiting for payment…',shooting:'Taking photos…',done:'Done!',offline:'Booth offline'};
-function status(extra){$('st').textContent=state==='shooting'&&extra?`Photo ${extra.progress} of ${extra.total}`:label[state]||state;$('go').disabled=state!=='idle'&&state!=='done';$('cancel').classList.toggle('hide',state!=='paying')}
-const es=new EventSource('events?room='+ROOM);
-es.onopen=()=>send({type:'hello'});
-es.onerror=()=>{state='offline';status()};
-es.onmessage=e=>{const m=JSON.parse(e.data);if(m.from==='server'&&m.type==='offline'){state='offline';status();return}if(m.from==='server'&&m.type==='settings'){window.price=m.settings.price;return}if(m.from!=='booth'||m.type!=='state')return;
- state=m.state;if(m.cfg){cfg=m.cfg;$('cap').value=cfg.caption||'';ui()}
- if(m.img){$('img').src=m.img;$('save').href=m.img;$('res').classList.remove('hide')}
- status(m)};
-ui();status();
-</script></body></html>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="remote.js"></script></body></html>

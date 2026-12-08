@@ -36,147 +36,15 @@ body.idle #qrbox svg{width:min(40vh,300px);height:min(40vh,300px)}
 <div id="banner"><span id="bt"></span></div><div id="chip">● OFFLINE</div>
 <div id="idle"><h1>Photobooth</h1><p style="font-size:1.4rem;margin:0 0 330px">Scan the code with your phone to start</p></div>
 <div id="result"><canvas id="out"></canvas></div>
-<div id="qrbox"><div id="qr"></div><div>Scan to control</div></div>
+<div id="qrbox"><div id="qr"></div><div id="qrlabel">Scan to control</div></div>
 
 <div class="ov" id="maint"><h2>Under maintenance</h2><p>We’ll be back shortly.</p></div>
 <div class="ov" id="payov"><h2 id="paym">Preparing payment…</h2><div class="q" id="payqr"></div><button id="paycancel">Cancel</button></div>
 <div class="ov" id="bindov"><h2>Admin setup</h2><p id="bindtxt">Scan with the admin app to bind this booth.</p><div class="q" id="bq"></div>
  <div style="display:flex;gap:10px"><button id="bindclose">Close</button><button id="bindskip">Don’t show on next start</button></div></div>
-<script>
-const LAYOUTS={duo:{n:2,cols:1},strip3:{n:3,cols:1},strip4:{n:4,cols:1},grid4:{n:4,cols:2},big6:{n:6,cols:2}};
-const FILTERS={Normal:'none','B&W':'grayscale(1) contrast(1.1)',Sepia:'sepia(.8) contrast(1.05)',Warm:'saturate(1.3) hue-rotate(-10deg) brightness(1.05)',Cool:'saturate(1.1) hue-rotate(15deg)'};
-const cfg={layout:'strip4',color:'#ffffff',filter:'Normal',caption:''};
-let S={price:0,rentMode:false,editMode:false,qrPos:null,banner:{text:'',show:false},maintenance:false},bound=false;
-let state='idle',shots=[],busy=false,resetT=null,payCancel=false,bindChecked=false;
-const $=id=>document.getElementById(id),wait=ms=>new Promise(r=>setTimeout(r,ms)),IDLE_RESET_MS=45000,WEEK=7*864e5;
-const rand=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
-const LS=k=>+localStorage.getItem(k)||0;
-
-const ROOM=new URLSearchParams(location.search).get('room')||localStorage.boothRoom||rand(10);localStorage.boothRoom=ROOM;
-const SECRET=localStorage.boothSecret||(localStorage.boothSecret=rand(32));
-const H={'Content-Type':'application/json','x-booth':SECRET};
-const api=(p,b={})=>fetch('api/booth/'+p,{method:'POST',headers:H,body:JSON.stringify({...b,id:ROOM})}).then(r=>r.ok?r.json():null).catch(()=>null);
-function mk(el,text){const q=qrcode(0,'M');q.addData(text);q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}
-mk($('qr'),new URL('remote.html?room='+ROOM,location.href).href);
-
-function send(m){m.from='booth';return fetch('msg?room='+ROOM,{method:'POST',headers:H,body:JSON.stringify(m)}).catch(()=>{})}
-function pushState(extra){send({type:'state',state,cfg,...extra})}
-function setState(s){state=s;document.body.classList.toggle('idle',s==='idle');$('idle').style.display=s==='idle'?'flex':'none';$('result').style.display=s==='done'?'grid':'none';pushState()}
-
-// ---- settings from admin ----
-function applySettings(s){
- S=s;
- $('banner').style.display=s.banner&&s.banner.show&&s.banner.text?'block':'none';$('bt').textContent=s.banner?s.banner.text:'';
- $('maint').style.display=s.maintenance?'flex':'none';
- const q=$('qrbox');q.classList.toggle('edit',!!s.editMode);
- if(s.qrPos){Object.assign(q.style,{left:s.qrPos.x+'%',top:s.qrPos.y+'%',right:'auto',bottom:'auto',transform:'none'})}
- else ['left','top','right','bottom','transform'].forEach(k=>q.style[k]='');
-}
-// drag QR (edit mode only)
-(()=>{const q=$('qrbox');let d=null;
- q.addEventListener('pointerdown',e=>{if(!S.editMode)return;d={dx:e.clientX-q.offsetLeft,dy:e.clientY-q.offsetTop};q.setPointerCapture(e.pointerId);e.preventDefault()});
- q.addEventListener('pointermove',e=>{if(!d)return;const x=Math.min(innerWidth-q.offsetWidth,Math.max(0,e.clientX-d.dx)),y=Math.min(innerHeight-q.offsetHeight,Math.max(0,e.clientY-d.dy));Object.assign(q.style,{left:x+'px',top:y+'px',right:'auto',bottom:'auto',transform:'none'})});
- q.addEventListener('pointerup',()=>{if(!d)return;d=null;const x=q.offsetLeft/innerWidth*100,y=q.offsetTop/innerHeight*100;S.qrPos={x,y};api('qrpos',{x,y})})})();
-
-// ---- connection / heartbeat ----
-const setOnline=on=>{$('chip').style.display=on?'none':'block'};
-async function hb(){
- const r=await api('hb',{state});setOnline(!!r);if(!r)return;
- bound=r.bound;applySettings(r.settings);
- if(!bindChecked){bindChecked=true;if(shouldBind())showBind()}
- if(bound&&$('bindov').style.display==='flex')closeBind();
-}
-hb();setInterval(hb,15000);
-
-// ---- admin bind QR (weekly; skippable when no admin yet) ----
-function shouldBind(){const now=Date.now();return bound?now>=LS('nextBind'):now>=LS('skipUntil')}
-async function showBind(){
- const r=await api('bind');if(!r)return;
- mk($('bq'),new URL('admin.html?bind='+ROOM+'.'+r.code,location.href).href);
- $('bindtxt').textContent=bound?'Add another admin: scan with the admin app.':'No admin yet. Scan with the admin app to bind this booth.';
- $('bindskip').style.display=bound?'none':'';
- $('bindov').style.display='flex';localStorage.nextBind=Date.now()+WEEK;
-}
-function closeBind(){$('bindov').style.display='none'}
-$('bindclose').onclick=closeBind;
-$('bindskip').onclick=()=>{localStorage.skipUntil=Date.now()+WEEK;closeBind()};
-
-// ---- relay messages ----
-const es=new EventSource('events?room='+ROOM);
-es.onmessage=e=>{
- const m=JSON.parse(e.data);
- if(m.from==='server'){if(m.type==='settings')applySettings(m.settings);if(m.type==='cmd'&&m.cmd==='reload')location.reload();return}
- if(m.from!=='remote')return;
- if(m.type==='hello')pushState();
- if(m.type==='config'&&m.cfg){Object.assign(cfg,m.cfg);applyFilter();pushState()}
- if(m.type==='start')run();
- if(m.type==='reset'){payCancel=true;reset()}
-};
-function applyFilter(){$('v').style.filter=FILTERS[cfg.filter]||'none'}
-
-// ---- camera ----
-(async()=>{
- try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:960}},audio:false});
-  $('v').srcObject=s;await $('v').play();setState('idle')}
- catch{$('err').textContent='Camera blocked. Allow camera access and reload (HTTPS required).'}
-})();
-addEventListener('keydown',e=>{if(e.code==='Space')run()});
-function reset(){clearTimeout(resetT);if(busy)return;shots=[];$('prog').textContent='';setState('idle')}
-
-// ---- payment ----
-async function collect(){
- if(!(S.price>0)||S.rentMode)return '';
- state='paying';pushState();$('payov').style.display='flex';$('payqr').innerHTML='';$('paym').textContent='Preparing payment…';
- const end=()=>{$('payov').style.display='none'};
- const r=await api('pay');
- if(!r||!r.qr){$('paym').textContent=r&&r.error==='no_keys'?'Payments not set up':'Payment unavailable';await wait(3000);end();return null}
- $('payqr').innerHTML='<img src="'+r.qr+'" alt="Payment QR">';
- $('paym').textContent='Pay ₱'+S.price.toFixed(2)+' with any bank or e-wallet';
- payCancel=false;const until=Date.now()+180000;
- while(Date.now()<until&&!payCancel){
-  await wait(2500);const s=await api('paystatus',{tx:r.tx});
-  if(s&&s.status==='paid'){end();return r.tx}
-  if(s&&s.status==='expired')break;
- }
- await api('paycancel',{tx:r.tx});end();return null;
-}
-$('paycancel').onclick=()=>{payCancel=true};
-
-// ---- session ----
-async function run(){
- if(busy||S.maintenance)return;busy=true;clearTimeout(resetT);
- const tx=await collect();
- if(tx===null){busy=false;setState('idle');return}
- shots=[];$('result').style.display='none';$('idle').style.display='none';document.body.classList.remove('idle');
- const L=LAYOUTS[cfg.layout]||LAYOUTS.strip4;
- for(let i=0;i<L.n;i++){
-  state='shooting';pushState({progress:i+1,total:L.n});$('prog').textContent='Photo '+(i+1)+' of '+L.n;
-  for(let s=3;s>0;s--){$('count').textContent=s;await wait(1000)}
-  $('count').textContent='';snap();$('flash').style.opacity=1;await wait(120);$('flash').style.opacity=0;await wait(800);
- }
- $('prog').textContent='';busy=false;
- render($('out'));$('result').style.display='grid';state='done';
- pushState({img:$('out').toDataURL('image/jpeg',.88)});
- api('session',{tx}).then(r=>{if(r)applySettings(r.settings)});
- resetT=setTimeout(reset,IDLE_RESET_MS);
-}
-function snap(){
- const v=$('v'),w=v.videoWidth,h=v.videoHeight,tw=Math.min(w,h*4/3),th=tw*3/4;
- const c=document.createElement('canvas');c.width=1200;c.height=900;const x=c.getContext('2d');
- x.filter=FILTERS[cfg.filter]||'none';x.translate(1200,0);x.scale(-1,1);
- x.drawImage(v,(w-tw)/2,(h-th)/2,tw,th,0,0,1200,900);shots.push(c);
-}
-function lum(h){const n=parseInt(h.slice(1),16);return(.299*(n>>16)+.587*((n>>8)&255)+.114*(n&255))/255}
-function render(cv){
- const L=LAYOUTS[cfg.layout]||LAYOUTS.strip4,x=cv.getContext('2d');
- const P=30,G=22,pw=L.cols===1?540:330,ph=pw*3/4,rows=Math.ceil(L.n/L.cols);
- const W=P*2+L.cols*pw+(L.cols-1)*G,H=P+rows*(ph+G)+70;cv.width=W;cv.height=H;
- x.fillStyle=cfg.color;x.fillRect(0,0,W,H);
- shots.forEach((s,i)=>x.drawImage(s,P+(i%L.cols)*(pw+G),P+Math.floor(i/L.cols)*(ph+G),pw,ph));
- x.fillStyle=lum(cfg.color)<.5?'#fff':'#222';x.textAlign='center';
- x.font='italic 26px Georgia,serif';x.fillText(cfg.caption||'booth',W/2,H-34);
- x.font='14px Trebuchet MS,sans-serif';x.globalAlpha=.7;
- x.fillText(new Date().toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}),W/2,H-12);
-}
-applyFilter();
-</script></body></html>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="booth.js"></script></body></html>
