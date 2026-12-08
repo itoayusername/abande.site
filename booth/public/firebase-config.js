@@ -1,7 +1,7 @@
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyCUrJbLfGxkHeH4WlKzPejcCor0a9On-G0",
   authDomain: "jia-photo-booth.firebaseapp.com",
-  databaseURL: "https://jia-photo-booth-default-rtdb.firebaseio.com",
+  databaseURL: "https://jia-photo-booth-default-rtdb.asia-southeast1.firebasedatabase.app",
   projectId: "jia-photo-booth",
   storageBucket: "jia-photo-booth.firebasestorage.app",
   messagingSenderId: "839801931899",
