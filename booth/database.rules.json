@@ -1,0 +1,92 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "admins": {
+      "$uid": {
+        "booths": {
+          ".read": "auth != null && auth.uid === $uid",
+          "$id": {
+            ".write": "auth != null && auth.uid === $uid && (!newData.exists() || root.child('booths').child($id).child('admins').child(auth.uid).exists())"
+          }
+        }
+      }
+    },
+    "booths": {
+      "$id": {
+        "owner": {
+          ".read": "auth != null",
+          ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid) || data.val() === auth.uid)"
+        },
+        "name": {
+          ".read": "auth != null",
+          ".write": "auth != null && (root.child('booths').child($id).child('owner').val() === auth.uid || root.child('booths').child($id).child('admins').child(auth.uid).exists())"
+        },
+        "admins": {
+          ".read": "auth != null && (root.child('booths').child($id).child('owner').val() === auth.uid || root.child('booths').child($id).child('admins').child(auth.uid).exists())",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && newData.isString() && root.child('booths').child($id).child('bind').child(newData.val()).val() > now || auth.uid === $uid && !newData.exists()"
+          }
+        },
+        "bind": {
+          "$code": {
+            ".write": "auth != null && root.child('booths').child($id).child('owner').val() === auth.uid"
+          }
+        },
+        "live": {
+          ".read": "auth != null",
+          ".write": "auth != null && root.child('booths').child($id).child('owner').val() === auth.uid"
+        },
+        "img": {
+          ".read": "auth != null",
+          ".write": "auth != null && root.child('booths').child($id).child('owner').val() === auth.uid"
+        },
+        "hb": {
+          ".read": "auth != null",
+          ".write": "auth != null && root.child('booths').child($id).child('owner').val() === auth.uid"
+        },
+        "info": {
+          ".read": "auth != null && root.child('booths').child($id).child('admins').child(auth.uid).exists()",
+          ".write": "auth != null && root.child('booths').child($id).child('owner').val() === auth.uid"
+        },
+        "inbox": {
+          ".read": "auth != null && root.child('booths').child($id).child('owner').val() === auth.uid",
+          ".write": "auth != null && root.child('booths').child($id).child('owner').val() === auth.uid",
+          "$k": {
+            ".write": "auth != null && ((!data.exists() && newData.exists()) || (root.child('booths').child($id).child('owner').val() === auth.uid && !newData.exists()))",
+            ".validate": "newData.hasChildren(['type','t']) && newData.child('type').val().matches(/^(hello|config|start|reset)$/) && (!newData.child('cfg').exists() || (newData.child('cfg/layout').val().matches(/^(duo|strip3|strip4|grid4|big6)$/) && newData.child('cfg/color').val().matches(/^#[0-9a-fA-F]{6}$/) && newData.child('cfg/filter').val().matches(/^(Normal|B&W|Sepia|Warm|Cool)$/) && newData.child('cfg/caption').val().length <= 28))"
+          }
+        },
+        "settings": {
+          ".read": "auth != null",
+          ".write": "auth != null && root.child('booths').child($id).child('admins').child(auth.uid).exists()"
+        },
+        "qrPos": {
+          ".read": "auth != null",
+          ".write": "auth != null && (root.child('booths').child($id).child('owner').val() === auth.uid || root.child('booths').child($id).child('admins').child(auth.uid).exists())"
+        },
+        "stock": {
+          ".read": "auth != null && (root.child('booths').child($id).child('owner').val() === auth.uid || root.child('booths').child($id).child('admins').child(auth.uid).exists())",
+          ".write": "auth != null && (root.child('booths').child($id).child('owner').val() === auth.uid || root.child('booths').child($id).child('admins').child(auth.uid).exists())"
+        },
+        "exp": {
+          ".read": "auth != null && root.child('booths').child($id).child('admins').child(auth.uid).exists()",
+          ".write": "auth != null && root.child('booths').child($id).child('admins').child(auth.uid).exists()"
+        },
+        "keys": {
+          ".read": "auth != null && root.child('booths').child($id).child('admins').child(auth.uid).exists()",
+          ".write": "auth != null && root.child('booths').child($id).child('admins').child(auth.uid).exists()"
+        },
+        "secrets": {
+          ".write": "auth != null && root.child('booths').child($id).child('admins').child(auth.uid).exists()"
+        },
+        "tx": {
+          ".read": "auth != null && (root.child('booths').child($id).child('owner').val() === auth.uid || root.child('booths').child($id).child('admins').child(auth.uid).exists())",
+          "$t": {
+            ".write": "auth != null && (root.child('booths').child($id).child('admins').child(auth.uid).exists() || (root.child('booths').child($id).child('owner').val() === auth.uid && ((!data.exists() && (newData.child('status').val() === 'free' || newData.child('status').val() === 'pending')) || (data.exists() && newData.child('status').val() === data.child('status').val()))))"
+          }
+        }
+      }
+    }
+  }
+}
