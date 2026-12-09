@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JIA-AI — Multi-Business AI-First Support &amp; Live Handoff</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1120;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header.topbar {
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: 0.2px;
+    }
+
+    .brand-title span {
+      color: var(--accent);
+    }
+
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    select, input[type="text"], input[type="number"], textarea {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.875rem;
+      font-family: inherit;
+    }
+
+    select:focus, input:focus, textarea:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    button {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+      background: #273549;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #082f49;
+      border-color: var(--accent);
+    }
+
+    button.primary:hover {
+      background: #7dd3fc;
+    }
+
+    button.success {
+      background: var(--accent-2);
+      color: #052e16;
+      border-color: var(--accent-2);
+    }
+
+    button.warn {
+      background: var(--warn);
+      color: #271502;
+      border-color: var(--warn);
+    }
+
+    button.small {
+      padding: 4px 8px;
+      font-size: 0.78rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--panel);
+    }
+
+    .badge.ai { border-color: #0284c7; color: #7dd3fc; background: rgba(2, 132, 199, 0.15); }
+    .badge.wait { border-color: #d97706; color: #fcd34d; background: rgba(217, 119, 6, 0.15); }
+    .badge.agent { border-color: #16a34a; color: #86efac; background: rgba(22, 163, 74, 0.15); }
+    .badge.resolved { border-color: #64748b; color: #cbd5e1; background: rgba(100, 116, 139, 0.15); }
+
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(340px, 1fr) minmax(380px, 1.15fr);
+      gap: 14px;
+      padding: 14px 18px 20px;
+      max-width: 1520px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 17, 32, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .memory-strip {
+      padding: 10px 14px;
+      background: rgba(15, 23, 42, 0.7);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .memory-strip strong {
+      color: var(--text);
+    }
+
+    .chat-log {
+      flex: 1;
+      min-height: 300px;
+      max-height: 460px;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .msg {
+      max-width: 84%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .msg.customer {
+      align-self: flex-end;
+      background: #0284c7;
+      color: #fff;
+    }
+
+    .msg.jia_bot {
+      align-self: flex-start;
+      background: #1e293b;
+      border: 1px solid #38bdf8;
+    }
+
+    .msg.agent {
+      align-self: flex-start;
+      background: #14532d;
+      border: 1px solid #4ade80;
+    }
+
+    .msg.system {
+      align-self: center;
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--muted);
+      font-size: 0.78rem;
+      max-width: 95%;
+      text-align: center;
+    }
+
+    .msg-meta {
+      font-size: 0.7rem;
+      opacity: 0.75;
+      margin-bottom: 3px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .chat-footer {
+      padding: 12px 14px;
+      border-top: 1px solid var(--border);
+      background: rgba(11, 17, 32, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .input-row input {
+      flex: 1;
+    }
+
+    .quick-prompts {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel-2);
+    }
+
+    .tab-btn {
+      flex: 1;
+      border: none;
+      border-radius: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      padding: 10px;
+      font-size: 0.85rem;
+    }
+
+    .tab-btn.active {
+      border-bottom-color: var(--accent);
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .tab-pane {
+      display: none;
+      padding: 14px;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      max-height: 590px;
+    }
+
+    .tab-pane.active {
+      display: flex;
+    }
+
+    .suggestion-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .suggestion-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .kb-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .kb-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+      font-size: 0.83rem;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kb-item-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      max-width: 640px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .row-inline {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-group">
+      <div class="brand-title">JIA-<span>AI</span> Console</div>
+      <div class="field" style="flex-direction: row; align-items: center; gap: 6px;">
+        <label for="businessSelect" style="margin:0;">Business:</label>
+        <select id="businessSelect"></select>
+        <button type="button" id="openBizModalBtn" class="small">+ Business</button>
+      </div>
+      <div class="field" style="flex-direction: row; align-items: center; gap: 6px;">
+        <label for="customerSelect" style="margin:0;">Customer:</label>
+        <select id="customerSelect"></select>
+        <button type="button" id="newCustomerBtn" class="small">+ Visitor</button>
+      </div>
+    </div>
+
+    <div class="controls-group">
+      <span id="connStatusBadge" class="badge ai">Mode: Local Storage</span>
+      <button type="button" id="openFirebaseModalBtn" class="small">Dual-Firebase Setup</button>
+      <button type="button" id="resetDemoBtn" class="small">Reset Demo</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- LEFT: AI-First Customer Chat -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title" id="chatHeaderTitle">Customer Chat — JIA Frontline</div>
+          <div class="hint" id="embedUrlHint"></div>
+        </div>
+        <div class="row-inline">
+          <span id="threadStatusBadge" class="badge ai">AI_ACTIVE</span>
+          <button type="button" id="endSessionBtn" class="small">End &amp; Save Memory</button>
+        </div>
+      </div>
+
+      <div class="memory-strip" id="customerMemoryStrip"></div>
+
+      <div class="chat-log" id="chatLog"></div>
+
+      <div class="chat-footer">
+        <div class="quick-prompts">
+          <button type="button" class="small quick-msg" data-text="How much is your rate?">How much is your rate?</button>
+          <button type="button" class="small quick-msg" data-text="What are your opening hours?">Opening hours?</button>
+          <button type="button" class="small quick-msg" data-text="I need a refund for my order">Request refund</button>
+          <button type="button" class="small quick-msg" data-text="Talk to a live agent please">Live agent</button>
+        </div>
+        <form class="input-row" id="customerForm">
+          <input type="text" id="customerInput" placeholder="Type a message as the customer..." autocomplete="off" required />
+          <button type="submit" class="primary">Send</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- RIGHT: Live Agent Handoff & Knowledge Base -->
+    <section class="card">
+      <div class="tabs">
+        <button type="button" class="tab-btn active" data-tab="agentTab">Live Agent &amp; Drafts</button>
+        <button type="button" class="tab-btn" data-tab="kbTab">Knowledge Base (<span id="kbCountLabel">0</span>)</button>
+      </div>
+
+      <div class="tab-pane active" id="agentTab">
+        <div class="row-inline" style="justify-content: space-between;">
+          <span class="hint">Click a suggested match to load into the editable box below.</span>
+          <button type="button" id="returnToAiBtn" class="small warn">Return Thread to JIA</button>
+        </div>
+
+        <div id="suggestionsContainer" class="kb-list"></div>
+
+        <form id="agentForm" class="field" style="gap: 8px; margin-top: 4px;">
+          <label for="agentReplyBox">Editable Agent Response</label>
+          <textarea id="agentReplyBox" rows="3" placeholder="Select a suggestion above or write a custom reply for {{name}}..."></textarea>
+
+          <div class="row-inline" style="justify-content: space-between;">
+            <label class="row-inline" style="font-size: 0.82rem; color: var(--text); cursor: pointer;">
+              <input type="checkbox" id="teachJiaCheckbox" checked />
+              Teach JIA this reply for this business
+            </label>
+            <button type="submit" class="success">Send Agent Reply</button>
+          </div>
+
+          <div id="teachOptionsRow" class="row-inline">
+            <input type="text" id="teachTriggerInput" placeholder="Trigger question (auto-filled from customer msg)" style="flex: 1;" />
+            <input type="text" id="teachTagInput" placeholder="Intent tag (e.g. pricing)" style="width: 130px;" />
+            <label class="row-inline" style="font-size: 0.78rem; color: var(--muted);">
+              <input type="checkbox" id="teachAutoSendCheckbox" checked />
+              Auto-send
+            </label>
+          </div>
+        </form>
+      </div>
+
+      <div class="tab-pane" id="kbTab">
+        <form id="addKbForm" class="suggestion-card">
+          <div style="font-weight: 700; font-size: 0.86rem;">Add Scoped Reply Rule (<span id="kbBizBadge"></span>)</div>
+          <div class="row-inline">
+            <input type="text" id="kbTrigger" placeholder="Customer question / trigger" style="flex: 1;" required />
+            <input type="text" id="kbTag" placeholder="Tag (e.g. rates)" style="width: 120px;" />
+          </div>
+          <textarea id="kbReply" rows="2" placeholder="Approved reply (supports {{name}} and {{last_topic}})" required></textarea>
+          <div class="row-inline" style="justify-content: space-between;">
+            <label class="row-inline" style="font-size: 0.8rem;">
+              <input type="checkbox" id="kbAutoSend" checked />
+              Allow JIA auto-reply (uncheck to force human review/handoff)
+            </label>
+            <button type="submit" class="primary small">Save Rule</button>
+          </div>
+        </form>
+
+        <div id="kbListContainer" class="kb-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Business Manager Modal -->
+  <div class="modal-backdrop" id="bizModalBackdrop">
+    <div class="modal">
+      <div class="row-inline" style="justify-content: space-between;">
+        <div class="card-title">Register New Business (Isolated Tenant)</div>
+        <button type="button" class="small" data-close-modal="bizModalBackdrop">Close</button>
+      </div>
+      <p class="hint">
+        Each business gets its own isolated knowledge base, customer memory profiles, and chat state so identical questions never leak between businesses.
+      </p>
+      <form id="newBizForm" class="field" style="gap: 10px;">
+        <div class="field">
+          <label for="newBizName">Business Name</label>
+          <input type="text" id="newBizName" placeholder="e.g. Giga Click ReciBooth" required />
+        </div>
+        <div class="field">
+          <label for="newBizId">Unique Business ID (slug)</label>
+          <input type="text" id="newBizId" placeholder="e.g. biz_recibooth" required />
+        </div>
+        <div class="field">
+          <label for="newBizGreeting">First-Time Greeting</label>
+          <input type="text" id="newBizGreeting" value="Hi! I'm JIA. How can I help you with our service today?" required />
+        </div>
+        <div class="field">
+          <label for="newBizThreshold">Auto-Reply Confidence Threshold (0.10 - 1.00)</label>
+          <input type="number" id="newBizThreshold" step="0.05" min="0.1" max="1" value="0.55" required />
+        </div>
+        <div class="row-inline" style="justify-content: flex-end;">
+          <button type="submit" class="primary">Create &amp; Switch Business</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Dual-Firebase Modal -->
+  <div class="modal-backdrop" id="firebaseModalBackdrop">
+    <div class="modal">
+      <div class="row-inline" style="justify-content: space-between;">
+        <div class="card-title">Dual-Firebase Account Bridge Settings</div>
+        <button type="button" class="small" data-close-modal="firebaseModalBackdrop">Close</button>
+      </div>
+      <p class="hint">
+        Connect <strong>Account A</strong> (Live Chat Threads &amp; Employee Interactions) and <strong>Account B</strong> (JIA Knowledge Base &amp; Customer Memory). Both are scoped by <code>business_id</code>. Leave blank to stay in Local Storage mode.
+      </p>
+
+      <div class="field">
+        <label for="fbAccountAConfig">Firebase Account A Config (Live Chat App — JSON)</label>
+        <textarea id="fbAccountAConfig" rows="4" placeholder='{"apiKey":"...","authDomain":"...","projectId":"chat-account-a","appId":"..."}'></textarea>
+      </div>
+
+      <div class="field">
+        <label for="fbAccountBConfig">Firebase Account B Config (JIA Brain &amp; Customer Memory — JSON)</label>
+        <textarea id="fbAccountBConfig" rows="4" placeholder='{"apiKey":"...","authDomain":"...","projectId":"jia-brain-b","appId":"..."}'></textarea>
+      </div>
+
+      <div id="fbSaveFeedback" class="hint"></div>
+
+      <div class="row-inline" style="justify-content: space-between;">
+        <button type="button" id="clearFirebaseBtn" class="small">Use Local Storage Only</button>
+        <button type="button" id="saveFirebaseBtn" class="primary small">Save Configs</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "jia_ai_multibiz_v1";
+    const FB_CONFIG_KEY = "jia_ai_dualfb_v1";
+
+    function createSeedState() {
+      return {
+        activeBusinessId: "biz_giga_click",
+        activeCustomerId: "cust_new_1",
+        businesses: {
+          biz_giga_click: {
+            id: "biz_giga_click",
+            name: "Giga Click Selfie Studio",
+            greeting: "Hi! I'm JIA from Giga Click Selfie Studio. Ask me about rates, hours, or bookings!",
+            autoThreshold: 0.55
+          },
+          biz_jia_store: {
+            id: "biz_jia_store",
+            name: "JIA Online Gadget & Lifestyle Store",
+            greeting: "Hi! I'm JIA at JIA Online Store. Ask about shipping rates, store hours, or order help!",
+            autoThreshold: 0.55
+          }
+        },
+        customers: {
+          cust_new_1: {
+            id: "cust_new_1",
+            businessId: "biz_giga_click",
+            name: "New Visitor",
+            visitCount: 1,
+            lastSeenAt: null,
+            lastTopic: null,
+            lastStatus: null,
+            notes: "First-time guest"
+          },
+          cust_maria_gc: {
+            id: "cust_maria_gc",
+            businessId: "biz_giga_click",
+            name: "Maria Santos",
+            visitCount: 3,
+            lastSeenAt: new Date(Date.now() - 86400000).toISOString(),
+            lastTopic: "Birthday shoot package",
+            lastStatus: "resolved",
+            notes: "Prefers clear pricing breakdown"
+          },
+          cust_carlo_store: {
+            id: "cust_carlo_store",
+            businessId: "biz_jia_store",
+            name: "Carlo Reyes",
+            visitCount: 2,
+            lastSeenAt: new Date(Date.now() - 3600000 * 5).toISOString(),
+            lastTopic: "Metro Manila delivery rate",
+            lastStatus: "escalated",
+            notes: "Asked about same-day rider availability"
+          }
+        },
+        replyLogs: [
+          {
+            id: "kb_gc_1",
+            businessId: "biz_giga_click",
+            trigger: "How much is your rate?",
+            reply: "Hi {{name}}! Our Giga Click studio rates start at ₱399 for 15 mins (solo/duo) and ₱799 for 30 mins with instant prints.",
+            tag: "rates",
+            autoSend: true,
+            usageCount: 4
+          },
+          {
+            id: "kb_gc_2",
+            businessId: "biz_giga_click",
+            trigger: "What are your opening hours?",
+            reply: "We are open daily from 10:00 AM to 9:00 PM, including weekends and holidays.",
+            tag: "hours",
+            autoSend: true,
+            usageCount: 2
+          },
+          {
+            id: "kb_gc_3",
+            businessId: "biz_giga_click",
+            trigger: "I need a refund for my booking",
+            reply: "I understand you need help with a booking refund, {{name}}. Let me connect you with our studio coordinator to review your slot.",
+            tag: "refund",
+            autoSend: false,
+            usageCount: 1
+          },
+          {
+            id: "kb_st_1",
+            businessId: "biz_jia_store",
+            trigger: "How much is your rate?",
+            reply: "Hi {{name}}! Our standard shipping rate is ₱85 within Metro Manila and ₱140 for provincial orders.",
+            tag: "shipping_rate",
+            autoSend: true,
+            usageCount: 3
+          },
+          {
+            id: "kb_st_2",
+            businessId: "biz_jia_store",
+            trigger: "What are your opening hours?",
+            reply: "Our online support and order dispatch run Monday to Saturday, 9:00 AM to 6:00 PM.",
+            tag: "hours",
+            autoSend: true,
+            usageCount: 2
+          },
+          {
+            id: "kb_st_3",
+            businessId: "biz_jia_store",
+            trigger: "I need a refund for my order",
+            reply: "Let me escalate your order refund request for {{name}} to a live support specialist so they can check your order ID.",
+            tag: "refund",
+            autoSend: false,
+            usageCount: 0
+          }
+        ],
+        threads: {}
+      };
+    }
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          return JSON.parse(raw);
+        }
+      } catch (e) {
+        console.warn("Failed reading saved state:", e);
+      }
+      return createSeedState();
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function getUrlBusinessParam() {
+      const params = new URLSearchParams(window.location.search);
+      return params.get("business");
+    }
+
+    function applyInitialUrlBusiness() {
+      const paramBiz = getUrlBusinessParam();
+      if (paramBiz && state.businesses[paramBiz]) {
+        state.activeBusinessId = paramBiz;
+        const bizCust = Object.values(state.customers).find((c) => c.businessId === paramBiz);
+        if (bizCust) {
+          state.activeCustomerId = bizCust.id;
+        }
+      }
+    }
+
+    function getActiveBusiness() {
+      return state.businesses[state.activeBusinessId] || Object.values(state.businesses)[0];
+    }
+
+    function getBusinessCustomers(businessId) {
+      return Object.values(state.customers).filter((c) => c.businessId === businessId);
+    }
+
+    function getActiveCustomer() {
+      const biz = getActiveBusiness();
+      let cust = state.customers[state.activeCustomerId];
+      if (!cust || cust.businessId !== biz.id) {
+        const candidates = getBusinessCustomers(biz.id);
+        if (candidates.length > 0) {
+          cust = candidates[0];
+          state.activeCustomerId = cust.id;
+        } else {
+          cust = createVisitorForBusiness(biz.id, "Guest Visitor");
+          state.activeCustomerId = cust.id;
+        }
+      }
+      return cust;
+    }
+
+    function createVisitorForBusiness(businessId, customName) {
+      const id = "cust_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
+      const count = getBusinessCustomers(businessId).length + 1;
+      const newCust = {
+        id,
+        businessId,
+        name: customName || `Visitor #${count}`,
+        visitCount: 1,
+        lastSeenAt: null,
+        lastTopic: null,
+        lastStatus: null,
+        notes: "New chat session"
+      };
+      state.customers[id] = newCust;
+      return newCust;
+    }
+
+    function buildOpeningMessage(biz, customer) {
+      if (!customer || customer.visitCount <= 1 || !customer.lastSeenAt) {
+        return biz.greeting;
+      }
+      const namePart = customer.name ? `, ${customer.name}` : "";
+      const hoursAgo = Math.max(1, Math.floor((Date.now() - new Date(customer.lastSeenAt)) / 3600000));
+      const when = hoursAgo < 24 ? `${hoursAgo}h ago` : `${Math.floor(hoursAgo / 24)}d ago`;
+
+      if (customer.lastTopic && customer.lastStatus === "escalated") {
+        return `Welcome back${namePart}! Last time (${when}) at ${biz.name}, your chat on "${customer.lastTopic}" was escalated. Want to follow up on that or ask something new?`;
+      }
+      if (customer.lastTopic) {
+        return `Welcome back${namePart}! Good to see you again at ${biz.name}. Last time (${when}) we helped with "${customer.lastTopic}". How can I assist today?`;
+      }
+      return `Welcome back${namePart} to ${biz.name}! How can I help you today?`;
+    }
+
+    function getOrCreateThread(businessId, customerId) {
+      const key = `${businessId}__${customerId}`;
+      if (!state.threads[key]) {
+        const biz = state.businesses[businessId];
+        const cust = state.customers[customerId];
+        state.threads[key] = {
+          key,
+          businessId,
+          customerId,
+          status: "AI_ACTIVE",
+          handoffReason: null,
+          lastCustomerMessage: "",
+          suggestions: [],
+          messages: [
+            {
+              sender: "jia_bot",
+              text: buildOpeningMessage(biz, cust),
+              time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+            }
+          ]
+        };
+      }
+      return state.threads[key];
+    }
+
+    function tokenize(str = "") {
+      return str
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, " ")
+        .split(/\s+/)
+        .filter((w) => w.length > 1);
+    }
+
+    function personalizeText(template, customer) {
+      return (template || "")
+        .replace(/\{\{name\}\}/g, customer?.name || "there")
+        .replace(/\{\{last_topic\}\}/g, customer?.last_topic || "your previous inquiry");
+    }
+
+    function findMatches(query, businessId, limit = 3) {
+      const qTokens = new Set(tokenize(query));
+      if (qTokens.size === 0) return [];
+
+      const scopedLogs = state.replyLogs.filter((r) => r.businessId === businessId);
+
+      return scopedLogs
+        .map((log) => {
+          const rTokens = new Set(tokenize(`${log.tag || ""} ${log.trigger}`));
+          let overlap = 0;
+          for (const t of qTokens) {
+            if (rTokens.has(t)) overlap++;
+          }
+          const union = new Set([...qTokens, ...rTokens]).size || 1;
+          const score = Number((overlap / union).toFixed(2));
+          return { ...log, score };
+        })
+        .filter((item) => item.score >= 0.2)
+        .sort((a, b) => b.score - a.score || (b.usageCount || 0) - (a.usageCount || 0))
+        .slice(0, limit);
+    }
+
+    function appendMessage(thread, sender, text, extraMeta = "") {
+      thread.messages.push({
+        sender,
+        text,
+        extraMeta,
+        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+      });
+    }
+
+    function processCustomerMessage(text) {
+      const biz = getActiveBusiness();
+      const cust = getActiveCustomer();
+      const thread = getOrCreateThread(biz.id, cust.id);
+
+      thread.lastCustomerMessage = text;
+      appendMessage(thread, "customer", text);
+
+      const matches = findMatches(text, biz.id, 3);
+      thread.suggestions = matches;
+
+      if (thread.status !== "AI_ACTIVE") {
+        appendMessage(thread, "system", `Routed to live agent queue (${biz.name}). Top editable drafts updated.`);
+        saveState();
+        renderAll();
+        return;
+      }
+
+      const explicitHuman = /(agent|human|representative|person|live|staff)/i.test(text);
+      const best = matches[0];
+
+      if (!explicitHuman && best && best.score >= (biz.autoThreshold ?? 0.55) && best.autoSend) {
+        best.usageCount = (best.usageCount || 0) + 1;
+        const replyText = personalizeText(best.reply, cust);
+        appendMessage(thread, "jia_bot", replyText, `Match ${(best.score * 100).toFixed(0)}% · ${biz.name}`);
+      } else {
+        thread.status = "WAITING_FOR_AGENT";
+        thread.handoffReason = explicitHuman ? "user_requested" : "no_confident_match";
+        const reasonText = explicitHuman
+          ? `Transferring you to a live ${biz.name} team member right away.`
+          : `I didn't find a confident match for that in ${biz.name}'s guide—transferring you to a live agent now.`;
+        appendMessage(thread, "jia_bot", reasonText, "Handoff to Live Agent");
+        appendMessage(thread, "system", `Ticket escalated for ${biz.name}. Agent can edit suggested replies on the right.`);
+      }
+
+      saveState();
+      renderAll();
+    }
+
+    // DOM Elements
+    const businessSelect = document.getElementById("businessSelect");
+    const customerSelect = document.getElementById("customerSelect");
+    const chatHeaderTitle = document.getElementById("chatHeaderTitle");
+    const embedUrlHint = document.getElementById("embedUrlHint");
+    const threadStatusBadge = document.getElementById("threadStatusBadge");
+    const customerMemoryStrip = document.getElementById("customerMemoryStrip");
+    const chatLog = document.getElementById("chatLog");
+    const customerForm = document.getElementById("customerForm");
+    const customerInput = document.getElementById("customerInput");
+
+    const suggestionsContainer = document.getElementById("suggestionsContainer");
+    const agentForm = document.getElementById("agentForm");
+    const agentReplyBox = document.getElementById("agentReplyBox");
+    const teachJiaCheckbox = document.getElementById("teachJiaCheckbox");
+    const teachTriggerInput = document.getElementById("teachTriggerInput");
+    const teachTagInput = document.getElementById("teachTagInput");
+    const teachAutoSendCheckbox = document.getElementById("teachAutoSendCheckbox");
+    const returnToAiBtn = document.getElementById("returnToAiBtn");
+
+    const kbCountLabel = document.getElementById("kbCountLabel");
+    const kbBizBadge = document.getElementById("kbBizBadge");
+    const addKbForm = document.getElementById("addKbForm");
+    const kbListContainer = document.getElementById("kbListContainer");
+
+    function renderAll() {
+      const biz = getActiveBusiness();
+      const cust = getActiveCustomer();
+      const thread = getOrCreateThread(biz.id, cust.id);
+
+      // Business dropdown
+      businessSelect.innerHTML = "";
+      Object.values(state.businesses).forEach((b) => {
+        const opt = document.createElement("option");
+        opt.value = b.id;
+        opt.textContent = `${b.name} (${b.id})`;
+        if (b.id === biz.id) opt.selected = true;
+        businessSelect.appendChild(opt);
+      });
+
+      // Customer dropdown (filtered to active business)
+      const bizCustomers = getBusinessCustomers(biz.id);
+      customerSelect.innerHTML = "";
+      bizCustomers.forEach((c) => {
+        const opt = document.createElement("option");
+        opt.value = c.id;
+        opt.textContent = `${c.name} (Visits: ${c.visitCount})`;
+        if (c.id === cust.id) opt.selected = true;
+        customerSelect.appendChild(opt);
+      });
+
+      // Chat header & embed hint
+      chatHeaderTitle.textContent = `${biz.name} — JIA Frontline`;
+      const shareUrl = `${window.location.origin}${window.location.pathname}?business=${encodeURIComponent(biz.id)}`;
+      embedUrlHint.textContent = `Business Scope: ${biz.id} · Direct link: ${shareUrl}`;
+
+      // Status badge
+      threadStatusBadge.textContent = thread.status;
+      threadStatusBadge.className = "badge " + (
+        thread.status === "AI_ACTIVE" ? "ai" :
+        thread.status === "WAITING_FOR_AGENT" ? "wait" :
+        thread.status === "AGENT_ACTIVE" ? "agent" : "resolved"
+      );
+
+      // Memory strip
+      customerMemoryStrip.innerHTML = `
+        <div>
+          <strong>${cust.name}</strong> · Visits: <strong>${cust.visitCount}</strong> ·
+          Last Topic: <strong>${cust.lastTopic || "None yet"}</strong>
+        </div>
+        <div>Note: ${cust.notes || "—"}</div>
+      `;
+
+      // Chat messages
+      chatLog.innerHTML = "";
+      thread.messages.forEach((m) => {
+        const div = document.createElement("div");
+        div.className = `msg ${m.sender}`;
+        const label =
+          m.sender === "customer" ? cust.name :
+          m.sender === "jia_bot" ? "JIA (AI)" :
+          m.sender === "agent" ? "Live Agent" : "System";
+        div.innerHTML = `
+          <div class="msg-meta"><span>${label}</span><span>${m.extraMeta ? m.extraMeta + " · " : ""}${m.time}</span></div>
+          <div>${escapeHtml(m.text)}</div>
+        `;
+        chatLog.appendChild(div);
+      });
+      chatLog.scrollTop = chatLog.scrollHeight;
+
+      // Agent suggestions
+      suggestionsContainer.innerHTML = "";
+      const pool = thread.suggestions.length > 0 ? thread.suggestions : findMatches(thread.lastCustomerMessage || "rate hours", biz.id, 2);
+      if (pool.length === 0) {
+        suggestionsContainer.innerHTML = `<div class="hint">No past matches found for ${biz.name}. Write a custom reply below and check "Teach JIA".</div>`;
+      } else {
+        pool.forEach((s) => {
+          const card = document.createElement("div");
+          card.className = "suggestion-card";
+          const personalized = personalizeText(s.reply, cust);
+          card.innerHTML = `
+            <div class="suggestion-top">
+              <span>Match: <strong>${Math.round(s.score * 100)}%</strong> · Tag: <code>${escapeHtml(s.tag || "general")}</code></span>
+              <button type="button" class="small primary load-draft-btn">Edit in Box</button>
+            </div>
+            <div class="hint">Trigger: "${escapeHtml(s.trigger)}"</div>
+            <div style="font-size:0.84rem;">${escapeHtml(personalized)}</div>
+          `;
+          card.querySelector(".load-draft-btn").addEventListener("click", () => {
+            agentReplyBox.value = s.reply;
+            teachTriggerInput.value = s.trigger;
+            teachTagInput.value = s.tag || "";
+            teachAutoSendCheckbox.checked = Boolean(s.autoSend);
+            agentReplyBox.focus();
+          });
+          suggestionsContainer.appendChild(card);
+        });
+      }
+
+      if (!teachTriggerInput.value && thread.lastCustomerMessage) {
+        teachTriggerInput.value = thread.lastCustomerMessage;
+      }
+
+      // Knowledge Base list (strictly filtered to active business)
+      const scopedKb = state.replyLogs.filter((r) => r.businessId === biz.id);
+      kbCountLabel.textContent = String(scopedKb.length);
+      kbBizBadge.textContent = biz.name;
+      kbListContainer.innerHTML = "";
+
+      scopedKb.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "kb-item";
+        row.innerHTML = `
+          <div class="kb-item-head">
+            <strong>"${escapeHtml(item.trigger)}"</strong>
+            <span class="badge ${item.autoSend ? "ai" : "wait"}">${item.autoSend ? "Auto-Send" : "Suggest Only"}</span>
+          </div>
+          <div style="color:var(--muted);">${escapeHtml(item.reply)}</div>
+          <div class="hint">Tag: ${escapeHtml(item.tag || "none")} · Used: ${item.usageCount || 0}x</div>
+        `;
+        kbListContainer.appendChild(row);
+      });
+
+      // Firebase mode badge
+      const fbBadge = document.getElementById("connStatusBadge");
+      const savedFb = getSavedFirebaseConfigs();
+      if (savedFb.accountA && savedFb.accountB) {
+        fbBadge.textContent = "Mode: Dual-Firebase Configured";
+        fbBadge.className = "badge agent";
+      } else {
+        fbBadge.textContent = "Mode: Local Storage";
+        fbBadge.className = "badge ai";
+      }
+    }
+
+    function escapeHtml(str = "") {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Event Listeners
+    businessSelect.addEventListener("change", () => {
+      state.activeBusinessId = businessSelect.value;
+      const bizCusts = getBusinessCustomers(state.activeBusinessId);
+      if (bizCusts.length > 0) {
+        state.activeCustomerId = bizCusts[0].id;
+      }
+      saveState();
+      renderAll();
+    });
+
+    customerSelect.addEventListener("change", () => {
+      state.activeCustomerId = customerSelect.value;
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById("newCustomerBtn").addEventListener("click", () => {
+      const biz = getActiveBusiness();
+      const name = prompt(`Enter new customer name for ${biz.name}:`) || "";
+      const newCust = createVisitorForBusiness(biz.id, name.trim() || undefined);
+      state.activeCustomerId = newCust.id;
+      saveState();
+      renderAll();
+    });
+
+    customerForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = customerInput.value.trim();
+      if (!text) return;
+      customerInput.value = "";
+      processCustomerMessage(text);
+    });
+
+    document.querySelectorAll(".quick-msg").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        processCustomerMessage(btn.dataset.text);
+      });
+    });
+
+    agentForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const rawReply = agentReplyBox.value.trim();
+      if (!rawReply) return;
+
+      const biz = getActiveBusiness();
+      const cust = getActiveCustomer();
+      const thread = getOrCreateThread(biz.id, cust.id);
+
+      thread.status = "AGENT_ACTIVE";
+      appendMessage(thread, "agent", personalizeText(rawReply, cust), biz.name);
+
+      if (teachJiaCheckbox.checked) {
+        const trigger = (teachTriggerInput.value || thread.lastCustomerMessage || "").trim();
+        const tag = (teachTagInput.value || "custom").trim();
+        const autoSend = teachAutoSendCheckbox.checked;
+
+        if (trigger) {
+          const existing = state.replyLogs.find(
+            (r) => r.businessId === biz.id && r.trigger.toLowerCase() === trigger.toLowerCase()
+          );
+          if (existing) {
+            existing.reply = rawReply;
+            existing.tag = tag;
+            existing.autoSend = autoSend;
+          } else {
+            state.replyLogs.unshift({
+              id: "kb_" + Date.now().toString(36),
+              businessId: biz.id,
+              trigger,
+              reply: rawReply,
+              tag,
+              autoSend,
+              usageCount: 0
+            });
+          }
+        }
+      }
+
+      agentReplyBox.value = "";
+      teachTriggerInput.value = "";
+      saveState();
+      renderAll();
+    });
+
+    returnToAiBtn.addEventListener("click", () => {
+      const biz = getActiveBusiness();
+      const cust = getActiveCustomer();
+      const thread = getOrCreateThread(biz.id, cust.id);
+      thread.status = "AI_ACTIVE";
+      appendMessage(thread, "system", `Returned control to JIA AI for ${biz.name}.`);
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById("endSessionBtn").addEventListener("click", () => {
+      const biz = getActiveBusiness();
+      const cust = getActiveCustomer();
+      const thread = getOrCreateThread(biz.id, cust.id);
+
+      cust.visitCount = (cust.visitCount || 1) + 1;
+      cust.lastSeenAt = new Date().toISOString();
+      cust.lastStatus = thread.status === "AI_ACTIVE" ? "resolved" : "escalated";
+      const topicSource = thread.lastCustomerMessage || cust.lastTopic || "General inquiry";
+      cust.lastTopic = topicSource.split(/\s+/).slice(0, 5).join(" ");
+
+      appendMessage(thread, "system", `Session saved to ${cust.name}'s memory profile (Topic: "${cust.lastTopic}").`);
+      saveState();
+      renderAll();
+    });
+
+    addKbForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const biz = getActiveBusiness();
+      const trigger = document.getElementById("kbTrigger").value.trim();
+      const reply = document.getElementById("kbReply").value.trim();
+      const tag = document.getElementById("kbTag").value.trim() || "general";
+      const autoSend = document.getElementById("kbAutoSend").checked;
+      if (!trigger || !reply) return;
+
+      state.replyLogs.unshift({
+        id: "kb_" + Date.now().toString(36),
+        businessId: biz.id,
+        trigger,
+        reply,
+        tag,
+        autoSend,
+        usageCount: 0
+      });
+
+      document.getElementById("kbTrigger").value = "";
+      document.getElementById("kbReply").value = "";
+      document.getElementById("kbTag").value = "";
+      saveState();
+      renderAll();
+    });
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-pane").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // Modals
+    const bizModal = document.getElementById("bizModalBackdrop");
+    const fbModal = document.getElementById("firebaseModalBackdrop");
+
+    document.getElementById("openBizModalBtn").addEventListener("click", () => bizModal.classList.add("open"));
+    document.getElementById("openFirebaseModalBtn").addEventListener("click", () => {
+      const saved = getSavedFirebaseConfigs();
+      document.getElementById("fbAccountAConfig").value = saved.accountA ? JSON.stringify(saved.accountA, null, 2) : "";
+      document.getElementById("fbAccountBConfig").value = saved.accountB ? JSON.stringify(saved.accountB, null, 2) : "";
+      document.getElementById("fbSaveFeedback").textContent = "";
+      fbModal.classList.add("open");
+    });
+
+    document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById(btn.dataset.closeModal).classList.remove("open");
+      });
+    });
+
+    document.getElementById("newBizForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("newBizName").value.trim();
+      const rawId = document.getElementById("newBizId").value.trim().toLowerCase().replace(/[^a-z0-9_]/g, "_");
+      const greeting = document.getElementById("newBizGreeting").value.trim();
+      const threshold = parseFloat(document.getElementById("newBizThreshold").value) || 0.55;
+      if (!name || !rawId) return;
+
+      state.businesses[rawId] = {
+        id: rawId,
+        name,
+        greeting,
+        autoThreshold: threshold
+      };
+      const starterCust = createVisitorForBusiness(rawId, "Sample Customer");
+      state.activeBusinessId = rawId;
+      state.activeCustomerId = starterCust.id;
+
+      saveState();
+      renderAll();
+      bizModal.classList.remove("open");
+      e.target.reset();
+    });
+
+    function getSavedFirebaseConfigs() {
+      try {
+        return JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || "{}");
+      } catch {
+        return {};
+      }
+    }
+
+    document.getElementById("saveFirebaseBtn").addEventListener("click", () => {
+      const rawA = document.getElementById("fbAccountAConfig").value.trim();
+      const rawB = document.getElementById("fbAccountBConfig").value.trim();
+      const feedback = document.getElementById("fbSaveFeedback");
+
+      try {
+        const accountA = rawA ? JSON.parse(rawA) : null;
+        const accountB = rawB ? JSON.parse(rawB) : null;
+        localStorage.setItem(FB_CONFIG_KEY, JSON.stringify({ accountA, accountB }));
+        feedback.textContent = "Saved Dual-Firebase configuration locally. Reload or wire your modular Firebase SDK bundle using these two config objects.";
+        renderAll();
+      } catch (err) {
+        feedback.textContent = "Invalid JSON format: " + err.message;
+      }
+    });
+
+    document.getElementById("clearFirebaseBtn").addEventListener("click", () => {
+      localStorage.removeItem(FB_CONFIG_KEY);
+      document.getElementById("fbAccountAConfig").value = "";
+      document.getElementById("fbAccountBConfig").value = "";
+      document.getElementById("fbSaveFeedback").textContent = "Cleared Firebase configs; reverted to Local Storage mode.";
+      renderAll();
+    });
+
+    document.getElementById("resetDemoBtn").addEventListener("click", () => {
+      state = createSeedState();
+      saveState();
+      renderAll();
+    });
+
+    applyInitialUrlBusiness();
+    renderAll();
+  </script>
+</body>
+</html>
