@@ -139,9 +139,9 @@
     .com-sc.on .com-queue span { animation:comQx .4s ease-out forwards; animation-delay:calc(var(--k)*.18s + 1.3s); }
     @keyframes comQx { to { opacity:1; transform:none; } }
 
-    .com-logo { width:76px; height:76px; border-radius:22px; background:#fff; color:#2d5be8; font-weight:900; font-size:28px; display:flex; align-items:center; justify-content:center; position:relative; box-shadow:0 12px 28px rgba(0,0,0,.24); }
+    .com-logo-img { width:76px; height:76px; border-radius:20px; background:#fff; object-fit:cover; display:block; position:relative; box-shadow:0 12px 28px rgba(0,0,0,.24); }
     .com-lw { position:relative; margin-bottom:12px; }
-    .com-ring { position:absolute; inset:-5px; border:2.5px solid #fff; border-radius:26px; opacity:0; }
+    .com-ring { position:absolute; inset:-5px; border:2.5px solid #fff; border-radius:24px; opacity:0; }
     .com-sc.on .com-ring { animation:comRg 2s ease-out infinite; }
     .com-ring + .com-ring { animation-delay:1s !important; }
     @keyframes comRg { from { transform:scale(1); opacity:.8; } to { transform:scale(2.1); opacity:0; } }
@@ -366,7 +366,7 @@
                 </section>
 
                 <section class="com-sc com-cb" id="cs1">
-                  <div class="com-lw com-in"><div class="com-ring"></div><div class="com-ring"></div><div class="com-logo">JIA</div></div>
+                  <div class="com-lw com-in"><div class="com-ring"></div><div class="com-ring"></div><img src="./icon.svg" onerror="this.onerror=null;this.src='./icon.png';" alt="JIA POS Logo by Angelito Abande" class="com-logo-img" /></div>
                   <h1 class="com-in" style="--d:.4s">JIA POS</h1>
                   <p class="com-sub com-in" style="--d:.75s">The point of sale that never stops.</p>
                   <div class="com-plat">
@@ -493,7 +493,7 @@
 
                 <section class="com-sc com-cb" id="cs10">
                   <div id="comConf"></div>
-                  <div class="com-lw com-in"><div class="com-ring"></div><div class="com-ring"></div><div class="com-logo">JIA</div></div>
+                  <div class="com-lw com-in"><div class="com-ring"></div><div class="com-ring"></div><img src="./icon.svg" onerror="this.onerror=null;this.src='./icon.png';" alt="JIA POS Logo by Angelito Abande" class="com-logo-img" /></div>
                   <h1 class="com-in" style="--d:.35s">Get JIA POS.</h1>
                   <p class="com-sub com-in" style="--d:.7s">Free for Windows and Android.</p>
                   <div class="com-plat">
@@ -1005,4 +1005,3 @@
   </script>
 </body>
 </html>
-
