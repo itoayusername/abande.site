@@ -110,6 +110,164 @@
     .hide-scroll { scrollbar-width:none; } .hide-scroll::-webkit-scrollbar { display:none; }
     @keyframes slideUpFade { from { opacity:0; transform:translateY(12px) scale(.98); } to { opacity:1; transform:none; } }
     .toast-enter, .modal-enter { animation: slideUpFade .22s cubic-bezier(.16,1,.3,1) forwards; }
+
+    /* Commercial Stage Styles */
+    .com-wrap { --bg:#f4f1ea; --ink:#241b14; --tc:#9a5b3b; --ac:#2d5be8; --card:#fff; --mu:#665a4e; --bd:#ddd5c6; --ok:#0b8f63; display:flex; flex-direction:column; gap:10px; max-width:540px; width:100%; margin:0 auto; }
+    .com-stage { position:relative; width:100%; height:430px; border-radius:24px; overflow:hidden; background:var(--card); color:var(--ink); box-shadow:0 24px 70px rgba(40,25,15,.22); border:1px solid var(--bd); }
+    .com-stage.p * { animation-play-state:paused !important; }
+    .com-prog { position:absolute; left:0; right:0; bottom:0; height:4px; z-index:9; background:rgba(128,128,128,.22); }
+    .com-prog b { display:block; height:100%; width:0; background:#ffb27a; }
+    .com-stage.run .com-prog b { animation:comPg var(--T) linear forwards; }
+    @keyframes comPg { to { width:100%; } }
+    .com-sc { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:18px 14px 22px; opacity:0; visibility:hidden; transition:opacity .45s, visibility .45s; overflow:hidden; }
+    .com-sc.on { opacity:1; visibility:visible; }
+    .com-cb { background:var(--ac); color:#fff; }
+    .com-tb { background:var(--tc); color:#fff; }
+    .com-sc h1, .com-sc h2 { margin:0; line-height:1.05; letter-spacing:-.03em; position:relative; }
+    .com-sc h1 { font-size:clamp(28px,6vw,48px); }
+    .com-sc h2 { font-size:clamp(20px,4vw,30px); }
+    .com-sub { margin:7px 0 0; font-size:clamp(12px,2.2vw,15px); opacity:.86; position:relative; }
+    .com-a { color:var(--ac); }
+    .com-t { color:var(--tc); }
+    .com-in { opacity:0; transform:translateY(28px) scale(.94); }
+    .com-sc.on .com-in { animation:comUp .65s cubic-bezier(.2,.9,.25,1) var(--d,0s) forwards; }
+    @keyframes comUp { to { opacity:1; transform:none; } }
+    .com-big { font-size:clamp(38px,8vw,64px); font-weight:900; letter-spacing:-.04em; line-height:1; }
+
+    .com-queue { display:flex; gap:3px; font-size:clamp(20px,4vw,28px); margin-top:14px; }
+    .com-queue span { opacity:0; transform:translateX(50px); }
+    .com-sc.on .com-queue span { animation:comQx .4s ease-out forwards; animation-delay:calc(var(--k)*.18s + 1.3s); }
+    @keyframes comQx { to { opacity:1; transform:none; } }
+
+    .com-logo { width:76px; height:76px; border-radius:22px; background:#fff; color:#2d5be8; font-weight:900; font-size:28px; display:flex; align-items:center; justify-content:center; position:relative; box-shadow:0 12px 28px rgba(0,0,0,.24); }
+    .com-lw { position:relative; margin-bottom:12px; }
+    .com-ring { position:absolute; inset:-5px; border:2.5px solid #fff; border-radius:26px; opacity:0; }
+    .com-sc.on .com-ring { animation:comRg 2s ease-out infinite; }
+    .com-ring + .com-ring { animation-delay:1s !important; }
+    @keyframes comRg { from { transform:scale(1); opacity:.8; } to { transform:scale(2.1); opacity:0; } }
+
+    .com-plat { display:flex; gap:8px; margin-top:14px; flex-wrap:wrap; justify-content:center; }
+    .com-pill { display:inline-flex; align-items:center; gap:6px; padding:7px 14px; border-radius:99px; font-weight:800; font-size:12px; background:#fff; color:#2d5be8; }
+    .com-pill svg { width:15px; height:15px; stroke:currentColor; fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+    .com-sc.on .com-plat .com-in:first-child { --d:.8s; }
+    .com-sc.on .com-plat .com-in:last-child { --d:1.05s; }
+
+    .com-mon, .com-ph { background:#f4f1ea; color:#241b14; border:4px solid #2a1f18; position:relative; text-align:left; }
+    .com-mon { width:min(450px,96%); height:205px; border-radius:12px; display:flex; gap:6px; padding:6px; margin-top:10px; }
+    .com-mon::after { content:""; position:absolute; left:-18px; right:-18px; bottom:-13px; height:8px; background:#2a1f18; border-radius:0 0 12px 12px; }
+    .com-side { width:22px; background:#2d5be8; border-radius:6px; }
+    .com-tiles { flex:1; display:grid; grid-template-columns:repeat(3,1fr); gap:5px; align-content:start; }
+    .com-tile { background:#fff; border:1.5px solid #ddd5c6; border-radius:9px; font-size:20px; text-align:center; padding:5px 0 1px; }
+    .com-tile small { display:block; font-size:9px; font-weight:700; padding-bottom:4px; }
+    .com-pr1 { animation:none; }
+    .com-sc.on .com-pr1 { animation:comPr .35s 1.1s, comPr .35s 1.6s; }
+    .com-sc.on .com-pr2 { animation:comPr .35s 2.4s; }
+    @keyframes comPr { 50% { transform:scale(.86); background:#cfdbff; border-color:#2d5be8; } }
+    .com-cart { width:145px; background:#fff; border-radius:8px; padding:6px; display:flex; flex-direction:column; gap:4px; font-size:10px; font-weight:700; position:relative; overflow:hidden; }
+    .com-crow { display:flex; justify-content:space-between; background:#f4f1ea; border-radius:6px; padding:5px 6px; opacity:0; transform:translateX(35px); }
+    .com-sc.on .com-c1 { animation:comUp .4s 1.2s forwards; }
+    .com-sc.on .com-c2 { animation:comUp .4s 2.5s forwards; }
+    .com-tot { margin-top:auto; display:flex; justify-content:space-between; font-size:14px; font-weight:900; }
+    .com-chg { background:#2d5be8; color:#fff; border-radius:7px; text-align:center; padding:6px; font-weight:800; font-size:11px; }
+    .com-sc.on .com-chg { animation:comPl .5s 3.5s 2; }
+    @keyframes comPl { 50% { box-shadow:0 0 0 7px rgba(45,91,232,.3); } }
+    .com-paid { position:absolute; inset:0; background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; transform:translateY(100%); }
+    .com-sc.on .com-paid { animation:comPd .5s 4.4s forwards; }
+    @keyframes comPd { to { transform:none; } }
+    .com-chk { width:40px; height:40px; border-radius:50%; background:#0b8f63; color:#fff; font-size:22px; display:flex; align-items:center; justify-content:center; }
+
+    .com-ph { width:124px; height:215px; border-radius:22px; overflow:hidden; margin-top:8px; }
+    .com-cam { position:absolute; inset:0; background:#1c1511; display:flex; align-items:center; justify-content:center; gap:3px; }
+    .com-cam i { width:4px; height:60px; background:#fff; border-radius:1px; }
+    .com-cam i:nth-child(3n) { width:8px; }
+    .com-cam i:nth-child(4n) { width:2px; }
+    .com-lz { position:absolute; left:8px; right:8px; height:3px; background:#ff9a5e; box-shadow:0 0 14px #ff9a5e; animation:comLz 1.1s ease-in-out infinite alternate; }
+    @keyframes comLz { from { top:75px; } to { top:135px; } }
+    .com-got { position:absolute; left:8px; right:8px; bottom:10px; background:#fff; border-radius:10px; padding:7px; font-weight:800; font-size:11px; text-align:center; transform:scale(0); }
+    .com-sc.on .com-got { animation:comPp .5s 2.5s cubic-bezier(.3,1.7,.5,1) forwards; }
+    @keyframes comPp { to { transform:scale(1); } }
+    .com-flash { position:absolute; inset:0; background:#fff; opacity:0; }
+    .com-sc.on .com-flash { animation:comFl .5s 2.4s; }
+    @keyframes comFl { 30% { opacity:.8; } }
+
+    .com-wf { width:96px; height:96px; position:relative; margin-bottom:4px; }
+    .com-wf svg { width:100%; height:100%; stroke:var(--ac); fill:none; stroke-width:3; stroke-linecap:round; }
+    .com-wf .com-sl { stroke:#cf3f33; stroke-width:5; stroke-dasharray:90; stroke-dashoffset:90; }
+    .com-sc.on .com-wf .com-sl { animation:comDr .4s 1.1s forwards; }
+    @keyframes comDr { to { stroke-dashoffset:0; } }
+    .com-sc.on .com-wf .com-w3 { animation:comWo 5.2s forwards; }
+    @keyframes comWo { 0%,20%{stroke:var(--ac)} 25%,68%{stroke:#999} 72%,100%{stroke:var(--ok)} }
+    .com-stt { position:relative; height:26px; width:100%; font-weight:800; font-size:14px; }
+    .com-stt span { position:absolute; inset:0; opacity:0; }
+    .com-sc.on .com-stt .com-s1 { animation:comSo 1.1s forwards; }
+    .com-sc.on .com-stt .com-s2 { animation:comS2o 2.5s 1.1s forwards; }
+    .com-sc.on .com-stt .com-s3 { animation:comSi 1.8s 3.6s forwards; color:var(--ok); }
+    @keyframes comSo { 0%{opacity:1} 100%{opacity:0} }
+    @keyframes comSi { 0%{opacity:0} 8%,100%{opacity:1} }
+    @keyframes comS2o { 0%{opacity:0} 10%,90%{opacity:1} 100%{opacity:0} }
+    .com-qu { display:flex; gap:8px; margin-top:10px; }
+    .com-qu i { width:44px; height:44px; border-radius:11px; background:var(--bg); border:2px dashed var(--bd); font-style:normal; display:flex; align-items:center; justify-content:center; font-size:20px; position:relative; }
+    .com-qu i::before { content:"🧾"; opacity:0; transform:scale(0); }
+    .com-sc.on .com-qu i::before { animation:comPp .4s calc(1.7s + var(--k)*.45s) forwards, comSy .3s 3.9s forwards; }
+    .com-sc.on .com-qu i { animation:comOk .3s 3.9s forwards; }
+    @keyframes comSy { to { opacity:1; filter:hue-rotate(90deg); } }
+    @keyframes comOk { to { border:2px solid var(--ok); background:#dff6ec; } }
+
+    .com-prt { width:165px; height:46px; background:#2a1f18; border-radius:12px 12px 5px 5px; position:relative; z-index:2; display:flex; align-items:center; justify-content:center; color:#fff; font-size:11px; font-weight:800; letter-spacing:.1em; margin-top:8px; }
+    .com-slot { width:140px; height:150px; overflow:hidden; margin-top:-4px; }
+    .com-rc { width:140px; background:#fff; color:#222; padding:8px; font:10px/1.55 ui-monospace,Menlo,monospace; text-align:center; transform:translateY(-100%); }
+    .com-sc.on .com-rc { animation:comPt 2.8s .4s steps(12) forwards; }
+    @keyframes comPt { to { transform:none; } }
+    .com-rc .com-lg { width:22px; height:22px; border-radius:50%; background:#2d5be8; margin:0 auto 2px; }
+    .com-rc hr { border:0; border-top:1px dashed #999; margin:4px 0; }
+    .com-hl { background:#ffe08a; padding:1px 3px; border-radius:3px; font-weight:800; }
+    .com-tag { position:absolute; right:4%; bottom:10%; background:#fff; color:#9a5b3b; font-weight:800; padding:7px 11px; border-radius:11px; transform:scale(0); font-size:11px; box-shadow:0 8px 20px rgba(0,0,0,.25); }
+    .com-sc.on .com-tag { animation:comPp .5s 2.9s cubic-bezier(.3,1.7,.5,1) forwards; }
+
+    .com-row3 { display:flex; gap:7px; flex-wrap:wrap; justify-content:center; margin:10px 0 8px; }
+    .com-br { background:var(--bg); border:1.5px solid var(--bd); border-radius:12px; padding:7px 10px; min-width:86px; font-weight:700; font-size:10px; }
+    .com-br b { display:block; font-size:18px; }
+    .com-sc.on .com-br { animation:comUp .6s backwards; }
+    .com-bub { padding:6px 10px; border-radius:12px; font-weight:600; font-size:11px; opacity:0; transform:scale(0); }
+    .com-sc.on .com-bub { animation:comPp .45s cubic-bezier(.3,1.7,.5,1) forwards; animation-delay:var(--d); }
+    .com-chat { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; }
+    .com-chat .com-x { background:var(--ac); color:#fff; }
+    .com-chat .com-y { background:var(--bg); border:1.5px solid var(--bd); }
+
+    .com-kp { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:10px; }
+    .com-k { background:#fff; color:#241b14; border-radius:14px; padding:8px 12px; min-width:105px; box-shadow:0 10px 24px rgba(0,0,0,.22); }
+    .com-k small { display:block; font-size:10px; font-weight:700; color:#665a4e; }
+    .com-k b { font-size:clamp(16px,3vw,24px); font-weight:900; }
+    .com-k em { font-style:normal; font-size:10px; font-weight:700; color:#0b8f63; }
+    .com-chart { display:flex; align-items:flex-end; gap:6px; height:72px; margin-top:12px; }
+    .com-chart i { width:clamp(16px,3.5vw,26px); border-radius:6px 6px 2px 2px; background:#fff; height:0; opacity:.9; }
+    .com-chart i:nth-child(even) { background:#ffb27a; }
+    .com-sc.on .com-chart i { animation:comGr 1s cubic-bezier(.2,.9,.25,1) forwards; animation-delay:calc(var(--k)*.1s + .5s); }
+    @keyframes comGr { to { height:calc(var(--h)*1%); } }
+
+    .com-sg { display:grid; grid-template-columns:1fr 1fr; gap:5px; padding:6px; }
+    .com-sg div { background:#fff; border-radius:8px; font-size:20px; text-align:center; padding:5px 0 1px; border:1.5px solid #ddd5c6; opacity:0; transform:translateY(14px); }
+    .com-sg small { display:block; font-size:9px; font-weight:700; padding-bottom:3px; }
+    .com-sh { background:#2d5be8; color:#fff; font-weight:800; font-size:10px; padding:7px; text-align:center; }
+    .com-sc.on .com-sg div { animation:comUp .4s calc(.5s + var(--k)*.2s) forwards; }
+    .com-chips { position:relative; height:30px; width:100%; margin-top:10px; font-weight:900; font-size:clamp(16px,3.2vw,22px); }
+    .com-chips span { position:absolute; inset:0; opacity:0; color:var(--tc); }
+    .com-sc.on .com-chips span { animation:comCy 3.8s calc(var(--k)*.95s) forwards; }
+    @keyframes comCy { 0%{opacity:0;transform:translateY(12px)} 10%,22%{opacity:1;transform:none} 30%,100%{opacity:0} }
+
+    .com-chk6 { display:grid; grid-template-columns:1fr 1fr; gap:5px 12px; margin-top:12px; font-weight:800; font-size:11px; text-align:left; }
+    .com-chk6 span { opacity:0; transform:translateX(-16px); }
+    .com-sc.on .com-chk6 span { animation:comUp .4s calc(1s + var(--k)*.3s) forwards; }
+    .com-cf { position:absolute; top:-16px; left:calc(var(--x)*1%); width:8px; height:12px; background:var(--c); opacity:0; }
+    .com-sc.on .com-cf { animation:comFall 3.2s linear infinite; animation-delay:var(--dl); }
+    @keyframes comFall { 0%{opacity:1;transform:translateY(0) rotate(0)} 100%{opacity:1;transform:translateY(460px) rotate(720deg)} }
+
+    .com-ctl { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .com-ctl-btns { display:flex; gap:8px; }
+    .com-ctl button { font:inherit; font-size:12px; font-weight:700; background:#fff; color:#241b14; border:1.5px solid #e7dfcf; border-radius:99px; padding:6px 14px; cursor:pointer; min-height:36px; transition:all .15s; }
+    .com-ctl button:hover { border-color:#2d5be8; color:#2d5be8; }
+    .com-ctl button.hi { background:#2d5be8; color:#fff; border-color:#2d5be8; }
+
     @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration:.01ms !important; transition-duration:.01ms !important; scroll-behavior:auto !important; } }
   </style>
 </head>
@@ -153,8 +311,8 @@
     <!-- Hero -->
     <section class="relative overflow-hidden bg-gradient-to-b from-porcelain-50 via-white to-porcelain-100 border-b border-porcelain-200 pt-9 pb-11 sm:pt-12 sm:pb-14">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-9 lg:gap-12 items-center">
-          <div class="lg:col-span-7">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-9 lg:gap-10 items-center">
+          <div class="lg:col-span-6">
             <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-50 border border-brand-200 text-brand-700 text-xs font-semibold mb-3">
               <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
               Works offline &bull; Bluetooth 58mm / 80mm receipts
@@ -194,36 +352,164 @@
             </dl>
           </div>
 
-          <!-- Product preview -->
-          <div class="lg:col-span-5">
-            <div class="bg-white rounded-3xl border border-porcelain-200 shadow-mockup p-4 sm:p-5 max-w-md mx-auto lg:ml-auto">
-              <div class="flex items-center justify-between gap-2 text-xs">
-                <span class="font-bold text-slate-800 truncate">JIA Workspace &bull; Main Branch</span>
-                <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Synced</span>
+          <!-- Commercial Auto-Play Loop Space -->
+          <div class="lg:col-span-6">
+            <div class="com-wrap" aria-label="JIA POS Commercial Video Loop">
+              <div class="com-stage" id="comStage">
+                <div class="com-prog"><b></b></div>
+
+                <section class="com-sc" id="cs0">
+                  <h1 class="com-in" style="--d:.1s">Rush hour.</h1>
+                  <h1 class="com-in com-a" style="--d:.7s">Slow Wi&#8209;Fi.</h1>
+                  <h1 class="com-in com-t" style="--d:1.3s;font-size:clamp(22px,4.5vw,36px)">Line out the door.</h1>
+                  <div class="com-queue"><span style="--k:0">🧍</span><span style="--k:1">🧍</span><span style="--k:2">🧍</span><span style="--k:3">🧍</span><span style="--k:4">🧍</span><span style="--k:5">🧍</span><span style="--k:6">🧍</span></div>
+                </section>
+
+                <section class="com-sc com-cb" id="cs1">
+                  <div class="com-lw com-in"><div class="com-ring"></div><div class="com-ring"></div><div class="com-logo">JIA</div></div>
+                  <h1 class="com-in" style="--d:.4s">JIA POS</h1>
+                  <p class="com-sub com-in" style="--d:.75s">The point of sale that never stops.</p>
+                  <div class="com-plat">
+                    <span class="com-pill com-in"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Windows desktop</span>
+                    <span class="com-pill com-in"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>Android</span>
+                  </div>
+                </section>
+
+                <section class="com-sc" id="cs2">
+                  <h2 class="com-in">A register that <span class="com-a">flies.</span></h2>
+                  <div class="com-mon com-in" style="--d:.25s">
+                    <div class="com-side"></div>
+                    <div class="com-tiles">
+                      <div class="com-tile com-pr1">☕<small>Latte</small></div>
+                      <div class="com-tile com-pr2">🥐<small>Croissant</small></div>
+                      <div class="com-tile">🍵<small>Tea</small></div>
+                      <div class="com-tile">🍰<small>Cake</small></div>
+                      <div class="com-tile">🥪<small>Sandwich</small></div>
+                      <div class="com-tile">🧃<small>Juice</small></div>
+                    </div>
+                    <div class="com-cart">
+                      <div class="com-crow com-c1"><span>Latte &times;2</span><span>&#8369;240</span></div>
+                      <div class="com-crow com-c2"><span>Croissant</span><span>&#8369;85</span></div>
+                      <div class="com-tot"><span>Total</span><span>&#8369;<b id="ctt">0</b></span></div>
+                      <div class="com-chg">Charge</div>
+                      <div class="com-paid"><div class="com-chk">&#10003;</div><b style="font-size:14px">Paid</b></div>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="com-sc com-cb" id="cs3">
+                  <h2 class="com-in">Scan. Beep. <span style="text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px">Sold.</span></h2>
+                  <div class="com-ph com-in" style="--d:.25s">
+                    <div class="com-cam"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><span class="com-lz"></span></div>
+                    <div class="com-flash"></div>
+                    <div class="com-got">&#129360; Croissant &middot; &#8369;85 added</div>
+                  </div>
+                </section>
+
+                <section class="com-sc" id="cs4">
+                  <div class="com-wf com-in">
+                    <svg viewBox="0 0 64 64">
+                      <path class="com-w3" d="M6 24a37 37 0 0 1 52 0"/>
+                      <path class="com-w3" d="M14 33a26 26 0 0 1 36 0"/>
+                      <path class="com-w3" d="M22 42a15 15 0 0 1 20 0"/>
+                      <circle cx="32" cy="51" r="3" fill="currentColor" stroke="none" style="fill:var(--ink)"/>
+                      <path class="com-sl" d="M10 8L54 56"/>
+                    </svg>
+                  </div>
+                  <div class="com-stt">
+                    <span class="com-s1">Online</span>
+                    <span class="com-s2" style="color:#cf3f33">Offline &middot; saving on this device</span>
+                    <span class="com-s3">Back online &middot; synced &#10003;</span>
+                  </div>
+                  <div class="com-qu"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i></div>
+                  <h2 class="com-in" style="--d:.35s;margin-top:12px">No Wi&#8209;Fi? <span class="com-a">No problem.</span></h2>
+                </section>
+
+                <section class="com-sc com-tb" id="cs5">
+                  <h2 class="com-in">Bluetooth receipts.<br>Your logo. Your tagline.</h2>
+                  <div class="com-prt com-in" style="--d:.2s">58 / 80 mm</div>
+                  <div class="com-slot">
+                    <div class="com-rc">
+                      <div class="com-lg"></div><b>YOUR SHOP</b><br>Your tagline here<hr>Latte &times;2<br>&#8369;240.00<br><span class="com-hl">Senior / PWD 20% auto</span><hr>Thank you!
+                    </div>
+                  </div>
+                  <div class="com-tag">Senior / PWD 20%<br>VAT-exempt, automatic</div>
+                </section>
+
+                <section class="com-sc" id="cs6">
+                  <h2 class="com-in">Every branch. <span class="com-t">One team.</span></h2>
+                  <div class="com-row3">
+                    <div class="com-br" style="animation-delay:.25s">Main Branch<b id="cb1">0</b>in stock</div>
+                    <div class="com-br" style="animation-delay:.45s">North Branch<b id="cb2">0</b>in stock</div>
+                    <div class="com-br" style="animation-delay:.65s">Mall Branch<b id="cb3">0</b>in stock</div>
+                  </div>
+                  <div class="com-chat">
+                    <span class="com-bub com-y" style="--d:1.4s">Low on cups at Mall!</span>
+                    <span class="com-bub com-x" style="--d:2.1s">Transferring 40 now &#128077;</span>
+                    <span class="com-bub com-y" style="--d:2.8s">Received &#10003;</span>
+                  </div>
+                </section>
+
+                <section class="com-sc com-cb" id="cs7">
+                  <h2 class="com-in">Know your profit. <span style="text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px">Today.</span></h2>
+                  <div class="com-kp com-in" style="--d:.25s">
+                    <div class="com-k"><small>Today&#8217;s sales</small><b>&#8369;<span id="ck1">0</span></b></div>
+                    <div class="com-k"><small>Orders</small><b id="ck2">0</b></div>
+                    <div class="com-k"><small>Gross profit</small><b>&#8369;<span id="ck3">0</span></b><br><em>37.9% margin</em></div>
+                  </div>
+                  <div class="com-chart">
+                    <i style="--h:35;--k:0"></i><i style="--h:50;--k:1"></i><i style="--h:42;--k:2"></i><i style="--h:68;--k:3"></i><i style="--h:60;--k:4"></i><i style="--h:84;--k:5"></i><i style="--h:100;--k:6"></i>
+                  </div>
+                </section>
+
+                <section class="com-sc" id="cs8">
+                  <h2 class="com-in">Your own <span class="com-a">online store.</span></h2>
+                  <div class="com-ph com-in" style="--d:.2s;margin:10px 0 0;height:185px">
+                    <div class="com-sh">YOUR STORE</div>
+                    <div class="com-sg">
+                      <div style="--k:0">&#9749;<small>Latte</small></div>
+                      <div style="--k:1">&#129360;<small>Croissant</small></div>
+                      <div style="--k:2">&#127856;<small>Cake</small></div>
+                      <div style="--k:3">&#129475;<small>Juice</small></div>
+                    </div>
+                  </div>
+                  <div class="com-chips">
+                    <span style="--k:0">Order</span><span style="--k:1">Reserve</span><span style="--k:2">Rent</span><span style="--k:3">Pre-order</span>
+                  </div>
+                </section>
+
+                <section class="com-sc com-tb" id="cs9">
+                  <div class="com-big com-in">&#8369;0</div>
+                  <h2 class="com-in" style="--d:.25s">Free. Forever.</h2>
+                  <div class="com-chk6">
+                    <span style="--k:0">&#10003; Offline register</span>
+                    <span style="--k:1">&#10003; Barcode scanning</span>
+                    <span style="--k:2">&#10003; Bluetooth receipts</span>
+                    <span style="--k:3">&#10003; Senior/PWD 20% auto</span>
+                    <span style="--k:4">&#10003; Excel import &amp; export</span>
+                    <span style="--k:5">&#10003; Earnings reports</span>
+                  </div>
+                </section>
+
+                <section class="com-sc com-cb" id="cs10">
+                  <div id="comConf"></div>
+                  <div class="com-lw com-in"><div class="com-ring"></div><div class="com-ring"></div><div class="com-logo">JIA</div></div>
+                  <h1 class="com-in" style="--d:.35s">Get JIA POS.</h1>
+                  <p class="com-sub com-in" style="--d:.7s">Free for Windows and Android.</p>
+                  <div class="com-plat">
+                    <span class="com-pill com-in" style="--d:1s;font-size:14px;padding:9px 16px"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Desktop</span>
+                    <span class="com-pill com-in" style="--d:1.25s;font-size:14px;padding:9px 16px"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>Android</span>
+                  </div>
+                  <p class="com-sub com-in" style="--d:1.7s;font-size:11px">Created by A. Abande</p>
+                </section>
               </div>
-              <div class="mt-3 grid grid-cols-2 gap-3">
-                <div class="rounded-2xl bg-porcelain-50 border border-porcelain-200 p-3">
-                  <div class="text-[11px] font-semibold text-slate-500">Today's sales</div>
-                  <div class="text-xl font-extrabold text-slate-900 mt-0.5">&#8369;24,850</div>
-                  <div class="text-[11px] text-slate-500">38 orders</div>
+
+              <div class="com-ctl">
+                <span class="text-xs font-semibold text-slate-500">JIA POS Commercial &bull; Auto-loop</span>
+                <div class="com-ctl-btns">
+                  <button id="comPz" type="button">Pause</button>
+                  <button id="comRp" type="button">Replay</button>
                 </div>
-                <div class="rounded-2xl bg-brand-50 border border-brand-100 p-3">
-                  <div class="text-[11px] font-semibold text-brand-700">Gross profit</div>
-                  <div class="text-xl font-extrabold text-brand-700 mt-0.5">&#8369;9,420</div>
-                  <div class="text-[11px] text-brand-700/80">37.9% margin</div>
-                </div>
-              </div>
-              <div class="mt-3 rounded-2xl border border-porcelain-200 p-3 text-xs">
-                <div class="flex items-center justify-between font-semibold text-slate-800"><span>Receipt preview</span><span class="text-slate-500">58mm / 80mm</span></div>
-                <div class="mt-2 space-y-1 text-slate-600">
-                  <div class="flex justify-between"><span>Iced Spanish Latte x2</span><span>&#8369;240.00</span></div>
-                  <div class="flex justify-between"><span>Senior / PWD 20%</span><span class="text-emerald-600 font-semibold">auto</span></div>
-                </div>
-              </div>
-              <div class="mt-3 flex items-center gap-2 text-[11px] font-semibold text-slate-600">
-                <span class="px-2 py-1 rounded-full bg-porcelain-100">Offline queue</span>
-                <span class="px-2 py-1 rounded-full bg-porcelain-100">Team chat</span>
-                <span class="px-2 py-1 rounded-full bg-porcelain-100">Barcode</span>
               </div>
             </div>
           </div>
@@ -615,7 +901,108 @@
       setTimeout(function () { toast.style.opacity = '0'; toast.style.transition = 'opacity .2s ease'; setTimeout(function () { toast.remove(); }, 220); }, 3200);
     }
 
+    // Commercial auto-play & loop controller
+    (function () {
+      var $ = function (x) { return document.getElementById(x); };
+      var st = $('comStage');
+      if (!st) return;
+      var S = [].slice.call(st.querySelectorAll('.com-sc'));
+      var D = [4400, 4200, 6800, 4800, 5200, 5400, 5200, 5200, 4800, 4800, 7200];
+      var T = D.reduce(function (a, b) { return a + b; }, 0);
+      var i = 0, tm, tk = 0, t0 = 0, rem = 0, pz = false;
+      st.style.setProperty('--T', T + 'ms');
+
+      var cc = ['#fff', '#ffd2b8', '#ffb27a', '#9ec0ff'];
+      var confEl = $('comConf');
+      for (var k = 0; k < 36; k++) {
+        var c = document.createElement('i');
+        c.className = 'com-cf';
+        c.style.cssText = '--x:' + (Math.random() * 100).toFixed(1) + ';--dl:' + (Math.random() * 3).toFixed(2) + 's;--c:' + cc[k % 4];
+        confEl.appendChild(c);
+      }
+
+      function tw(el, a, b, ms, dl) {
+        if (!el) return;
+        var my = tk;
+        setTimeout(function () {
+          if (my !== tk) return;
+          var s = performance.now();
+          (function f(n) {
+            if (my !== tk) return;
+            var p = Math.min(1, (n - s) / ms), e = 1 - Math.pow(1 - p, 3);
+            el.textContent = Math.round(a + (b - a) * e).toLocaleString('en-US');
+            if (p < 1) requestAnimationFrame(f);
+          })(s);
+        }, dl);
+      }
+
+      var H = {
+        cs2: function () {
+          $('ctt').textContent = '0';
+          tw($('ctt'), 0, 240, 500, 1200);
+          tw($('ctt'), 240, 325, 400, 2500);
+        },
+        cs6: function () {
+          tw($('cb1'), 150, 118, 1600, 1100);
+          tw($('cb2'), 90, 64, 1600, 1300);
+          tw($('cb3'), 60, 22, 1600, 1500);
+        },
+        cs7: function () {
+          tw($('ck1'), 0, 24850, 1600, 500);
+          tw($('ck2'), 0, 38, 1400, 500);
+          tw($('ck3'), 0, 9420, 1600, 600);
+        }
+      };
+
+      function go(n) {
+        tk++;
+        clearTimeout(tm);
+        i = n;
+        S.forEach(function (s) { s.classList.remove('on'); });
+        void st.offsetWidth;
+        S[n].classList.add('on');
+        (H[S[n].id] || function () {})();
+        t0 = Date.now();
+        rem = D[n];
+        if (!pz) {
+          var nextIdx = (n + 1) % S.length;
+          tm = setTimeout(function () { go(nextIdx); }, rem);
+        }
+        if (n === 0) {
+          st.classList.remove('run');
+          void st.offsetWidth;
+          st.classList.add('run');
+        }
+        $('comRp').className = (n === S.length - 1) ? 'hi' : '';
+      }
+
+      $('comPz').onclick = function () {
+        pz = !pz;
+        st.classList.toggle('p', pz);
+        this.textContent = pz ? 'Play' : 'Pause';
+        clearTimeout(tm);
+        if (pz) {
+          rem = Math.max(0, rem - (Date.now() - t0));
+        } else {
+          t0 = Date.now();
+          var nextIdx = (i + 1) % S.length;
+          tm = setTimeout(function () { go(nextIdx); }, rem);
+        }
+      };
+
+      $('comRp').onclick = function () {
+        pz = false;
+        st.classList.remove('p');
+        $('comPz').textContent = 'Pause';
+        $('comRp').className = '';
+        go(0);
+      };
+
+      go(0);
+    })();
+
     updateEstimator();
   </script>
 </body>
 </html>
+
