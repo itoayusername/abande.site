@@ -83,7 +83,13 @@
         "tx": {
           ".read": "auth != null && (root.child('booths').child($id).child('owner').val() === auth.uid || root.child('booths').child($id).child('admins').child(auth.uid).exists())",
           "$t": {
-            ".write": "auth != null && (root.child('booths').child($id).child('admins').child(auth.uid).exists() || (root.child('booths').child($id).child('owner').val() === auth.uid && ((!data.exists() && (newData.child('status').val() === 'free' || newData.child('status').val() === 'pending')) || (data.exists() && newData.child('status').val() === data.child('status').val()))))"
+            ".write": "auth != null && (root.child('booths').child($id).child('admins').child(auth.uid).exists() || (root.child('booths').child($id).child('owner').val() === auth.uid && ((!data.exists() && (newData.child('status').val() === 'free' || newData.child('status').val() === 'paid')) || (data.exists() && newData.child('status').val() === data.child('status').val()))))"
+          }
+        },
+        "gcashin": {
+          ".read": "auth != null && root.child('booths').child($id).child('owner').val() === auth.uid",
+          "$k": {
+            ".write": "(!data.exists() && newData.hasChildren(['token','text']) && newData.child('token').val() === root.child('booths').child($id).child('secrets').child('hook').val() && newData.child('text').val().length < 500) || (auth != null && root.child('booths').child($id).child('owner').val() === auth.uid && !newData.exists())"
           }
         }
       }
