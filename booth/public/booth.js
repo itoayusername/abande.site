@@ -1,3 +1,4 @@
+if(!document.querySelector('meta[name="booth-ver"]')){document.body.innerHTML='<p style="font:16px sans-serif;padding:24px">Files are out of date. Re-upload every file from the latest zip (especially index.html), then hard refresh.</p>';throw new Error('index.html is out of date')}
 const LAYOUTS={duo:{n:2,cols:1},strip3:{n:3,cols:1},strip4:{n:4,cols:1},grid4:{n:4,cols:2},big6:{n:6,cols:2}};
 const FILTERS={Normal:'none','B&W':'grayscale(1) contrast(1.1)',Sepia:'sepia(.8) contrast(1.05)',Warm:'saturate(1.3) hue-rotate(-10deg) brightness(1.05)',Cool:'saturate(1.1) hue-rotate(15deg)'};
 const cfg={layout:'strip4',color:'#ffffff',filter:'Normal',caption:''};
@@ -160,9 +161,12 @@ function applyFilter(){$('v').style.filter=FILTERS[cfg.filter]||'none'}
 
 // ---- camera ----
 (async()=>{
- try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:960}},audio:false});
-  $('v').srcObject=s;await $('v').play()}
- catch{$('err').textContent='Camera blocked. Allow camera access and reload (HTTPS required).'}
+ const v=$('v');
+ v.addEventListener('playing',()=>{if(/^Camera/.test($('err').textContent))$('err').textContent=''});
+ try{
+  const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:960}},audio:false});
+  v.srcObject=s;v.play().catch(()=>{});
+ }catch(e){$('err').textContent='Camera error ('+((e&&e.name)||'unknown')+'). Allow the camera, then reload. HTTPS is required.'}
  try{if(navigator.wakeLock)await navigator.wakeLock.request('screen')}catch{}
 })();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{})});
