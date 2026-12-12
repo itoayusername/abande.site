@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photobooth User Guide</title>
+<style>
+:root{--bg:#f6f1ec;--fg:#2b2320;--card:#fff;--line:#e5d9cf;--acc:#e0586f}
+@media (prefers-color-scheme:dark){:root{--bg:#171212;--fg:#f4ebe6;--card:#241d1d;--line:#3d3435;--acc:#ff7b90}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 "Trebuchet MS",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+h1{font:2rem Georgia,serif;margin:6px 0}h2{font:1.3rem Georgia,serif;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
+ol,ul{padding-left:1.2rem;margin:6px 0}li{margin:4px 0}code{background:var(--bg);padding:1px 6px;border-radius:6px;font-size:.9em;word-break:break-all}
+nav a{display:inline-block;margin:3px 6px 3px 0;padding:5px 12px;border-radius:99px;border:1px solid var(--line);color:inherit;text-decoration:none;font-size:.85rem}
+.tag{display:inline-block;background:var(--acc);color:#fff;border-radius:99px;padding:1px 10px;font-size:.8rem}
+</style></head><body><main>
+<h1>📸 Photobooth User Guide</h1>
+<nav><a href="#guests">Guests</a><a href="#modes">Modes</a><a href="#gcash">GCash</a><a href="#admin">Admin</a><a href="#setup">Setup</a><a href="#fix">Troubleshooting</a></nav>
+
+<div class="card" id="guests"><h2>For guests</h2>
+<h3>Booth Mode <span class="tag">paid</span></h3>
+<ol><li>Scan the <b>GCash QR</b> on the booth screen and pay the exact amount shown.</li>
+<li>When payment is received, the screen says <b>Payment received ✓</b> and shows a <b>new QR</b>.</li>
+<li>Scan that QR with your phone. Choose a layout, frame colour, filter and caption.</li>
+<li>Tap <b>Start photos</b>. You get a few seconds to get ready, then a countdown before every photo.</li>
+<li>After the last photo your strip appears. Tap <b>Save to phone</b> on your phone.</li></ol>
+<p>The control QR is valid for 10 minutes and only works for that one payment.</p>
+<h3>Rent Mode / free sessions</h3>
+<p>No payment step. Scan the control QR on the booth screen and press <b>Start photos</b>.</p></div>
+
+<div class="card" id="modes"><h2>Operating modes</h2>
+<ul><li><b>Booth Mode</b> (Admin → Rent & Operations): guests pay by GCash first. Needs a price above ₱0.</li>
+<li><b>Rent Mode</b>: the booth never asks for payment. Use it when the booth is rented for an event. Enter your agreed rental amount under <i>Rental Earnings</i> and tap <b>Save Rent</b> so it counts as income.</li>
+<li>A price of <b>₱0</b> also makes every session free.</li></ul></div>
+
+<div class="card" id="gcash"><h2>GCash payments</h2>
+<p>GCash has no public API for personal accounts, so there are two ways for the booth to know you were paid:</p>
+<h3>A. One-tap confirm (works for everyone)</h3>
+<ol><li>Admin → Finance & Pricing: upload your GCash <b>Receive Money QR</b> and save.</li>
+<li>When a guest pays, your GCash app shows the payment. The booth shows up on the admin Dashboard as <i>waiting for ₱X</i>.</li>
+<li>Tap <b>Confirm payment</b>. The booth unlocks instantly.</li></ol>
+<h3>B. Automatic (Android phone that receives your GCash alerts)</h3>
+<ol><li>Admin → Finance & Pricing → <b>Automatic Payment Detection</b>. Pick one booth, tap <b>Generate new token</b>, then copy the URL and body.</li>
+<li>On the Android phone that gets your GCash “You have received PHP …” SMS, install an SMS or notification forwarder that can send an HTTP request (for example MacroDroid, Tasker or an “SMS to webhook” app).</li>
+<li>Trigger: incoming SMS or GCash notification containing “received”. Action: HTTP <b>POST</b> to the Webhook URL with the JSON body, replacing <code>MESSAGE_TEXT</code> with the message text.</li>
+<li>The booth reads the amount in the message. If it is at least the session price while the booth is waiting, it unlocks by itself.</li></ol>
+<p>Keep your token private. If it leaks, generate a new one.</p></div>
+
+<div class="card" id="admin"><h2>Admin</h2>
+<ul><li><b>Bind a booth:</b> on first start the booth shows an <i>Admin setup</i> QR. Scan it with your phone (it opens <code>admin.html</code>). Choosing <i>Don’t show on next start</i> hides it, but it comes back weekly so you can add another admin or phone.</li>
+<li><b>Dashboard:</b> sessions, paper, income, net profit and payment alerts. Use the booth selector at the top to view one booth or all.</li>
+<li><b>Booth Telemetry:</b> ONLINE or OFFLINE, last active time, IP and state.</li>
+<li><b>Finance & Pricing:</b> session price, GCash QR, auto detection and transaction log.</li>
+<li><b>Rent & Operations:</b> Booth or Rent mode, rental earnings, Kiosk Edit Mode (drag the QR where you want it on the booth screen, then switch it off).</li>
+<li><b>Paper & Ink Stock:</b> add paper, set costs. At 0 sheets the booth switches to maintenance automatically.</li>
+<li><b>Utilities & Expenses:</b> monthly costs counted from the start date into your net profit.</li>
+<li><b>Peak & Idle:</b> busiest hour and idle time.</li>
+<li><b>Kiosk Controls:</b> announcement banner, pose timing, force refresh, maintenance mode.</li></ul></div>
+
+<div class="card" id="setup"><h2>Setting up a booth</h2>
+<ol><li>Open the booth page (<code>/booth/</code>) in Chrome on the tablet or laptop and allow the camera. HTTPS is required.</li>
+<li>Use <b>Add to Home screen</b> and launch it from there for full screen. Set screen timeout to Never and keep it charging.</li>
+<li>Scan the Admin setup QR with your phone to bind it.</li>
+<li>Set price, upload your GCash QR and add paper stock.</li>
+<li>Do a test run, then delete the test in <i>Transaction Logs</i>.</li></ol>
+<p>Each booth gets its own permanent ID, so one booth’s QR never controls another.</p></div>
+
+<div class="card" id="fix"><h2>Troubleshooting</h2>
+<ul><li><b>OFFLINE badge:</b> the device has no internet or Firebase can’t be reached. It recovers on its own.</li>
+<li><b>Camera blocked:</b> allow the camera in the browser’s site settings, then reload.</li>
+<li><b>QR scan does nothing in Booth Mode:</b> the control QR only appears after payment. If you scanned an old one, wait for the new QR.</li>
+<li><b>Payment not detected:</b> use <i>Confirm payment</i> on the admin Dashboard.</li>
+<li><b>Lost admin access:</b> on the booth screen tap the title (“Photobooth” or “Pay ₱…”) 5 times quickly. The Admin setup QR appears. Scan it again.</li>
+<li><b>Maintenance screen:</b> paper hit 0 or maintenance mode is on. Add stock or turn it off in the admin.</li></ul></div>
+</main></body></html>

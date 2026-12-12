@@ -22,6 +22,7 @@ h2{font:1.6rem Georgia,serif;margin:0 0 2px}p.sub{margin:0 0 16px;opacity:.65}
 label{display:block;font-size:.8rem;opacity:.7;margin:10px 0 4px}
 input{width:100%;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
 button,select{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:9px 14px;border-radius:99px;cursor:pointer}
+button.sel{background:var(--acc);color:var(--accfg);border-color:var(--acc)}.alert{background:var(--acc);color:var(--accfg);border-radius:14px;padding:12px 14px;margin-bottom:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.alert button{background:var(--card);color:var(--fg)}
 button.p{background:var(--acc);color:var(--accfg);border-color:var(--acc)}button.d{color:var(--bad)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
 .badge{display:inline-block;padding:4px 12px;border-radius:99px;color:#fff;font-weight:bold}
@@ -37,6 +38,7 @@ table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{padding:8px;bor
 <nav id="side"><h1>Booth Admin</h1>
 <small>Main</small><a data-t="overview" class="on">🏠 Dashboard Overview</a><a data-t="telemetry">📊 Booth Telemetry</a>
 <small>Management</small><a data-t="finance">💳 Finance & Pricing</a><a data-t="rent">🏢 Rent & Operations</a><a data-t="paper">📦 Paper & Ink Stock</a><a data-t="util">⚡ Utilities & Expenses</a><a data-t="peak">📈 Peak & Idle</a>
+<small>Help</small><a href="guide.html" style="text-decoration:none;color:inherit">📖 User Guide</a>
 <small>System</small><a data-t="kiosk">🖥️ Kiosk Controls & Banner</a>
 
 </nav>
@@ -44,6 +46,7 @@ table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{padding:8px;bor
 <div id="top"><b>Booth:</b><select id="sel"></select><button id="ren">Rename</button><button id="rem" class="d">Remove</button><span id="bindmsg" style="opacity:.7"></span></div>
 
 <section data-t="overview" class="show"><h2>Dashboard Overview</h2><p class="sub">Analytics across your booths</p>
+<div id="payalerts"></div>
 <div class="card"><h3>💰 Income & Operational Analytics</h3><p>Sessions, paper, income and estimated profit.</p><div class="grid">
 <div class="stat"><b id="s_sess">0</b><span>Valid Sessions</span></div><div class="stat"><b id="s_paper">0</b><span>Remaining Paper</span></div>
 <div class="stat"><b id="s_used">0</b><span>Paper Consumed</span></div><div class="stat"><b id="s_gross">₱0.00</b><span>Gross Income</span></div>
@@ -52,18 +55,26 @@ table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{padding:8px;bor
 <section data-t="telemetry"><h2>Booth Telemetry</h2><p class="sub">Live connection status</p>
 <div class="card"><div id="tele"></div></div></section>
 
-<section data-t="finance"><h2>Finance & Pricing</h2><p class="sub">PayMongo QR Ph, pricing and transactions</p>
-<div class="card"><h3>💳 PayMongo API Settings</h3><p>Keys used to generate dynamic QR Ph payments.</p>
-<label>Public key (pk_…)</label><input id="pk" autocomplete="off"><label>Secret key (sk_…)</label><input id="sk" type="password" autocomplete="off">
-<div class="row"><button class="p" id="pmsave">Save Keys</button><button id="pmtest">Test Key</button></div></div>
+<section data-t="finance"><h2>Finance & Pricing</h2><p class="sub">GCash payment, pricing and transactions</p>
 <div class="card"><h3>🏷️ Session Pricing</h3><p>Price per session in ₱. Use 0 for free sessions.</p><label>Session Price (₱)</label><input id="price" type="number" min="0" step="0.5">
+<label>Payment tag (centavos, 0 to 0.99). Give every booth a different tag, e.g. 0.01 and 0.02, so each booth only unlocks for its own exact amount.</label><input id="paytag" type="number" min="0" max="0.99" step="0.01">
 <div class="row"><button class="p" id="pricesave">Update Price</button></div></div>
+<div class="card"><h3>💙 GCash Payment Setup</h3><p>Upload your GCash “Receive Money” QR. Guests scan it and pay first, then a second QR appears to control the booth.</p>
+<label>GCash QR image</label><input type="file" id="qrfile" accept="image/*"><img id="qrprev" alt="GCash QR" style="max-width:160px;display:none;margin-top:8px;border-radius:8px;background:#fff;padding:6px">
+<label>Account name / number (shown to guests)</label><input id="gname" maxlength="60" placeholder="e.g. J. Abande · 09xx xxx xxxx">
+<div class="row"><button class="p" id="gsave">Save GCash</button></div></div>
+<div class="card"><h3>⚡ Automatic Payment Detection</h3><p>Optional. A phone that receives your GCash “received” SMS or notification forwards it here, and the booth unlocks by itself. Without it, use the Confirm button on the Dashboard.</p>
+<label>Webhook URL (select one booth)</label><input id="hurl" readonly><label>Request body (JSON, replace the message text)</label><input id="hbody" readonly>
+<div class="row"><button class="p" id="hgen">Generate new token</button><button id="hcopy">Copy URL</button><button id="hcopyb">Copy body</button></div>
+<p style="margin-top:10px">Tokens are shown once. Generating a new one replaces the old.</p></div>
 <div class="card"><h3>💸 Transactions & Logs</h3><p>Review and delete test runs.</p><button id="txopen">Manage Transactions</button></div></section>
 
 <section data-t="rent"><h2>Rent & Operations</h2><p class="sub">Rental earnings and kiosk layout</p>
-<div class="card"><h3>🏢 Rent Mode & Custom Earnings</h3><p>In rent mode the booth doesn’t charge guests. Record your agreed rental earnings here.</p>
+<div class="card"><h3>🎛️ Operating Mode</h3><p><b>Booth Mode:</b> guests pay by GCash before they can start. <b>Rent Mode:</b> no payment needed on the booth; you record your rental earnings below. A price of ₱0 also makes sessions free.</p>
+<div class="row"><button id="modebooth">Booth Mode</button><button id="moderent">Rent Mode</button></div></div>
+<div class="card"><h3>🏢 Rental Earnings</h3><p>In rent mode the booth doesn’t charge guests. Record your agreed rental earnings here.</p>
 <label>Custom Rental Earning Amount (₱)</label><input id="rentamt" type="number" min="0" step="0.5">
-<div class="row"><button class="p" id="rentsave">Save Rent</button><button id="renttog">Enable Rent Mode</button></div></div>
+<div class="row"><button class="p" id="rentsave">Save Rent</button></div></div>
 <div class="card"><h3>📐 Kiosk Edit Mode</h3><p>Unlock free movement of the QR code on the kiosk screen.</p><button id="edittog">Enable Edit Mode</button></div></section>
 
 <section data-t="paper"><h2>Paper & Ink Stock</h2><p class="sub">Maintenance mode starts automatically when paper reaches 0 and ends when you add stock</p>
@@ -84,6 +95,12 @@ table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{padding:8px;bor
 <section data-t="kiosk"><h2>Kiosk Controls & Banner</h2><p class="sub">Banner and remote system controls</p>
 <div class="card"><h3>📢 Announcement Banner</h3><label>Banner Message Text</label><input id="btext" maxlength="200">
 <div class="row"><button class="p" id="bshow">Show Banner</button><button id="bhide">Hide Banner</button></div></div>
+<div class="card"><h3>📶 No-Data Customers</h3><p>The booth keeps its own internet. Guests with no data can tap the booth screen to start, or join your Wi-Fi by scanning the small Wi-Fi QR shown on the booth.</p>
+<div class="row"><button id="touchtog">Disable Touch Controls</button></div>
+<label>Wi-Fi name (optional)</label><input id="wssid" maxlength="40"><label>Wi-Fi password (leave empty for open Wi-Fi)</label><input id="wpass" maxlength="63">
+<div class="row"><button class="p" id="wsave">Save Wi-Fi</button><button id="wclear">Remove Wi-Fi QR</button></div></div>
+<div class="card"><h3>⏱️ Pose Timing</h3><p>Time guests get to pose.</p><label>Get-ready time before the first photo (seconds)</label><input id="readysecs" type="number" min="3" max="60">
+<label>Countdown before each photo (seconds)</label><input id="countsecs" type="number" min="3" max="30"><div class="row"><button class="p" id="timesave">Save Timing</button></div></div>
 <div class="card"><h3>⚡ System Controls</h3><div class="row"><button id="reload">Force Refresh / Reboot</button><button id="maintog">Enable Maintenance Mode</button></div></div></section>
 </main>
 
@@ -93,6 +110,5 @@ table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{padding:8px;bor
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script src="admin.js"></script></body></html>

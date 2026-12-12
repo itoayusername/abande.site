@@ -22,6 +22,7 @@ img{width:100%;border-radius:6px;display:block}a.btn{display:block;text-align:ce
 </style></head><body>
 <h1>Booth remote</h1><span class="pill" id="st">Connecting…</span>
 <div class="card"><button class="go" id="go" disabled>Start photos</button><button style="width:100%;margin-top:8px" id="cancel" class="hide">Cancel</button></div>
+<div class="card hide" id="pvcard"><h2>Latest photo</h2><img id="pvimg" alt="Latest photo"></div>
 <div class="card hide" id="res"><h2>Your strip</h2><img id="img" alt="Your photo strip">
 <a class="btn" id="save" download="photostrip.jpg"><button style="width:100%">Save to phone</button></a>
 <button style="width:100%;margin-top:8px" id="reset">Done</button></div>
@@ -29,6 +30,7 @@ img{width:100%;border-radius:6px;display:block}a.btn{display:block;text-align:ce
 <div class="card"><h2>Frame colour</h2><div class="row" id="colors"></div></div>
 <div class="card"><h2>Filter</h2><div class="row" id="filters"></div></div>
 <div class="card"><h2>Caption</h2><input id="cap" maxlength="28" placeholder="Add a caption"></div>
+<p style="text-align:center;opacity:.6;font-size:.85rem"><a href="guide.html" style="color:inherit">How to use the booth</a></p>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
