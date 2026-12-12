@@ -1,3 +1,4 @@
+if(!document.querySelector('meta[name="app-ver"]')){document.body.innerHTML='<p style="font:16px sans-serif;padding:24px">Files are out of date. Re-upload every file from the latest zip, then hard refresh.</p>';throw new Error('remote.html is out of date')}
 const QP=new URLSearchParams(location.search),ROOM=QP.get('room'),SESS=QP.get('s')||'';
 const LAYOUTS=[['duo','Duo · 2'],['strip3','Strip · 3'],['strip4','Strip · 4'],['grid4','Grid · 2×2'],['big6','Big · 6']];
 const COLORS=['#ffffff','#111111','#f7c6d0','#c9e4de','#cdb4db','#ffd6a5','#bde0fe','#e63946','#2a6f4e','#f4e285'];

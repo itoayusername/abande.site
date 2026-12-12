@@ -1,3 +1,4 @@
+if(!document.querySelector('meta[name="app-ver"]')){document.body.innerHTML='<p style="font:16px sans-serif;padding:24px">Files are out of date. Re-upload every file from the latest zip, then hard refresh.</p>';throw new Error('admin.html is out of date')}
 const $=id=>document.getElementById(id),php=n=>'₱'+(+n||0).toFixed(2),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let tt;function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',2400)}
 firebase.initializeApp(FIREBASE_CONFIG);
@@ -135,9 +136,9 @@ $('txbody').onclick=async e=>{const b=e.target.closest('button');if(!b)return;co
  UID=auth.currentUser.uid;
  const token=new URLSearchParams(location.search).get('bind');
  if(token){
-  const[id,code]=token.split('.');history.replaceState(null,'',location.pathname);
-  try{await R(id).child('admins/'+UID).set(code);await rtdb.ref('admins/'+UID+'/booths/'+id).set(true);sel=id;localStorage.adminSel=id;toast('Booth bound ✓')}
-  catch{toast('QR expired. Reopen it on the booth.')}
+  const[id,code]=token.split('.');
+  try{await R(id).child('admins/'+UID).set(code);await rtdb.ref('admins/'+UID+'/booths/'+id).set(true);history.replaceState(null,'',location.pathname);sel=id;localStorage.adminSel=id;toast('Booth bound ✓')}
+  catch(e){const m='Bind failed: '+(e.code||e.message)+'. Reload the booth QR and scan again.';$('bindmsg').textContent=m;toast(m)}
  }
  rtdb.ref('admins/'+UID+'/booths').on('value',s=>{
   const list=Object.keys(s.val()||{});list.forEach(watch);Object.keys(store).forEach(id=>{if(!list.includes(id))unwatch(id)});render(true);

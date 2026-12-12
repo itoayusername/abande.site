@@ -102,14 +102,16 @@ function handleGcash(text){
 
 // ---- admin bind QR (weekly; skippable while no admin) ----
 function shouldBind(){const t=Date.now();return bound?t>=LS('nextBind'):t>=LS('skipUntil')}
+let bindTimer=null;
+async function newBindCode(){const code=rand(8);await B.child('bind/'+code).set(now()+30*60000);mk($('bq'),new URL('admin.html?bind='+ROOM+'.'+code,location.href).href)}
 async function showBind(){
- const code=rand(8);await B.child('bind/'+code).set(now()+15*60000);
- mk($('bq'),new URL('admin.html?bind='+ROOM+'.'+code,location.href).href);
+ try{await newBindCode()}catch(e){$('err').textContent='Admin QR failed: '+(e.code||e.message);return}
  $('bindtxt').textContent=bound?'Add another admin: scan with the admin app.':'No admin yet. Scan with the admin app to bind this booth.';
  $('bindskip').style.display=bound?'none':'';
  $('bindov').style.display='flex';bindOpen=true;localStorage.nextBind=Date.now()+WEEK;
+ clearInterval(bindTimer);bindTimer=setInterval(()=>{if(bindOpen)newBindCode().catch(()=>{})},10*60000);
 }
-function closeBind(){$('bindov').style.display='none';bindOpen=false}
+function closeBind(){$('bindov').style.display='none';bindOpen=false;clearInterval(bindTimer)}
 $('bindclose').onclick=closeBind;
 $('bindskip').onclick=()=>{localStorage.skipUntil=Date.now()+WEEK;closeBind()};
 
