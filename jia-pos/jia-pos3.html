@@ -1132,7 +1132,7 @@ const skCur=()=>{try{const [k,e]=String(sessionStorage.getItem('jia-sk')||'').sp
 const skOK=()=>AD.storeEnabled===true&&!!skCur();
 const curStore=()=>{const k=skCur();if(!k)return null;if(k===AD.storeKey)return{key:k,url:AD.storeUrl,name:AD.storeName,business:AD.storeBusiness||''};const x=(AD.extraStores||[]).find(e=>e.key===k);return x?{key:k,url:x.url,name:x.name,business:x.business||''}:null};
 /* public directory entry: lets customers open the plain store link or search by name/tagline (no email, no private data) */
-const slugOf=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');const shortLink=(u,n,sl)=>String(u||'').split('?')[0]+'?store='+(sl||slugOf(n)||'store');
+const slugOf=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');const shortLink=(u,n,sl)=>String(u||'').split('?')[0];
 async function dirPub(k,o){try{await db.collection('storeDir').doc(k).set({key:k,enabled:true,...o,updatedAt:Date.now()},{merge:true});return true}catch(e){if(e&&e.code==='permission-denied')toast('Saved, but customers cannot find the store yet: the storeDir rule is missing in Firebase.');return false}}
 async function unlockStore(){const k=($('uk').value||'').trim().toLowerCase();if(!k)return toast('Enter your store key');
  try{const real=ownKeys().find(x=>String(x).toLowerCase()===k),d=await db.collection('stores').doc(real||k).get(),st=d.exists?d.data():null;
