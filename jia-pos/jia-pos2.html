@@ -509,6 +509,23 @@ details summary{cursor:pointer;color:var(--ac);font-weight:600;font-size:13px;ma
 .npr{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.npr select,.npr input{min-width:0;flex:2 1 170px;padding:6px 10px;min-height:36px}.npr .xsel{flex:1 1 105px;width:auto;min-width:0;min-height:36px;padding-top:6px;padding-bottom:6px}
 .npq{display:flex;gap:6px;flex-wrap:wrap}.npq button{padding:3px 10px;min-height:0!important;font-size:12px}
 @media (max-width:700px){#np{inset:0;width:auto;max-width:none;height:auto;border-radius:0;padding-top:var(--sat);padding-bottom:var(--sab)}#nph{cursor:default}}
+/* mobile header + chip bars */
+.chips{position:relative}.chips,.cbar,.regbar{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.cbar{display:contents}.cdw{display:none}
+.who,#main .top .who{display:flex;align-items:center;gap:6px;min-width:0}.who .wn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.who .plb{flex:none;margin-left:0!important}
+@media (max-width:700px){
+#main .top{grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:2px;margin-bottom:6px}
+#main .top h2{grid-area:1/1;font-size:clamp(16px,5vw,19px);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#main .top .bzn{grid-area:1/2;max-width:42vw;font-size:12.5px}
+#main .top .who{grid-area:2/1/3/3;font-size:12px;line-height:1.3}
+#main .top .tools{grid-area:3/1/4/3;justify-self:stretch;width:100%;gap:4px;justify-content:space-between;overflow-x:auto;scrollbar-width:none}
+#main .top .tools::-webkit-scrollbar{display:none}
+#main .top .netb{height:36px;width:30px}
+.chips{scrollbar-width:none;overscroll-behavior-x:contain}.chips::-webkit-scrollbar{display:none}
+.cbar{display:flex;gap:8px;align-items:flex-start;min-width:0}.cbar>.chips{flex:1;min-width:0}
+.cdw{display:grid;place-items:center;position:relative;flex:none;margin:0;width:44px;height:44px;border-radius:50%;background:var(--soft);color:var(--ac);border:1px solid var(--bd)}
+.cdw select{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;font-size:16px;border:0;padding:0}
+}
 </style>
 </head>
 <body>
@@ -673,16 +690,16 @@ function render(){
  if(tab==='ord'||tab==='tasks'||tab==='cc'||tab==='res'){deskSub=tab;tab='desk'}
  if(tab==='staff'||tab==='biz'||tab==='clock'){teamSub=tab;tab='team'}
  if(tab==='sales'||tab==='rep'||tab==='exp'){finSub=tab;tab='fin'}
- if(!tabs().some(t=>t[0]===tab))tab='reg';nav();const T=tabs().find(t=>t[0]===tab)[2];
- $('main').innerHTML=`<div class="top"><h2>${T}</h2><div class="bzn" title="${esc(biz()||'All businesses')}">${esc(biz()||'All businesses')}</div><div class="mu who">${esc(U.name)} (${esc(roleLabel(U.role||'Employee'))}) ${planBadge()}</div><div class="tools"><button type="button" id="net" class="netb" onclick="netInfo()"></button>${lowBtn()}<button class="pill ghost ib" onclick="SET.mute=!SET.mute;saveLS();render()" aria-label="Sound" title="Sound">${ic(SET.mute?'bellOff':'bell',18)}</button>${bizSel()}${npBtn()}<button class="pill ghost ib" onclick="setM()" aria-label="Settings" title="Settings">${ic('settings',18)}</button></div></div>`+({reg:vReg,ord:vOrd,sales:vSales,stock:vStock,clock:vClock,prod:vProd,rep:vRep,staff:vStaff,biz:vBiz,msg:vMsg,store:vStore,desk:vDesk,team:vTeam,fin:vFin}[tab])();
+ if(!tabs().some(t=>t[0]===tab))tab='reg';nav();const T=tabs().find(t=>t[0]===tab)[2],_cs=animIn.last===tab?chipSave():null;
+ $('main').innerHTML=`<div class="top"><h2>${T}</h2><div class="bzn" title="${esc(biz()||'All businesses')}">${esc(biz()||'All businesses')}</div><div class="mu who"><span class="wn">${esc(U.name)} (${esc(roleLabel(U.role||'Employee'))})</span>${planBadge()}</div><div class="tools"><button type="button" id="net" class="netb" onclick="netInfo()"></button>${lowBtn()}<button class="pill ghost ib" onclick="SET.mute=!SET.mute;saveLS();render()" aria-label="Sound" title="Sound">${ic(SET.mute?'bellOff':'bell',18)}</button>${bizSel()}${npBtn()}<button class="pill ghost ib" onclick="setM()" aria-label="Settings" title="Settings">${ic('settings',18)}</button></div></div>`+({reg:vReg,ord:vOrd,sales:vSales,stock:vStock,clock:vClock,prod:vProd,rep:vRep,staff:vStaff,biz:vBiz,msg:vMsg,store:vStore,desk:vDesk,team:vTeam,fin:vFin}[tab])();
  if(tab==='reg'){grid();cartUI()}else{$('fab').className='';if(tab==='msg')msgLog()}
- netUI();fitTables();hdr();animIn();if(ctab()==='cc')ccSync();else if(ccUnsub){ccUnsub();ccUnsub=null}
+ netUI();fitTables();hdr();animIn();chipDD();chipFocus(_cs);if(ctab()==='cc')ccSync();else if(ccUnsub){ccUnsub();ccUnsub=null}
 }
 /* ---------- register ---------- */
 const pcat=p=>(p.categories&&p.categories[0])||p.category||'General';
 function vReg(){const cats=['All',...(PKv().length?['Packages']:[]),...new Set(P.map(pcat))];
  return`<div class="sell"><div><div class="regbar"><div style="display:flex;gap:8px;margin-bottom:8px"><input id="q" style="flex:1;min-width:0" placeholder="Search or scan barcode, press Enter to add…" value="${esc(q)}" oninput="q=this.value;gd()" onkeydown="if(event.key==='Enter')scan()"><button class="pri" style="flex:none" onclick="scanOpen('cart')" aria-label="Scan with camera">${ic('scan',20)}</button></div>
- <div class="chips">${cats.map(c=>`<button class="${cat===c?'on':''}" onclick="cat=this.dataset.c;GL=90;render()" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div></div><div class="grid" id="grid"></div></div><div class="card cart" id="cart"></div></div>`}
+ <div class="chips">${cats.map(c=>`<button class="${cat===c?'on':''}" onclick="catPick(this)" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div></div><div class="grid" id="grid"></div></div><div class="card cart" id="cart"></div></div>`}
 const avail=p=>!trk(p)||stk(p)>0;
 let GL=90;const gd=(()=>{let h;return()=>{clearTimeout(h);h=setTimeout(()=>{GL=90;grid()},120)}})();
 const PKv=()=>PK.filter(k=>k.active!==false&&(!biz()||k.business===biz()));
@@ -1919,6 +1936,20 @@ function npPlace(){const p=$('np');if(innerWidth<=700){p.style.cssText='';return
  h.addEventListener('pointermove',e=>{if(pid!==e.pointerId)return;const p=$('np');p.style.left=Math.max(6,Math.min(innerWidth-p.offsetWidth-6,ox+e.clientX-sx))+'px';p.style.top=Math.max(6,Math.min(innerHeight-p.offsetHeight-6,oy+e.clientY-sy))+'px'});
  const end=e=>{if(pid!==e.pointerId)return;pid=null;try{const r=$('np').getBoundingClientRect();localStorage.setItem('jia-np',JSON.stringify({x:r.left/innerWidth,y:r.top/innerHeight}))}catch(x){}};
  h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end);addEventListener('resize',()=>{if(npOpen)npPlace()})})();
+/* ================= mobile chip bars: no re-render flicker, focus selected, dropdown ================= */
+const isMob=()=>matchMedia('(max-width:700px)').matches;
+function chipSave(){return [...document.querySelectorAll('#main .chips')].map(c=>c.scrollLeft)}
+function chipCenter(c,smooth){const on=c.querySelector(':scope>.on');if(!on||c.scrollWidth<=c.clientWidth+2)return;c.scrollTo({left:Math.max(0,on.offsetLeft-(c.clientWidth-on.offsetWidth)/2),behavior:smooth?'smooth':'auto'})}
+function chipFocus(sv){document.querySelectorAll('#main .chips').forEach((c,i)=>{if(sv&&sv[i]!=null)c.scrollLeft=sv[i];if(isMob())chipCenter(c,!!sv)})}
+function chipSyncDD(c){const s=c.parentElement&&c.parentElement.querySelector('.cdw select');if(!s)return;const i=[...c.querySelectorAll(':scope>button')].findIndex(b=>b.classList.contains('on'));if(i>=0)s.value=String(i)}
+function chipDD(){document.querySelectorAll('#main .chips').forEach(c=>{if(c.parentElement.classList.contains('cbar'))return;const bs=[...c.querySelectorAll(':scope>button')];if(bs.length<5)return;
+ const w=document.createElement('div');w.className='cbar';c.replaceWith(w);
+ const l=document.createElement('label');l.className='cdw';l.innerHTML=chevI(20);
+ const s=document.createElement('select');s.setAttribute('data-native','1');s.setAttribute('aria-label','Jump to a section');
+ bs.forEach((b,i)=>{const cl=b.cloneNode(true),bd=cl.querySelector('.bd'),n=bd?bd.textContent.trim():'';if(bd)bd.remove();const o=document.createElement('option');o.value=String(i);o.textContent=cl.textContent.trim()+(n?' ('+n+')':'');s.appendChild(o)});
+ s.onchange=()=>{const b=bs[Number(s.value)];if(b)b.click()};
+ l.appendChild(s);w.appendChild(l);w.appendChild(c);chipSyncDD(c)})}
+function catPick(b){cat=b.dataset.c;GL=90;const c=b.parentElement;c.querySelectorAll(':scope>button').forEach(x=>x.classList.toggle('on',x===b));chipSyncDD(c);if(isMob())chipCenter(c,true);grid()}
 /* draggable floating chat button */
 let cfMoved=false;
 function placeCp(){const p=$('cp'),b=$('cf');if(innerWidth<=700){p.style.cssText='';return}const r=b.getBoundingClientRect(),w=Math.min(370,innerWidth-24),h=Math.min(560,innerHeight*.7);
