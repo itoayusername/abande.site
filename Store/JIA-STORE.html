@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://unpkg.com https://www.gstatic.com; object-src 'none'; base-uri 'none'">
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://unpkg.com https://www.gstatic.com https://static.cloudflareinsights.com; object-src 'none'; base-uri 'none'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#2D5BE8">
 <meta name="color-scheme" content="light">
@@ -22,7 +22,7 @@
         b.innerHTML='<div style="max-width:420px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif;text-align:center;color:#0f172a"><h1 style="font-size:20px;font-weight:700;margin:0 0 8px">The store could not start</h1><p style="margin:0 0 14px;color:#475569">'+msg+'</p><button onclick="location.reload()" style="padding:10px 18px;border-radius:12px;border:0;background:#2563eb;color:#fff;font-weight:600;cursor:pointer">Try again</button></div>';}
       var esc=function(s){return String(s).replace(/[<>&"]/g,'')};
       window.addEventListener('error',function(e){var t=e.target;
-        if(t&&t!==window&&(t.src||t.href)){show('A required file could not be loaded ('+esc(t.src||t.href)+'). Check your internet connection or any ad blocker, then try again.')}
+        if(t&&t!==window&&(t.src||t.href)){var u=String(t.src||t.href);if(!/^https:\/\/(unpkg\.com|www\.gstatic\.com|cdn\.tailwindcss\.com)\//.test(u)){return}show('A required file could not be loaded ('+esc(t.src||t.href)+'). Check your internet connection or any ad blocker, then try again.')}
         else if(e.message){show('Error: '+esc(e.message))}},true);
       document.addEventListener('DOMContentLoaded',function(){if(pend)show(pend)});
       setTimeout(function(){if(document.getElementById('boot'))show('Loading is taking too long. Check your internet connection and try again.')},10000);
@@ -114,6 +114,13 @@ const h = React.createElement;
 const saleP = (x) => { const p = Number(x.price) || 0, v = Number(x.saleVal) || 0; if (!v || !x.saleType) return p; return Math.max(0, Math.round((x.saleType === "pct" ? p * (1 - Math.min(100, v) / 100) : p - v) * 100) / 100); };
 const prep = (d) => { const x = { id: d.id, ...d.data() }; const e = saleP(x); if (e < (Number(x.price) || 0)) { x.origPrice = Number(x.price); x.price = e; } x.outOfStock = x.storeStatus === "out"; return x; };
 const visible = (x) => x.storeStatus !== "off";
+// Same item rules as the POS: services have no stock, measured items (kg, m, L...) sell in fractions.
+const r3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
+const UNITSTEP = { kg: .25, g: 100, lb: .25, oz: 1, L: .25, mL: 100, gal: .25, "fl oz": 1, m: .25, cm: 10, ft: .5, in: 1, yd: .5 };
+const isSvc = (p) => !!p && p.itemType === "service";
+const unitOf = (p) => (!!p && !isSvc(p) && UNITSTEP[p.saleUnit]) ? p.saleUnit : "";
+const stepOf = (p) => unitOf(p) ? UNITSTEP[p.saleUnit] : 1;
+const qtyTxt = (p, q) => r3(q) + (unitOf(p) ? " " + unitOf(p) : "");
 const peso = (n) => "\u20B1" + Number(n || 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const productImages = (p) => {
   const list = Array.isArray(p.images) ? p.images.slice() : [];
@@ -237,7 +244,7 @@ function App() {
     const unsubStore = db.collection("stores").doc(storeKey).onSnapshot((d) => {
       const s = d.exists ? d.data() : null;
       if (s && s.enabled !== false && s.ownerEmail && (!s.until || s.until > Date.now() || s.autoDisable === false)) {
-        setStoreInfo({ key: storeKey, ownerEmail: s.ownerEmail, name: s.name || "Online Store" });
+        setStoreInfo({ key: storeKey, ownerEmail: s.ownerEmail, name: s.name || "Online Store", business: String(s.business || s.storeBusiness || "") });
         document.title = s.name || "Online Store";
         setKeyMsg("");
         try {
@@ -322,19 +329,22 @@ function App() {
   }, []);
   useEffect(() => {
     if (!storeInfo) return;
+    // A store dedicated to one business shows only that business's items (set per store in the POS).
+    const dedicated = storeInfo.business || "";
+    const inBiz = (x) => !dedicated || x.business === dedicated || x.storeName === dedicated;
     const unsubProducts = db.collection("products").where("adminEmail", "==", storeInfo.ownerEmail).onSnapshot((snapshot) => {
-      const list = snapshot.docs.map(prep).filter(visible);
+      const list = snapshot.docs.map(prep).filter(visible).filter(inBiz);
       setProducts(list);
     });
     const unsubPk = db.collection("packages").where("adminEmail", "==", storeInfo.ownerEmail).onSnapshot((snapshot) => {
-      setPackages(snapshot.docs.map(prep).filter(visible));
+      setPackages(snapshot.docs.map(prep).filter(visible).filter(inBiz));
     }, (err) => console.error("Packages load error:", err));
     const unsubListings = db.collection("listings").where("storeKey", "==", storeInfo.key).onSnapshot((snapshot) => {
       setListings(snapshot.docs.map((d) => ({ id: d.id, ...d.data() })).filter(visible).map((l) => l.storeStatus === "out" ? { ...l, title: String(l.title || "") + " \u2014 Out of stock" } : l).sort((a, b) => String(a.title || "").localeCompare(String(b.title || ""))));
     }, (err) => console.error("Listings load error:", err));
     const unsubStaff = db.collection("businesses").where("adminEmail", "==", storeInfo.ownerEmail).onSnapshot((snapshot) => {
       const list = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
-      setStores(list.filter((b) => b.name).map((b) => ({
+      setStores(list.filter((b) => b.name && (!dedicated || b.name === dedicated)).map((b) => ({
         business: b.name,
         branch: b.branches && b.branches[0] || "Main Branch",
         contactEmail: b.adminEmail
@@ -436,7 +446,7 @@ function App() {
   useEffect(() => {
     if (!storeInfo) return;
     return db.collection("rentpre").where("adminEmail", "==", storeInfo.ownerEmail).onSnapshot((q) => {
-      setRentItems(q.docs.map(prep).filter(visible).filter((x) => x.active !== false).sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""))));
+      setRentItems(q.docs.map(prep).filter(visible).filter((x) => x.active !== false).filter((x) => !storeInfo.business || x.business === storeInfo.business || !x.business).sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""))));
     }, (e) => console.warn("rentpre", e.code));
   }, [storeInfo]);
   useEffect(() => {
@@ -697,18 +707,19 @@ function App() {
     if (ok) { if (detail) closeDetail(); setChatOpen(true); }
   };
   const addToCart = (product, qty) => {
-    qty = Math.max(1, Math.floor(Number(qty) || 1));
+    const stp = stepOf(product);
+    qty = unitOf(product) ? Math.max(stp, r3(Number(qty) || stp)) : Math.max(1, Math.floor(Number(qty) || 1));
     const isReservationOnly = product.fulfillmentType === "reservation_only" || product.isReservationOnly;
     if (product.outOfStock) { alert("Sorry, this item is out of stock."); return; }
     const inCart = cart.find((i) => i.id === product.id);
-    if (!isReservationOnly && Number(product.stock || 0) < (inCart ? inCart.quantity : 0) + qty) {
+    if (!isReservationOnly && !isSvc(product) && Number(product.stock || 0) < r3((inCart ? inCart.quantity : 0) + qty)) {
       alert("Sorry, there is not enough stock for this item.");
       return;
     }
     setCart((prev) => {
       const existing = prev.find((item) => item.id === product.id);
       if (existing) {
-        return prev.map((item) => item.id === product.id ? { ...item, quantity: item.quantity + qty } : item);
+        return prev.map((item) => item.id === product.id ? { ...item, quantity: r3(item.quantity + qty) } : item);
       }
       return [...prev, { ...product, quantity: qty, isReservationOnly }];
     });
@@ -717,13 +728,13 @@ function App() {
   const updateCartQty = (id, delta) => {
     setCart((prev) => prev.map((item) => {
       if (item.id === id) {
-        const newQ = item.quantity + delta;
+        const newQ = r3(item.quantity + delta * stepOf(item));
         return newQ > 0 ? { ...item, quantity: newQ } : null;
       }
       return item;
     }).filter(Boolean));
   };
-  const cartTotal = useMemo(() => cart.reduce((sum, item) => sum + item.price * item.quantity, 0), [cart]);
+  const cartTotal = useMemo(() => r3(cart.reduce((sum, item) => sum + item.price * item.quantity, 0) * 100) / 100, [cart]);
   const isRes = (i) => i.reservable || i.isReservationOnly || i.isPackage;
   const todayStr = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const hasReservationOnlyItem = useMemo(() => cart.some((i) => i.isReservationOnly), [cart]);
@@ -747,7 +758,7 @@ function App() {
         for (const k of Object.keys(storeGroups)) {
           storeGroups[k] = storeGroups[k].map((i) => ({ ...i }));
           for (const it of storeGroups[k]) {
-            if (!Number.isInteger(it.quantity) || it.quantity < 1 || it.quantity > 99) throw new Error("Invalid quantity for " + it.name);
+            if (unitOf(it) ? !(it.quantity > 0) || it.quantity > 99999 : (!Number.isInteger(it.quantity) || it.quantity < 1 || it.quantity > 99)) throw new Error("Invalid quantity for " + it.name);
             const snap = await tx.get(db.collection(it.isPackage ? "packages" : "products").doc(it.isPackage ? it.pkgId : it.id));
             if (!snap.exists) throw new Error(it.name + " is no longer available.");
             const p = snap.data();
@@ -759,7 +770,8 @@ function App() {
             if (p.storeStatus === "off" || p.storeStatus === "out") throw new Error((p.name || it.name) + " is currently unavailable.");
             it.price = saleP(p);
             it.stock = Number(p.stock || 0);
-            if (!it.isReservationOnly && it.stock < it.quantity) throw new Error("Not enough stock for " + (p.name || it.name) + " (" + it.stock + " left).");
+            it.itemType = p.itemType || ""; it.saleUnit = p.saleUnit || "";
+            if (!it.isReservationOnly && !isSvc(p) && it.stock < it.quantity) throw new Error("Not enough stock for " + (p.name || it.name) + " (" + it.stock + (unitOf(it) ? " " + unitOf(it) : "") + " left).");
           }
         }
         for (const [storeName, items] of Object.entries(storeGroups)) {
@@ -817,9 +829,9 @@ function App() {
             });
           }
           for (const item of items) {
-            if (!item.isReservationOnly) {
+            if (!item.isReservationOnly && !isSvc(item)) {
               const prodRef = db.collection("products").doc(item.id);
-              const newStock = Math.max(0, (item.stock || 0) - item.quantity);
+              const newStock = Math.max(0, r3((item.stock || 0) - item.quantity));
               batch.update(prodRef, { stock: newStock });
             }
           }
@@ -861,7 +873,7 @@ function App() {
     return h("div", { className: "flex h-screen items-center justify-center bg-slate-50 text-slate-500 text-sm" }, "Loading store...");
   }
   const goTab = (t) => { setActiveTab(t); setShowAuth(false); try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) {} };
-  const cartCount = cart.reduce((s, i) => s + i.quantity, 0);
+  const cartCount = cart.reduce((s, i) => s + (unitOf(i) ? 1 : i.quantity), 0);
   const inp = "w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent shadow-sm transition";
   const lbl = (t) => h("label", { className: "block text-xs font-semibold text-slate-500 mb-1" }, t);
   const navBtn = (t, label) => h("button", { onClick: () => goTab(t), className: "px-3 sm:px-4 py-2 rounded-xl text-sm font-semibold transition " + (activeTab === t && !showAuth ? "bg-blue-600 text-white shadow-md shadow-blue-600/20" : "text-slate-600 hover:bg-slate-100") }, label);
@@ -880,7 +892,7 @@ function App() {
     safeUrl(cfg.facebook) && { href: safeUrl(cfg.facebook), icon: "facebook", label: "Facebook" }
   ].filter(Boolean);
 
-  const announce = cfg.announce && !announceOff ? h("div", { className: "bg-terra-600 text-white text-sm font-medium" },
+  const announce = cfg.announce && !announceOff && !(Number(cfg.announceUntil) > 0 && Number(cfg.announceUntil) < Date.now()) ? h("div", { className: "bg-terra-600 text-white text-sm font-medium" },
     h("div", { className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-3" },
       h("span", { className: "min-w-0" }, cfg.announce),
       h("button", { onClick: () => setAnnounceOff(true), "aria-label": "Dismiss", className: "shrink-0 w-8 h-8 inline-flex items-center justify-center rounded-lg hover:bg-white/15" }, h(Icon, { n: "x", c: "w-4 h-4" })))) : null;
@@ -901,7 +913,7 @@ function App() {
           h(Icon, { n: "cart", c: "w-5 h-5 text-blue-600" }), h("span", { className: "hidden sm:inline" }, "Cart"),
           cartCount > 0 && h("span", { key: cartCount, className: "pulse-once absolute -top-1 -right-1 bg-terra-600 text-white text-[10px] font-bold min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center shadow" }, cartCount)),
         isAuthenticated
-          ? profileBtn, h("button", { onClick: handleSignOut, "aria-label": "Sign out", title: "Sign out", className: roundBtn + " hover:text-rose-600 hover:bg-rose-50" }, h(Icon, { n: "logout", c: "w-5 h-5" }), h("span", { className: "hidden sm:inline" }, "Sign out"))
+          ? h(React.Fragment, null, profileBtn, h("button", { onClick: handleSignOut, "aria-label": "Sign out", title: "Sign out", className: roundBtn + " hover:text-rose-600 hover:bg-rose-50" }, h(Icon, { n: "logout", c: "w-5 h-5" }), h("span", { className: "hidden sm:inline" }, "Sign out")))
           : h("button", { onClick: () => { setAuthView("login"); setShowAuth(true); }, "aria-label": "Sign in", title: "Sign in", className: "relative w-11 h-11 shrink-0 inline-flex items-center justify-center gap-2 rounded-full bg-blue-600 text-white hover:bg-blue-700 shadow-md shadow-blue-600/20 transition sm:w-auto sm:px-5 sm:rounded-xl text-sm font-semibold" }, h(Icon, { n: "user", c: "w-5 h-5" }), h("span", { className: "hidden sm:inline" }, "Sign in")))));
 
   const openOrders = customerOrders.filter((o) => !/completed|cancel|reject|void/i.test(o.status || "")).length;
@@ -980,19 +992,20 @@ function App() {
 
   const productCard = (p, i) => {
     const isResOnly = p.fulfillmentType === "reservation_only" || p.isReservationOnly;
+    const svc = isSvc(p);
     const stock = Number(p.stock) || 0;
-    const sold = p.outOfStock === true || (!isResOnly && stock <= 0);
+    const sold = p.outOfStock === true || (!isResOnly && !svc && stock <= 0);
     const imgs = productImages(p);
     const media = mediaBox(p.id, imgs, p.name);
     return h("div", { key: p.id, "data-k": p.id, style: { "--i": Math.min(i || 0, 12) }, className: cardCls(p.id) },
       h("div", { className: "relative" }, media, catBadge(p.category || "General"),
-        priceBadge([p.origPrice && h("span", { key: "o", className: "line-through opacity-70 mr-1.5" }, peso(p.origPrice)), peso(p.price)]), imgCount(imgs.length)),
+        priceBadge([p.origPrice && h("span", { key: "o", className: "line-through opacity-70 mr-1.5" }, peso(p.origPrice)), peso(p.price) + (unitOf(p) ? " / " + unitOf(p) : "")]), imgCount(imgs.length)),
       h("div", { className: "p-5 flex-1 flex flex-col justify-between" },
         h("div", null,
           titleBtn(p.id, p.name),
           h("p", { className: "text-xs font-semibold text-blue-600 mt-1" }, p.storeName || p.business || "Main Store"),
           p.description && h("p", { className: "text-xs text-slate-500 mt-2 line-clamp-2" }, p.description),
-          h("span", { className: "inline-block mt-3 text-[11px] font-semibold px-2.5 py-1 rounded-full border " + (sold ? "bg-rose-50 text-rose-700 border-rose-200" : isResOnly ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-emerald-50 text-emerald-700 border-emerald-200") }, p.outOfStock ? "Out of stock" : isResOnly ? "Reservation Only" : sold ? "Sold out" : "Deliverable \u00B7 " + stock + " in stock")),
+          h("span", { className: "inline-block mt-3 text-[11px] font-semibold px-2.5 py-1 rounded-full border " + (sold ? "bg-rose-50 text-rose-700 border-rose-200" : isResOnly ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-emerald-50 text-emerald-700 border-emerald-200") }, p.outOfStock ? "Out of stock" : isResOnly ? "Reservation Only" : svc ? "Service" : sold ? "Sold out" : "Deliverable \u00B7 " + qtyTxt(p, stock) + " in stock")),
         h("div", { className: "mt-5 flex gap-2" },
           h("button", { onClick: () => addToCart(p), disabled: sold, className: "flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white rounded-xl text-sm font-semibold transition shadow-md shadow-blue-600/20 disabled:shadow-none" }, h(Icon, { n: "plus", c: "w-4 h-4" }), sold ? "Sold out" : "Add to Cart"),
           shareBtn(p.id))));
@@ -1066,7 +1079,7 @@ function App() {
               h("span", { className: "text-[11px] bg-blue-50 text-blue-700 border border-blue-200 px-3 py-1 rounded-full font-semibold uppercase" }, order.fulfillmentMode || "delivery"),
               h("span", { className: "text-[11px] px-3 py-1 rounded-full font-semibold border " + statusCls(order.status) }, order.status || "Pending"))),
           h("div", { className: "grid grid-cols-1 md:grid-cols-2 gap-4 text-sm" },
-            h("div", { className: "bg-slate-50 p-4 rounded-2xl border border-slate-100 space-y-1" }, h("p", { className: "font-semibold text-slate-700 text-xs uppercase tracking-wider mb-1" }, "Items (" + ((order.items || []).length) + ")"), (order.items || []).map((it, idx) => h("div", { key: idx, className: "flex justify-between text-slate-600" }, h("span", null, it.name + " ×" + it.quantity), h("span", { className: "font-semibold text-slate-800" }, peso(it.price * it.quantity))))),
+            h("div", { className: "bg-slate-50 p-4 rounded-2xl border border-slate-100 space-y-1" }, h("p", { className: "font-semibold text-slate-700 text-xs uppercase tracking-wider mb-1" }, "Items (" + ((order.items || []).length) + ")"), (order.items || []).map((it, idx) => h("div", { key: idx, className: "flex justify-between text-slate-600" }, h("span", null, it.name + " ×" + qtyTxt(it, it.quantity)), h("span", { className: "font-semibold text-slate-800" }, peso(it.price * it.quantity))))),
             h("div", { className: "bg-slate-50 p-4 rounded-2xl border border-slate-100 space-y-1 text-slate-600" }, h("p", { className: "font-semibold text-slate-700 text-xs uppercase tracking-wider mb-1" }, "Details"), h("p", null, h("strong", { className: "text-slate-800" }, "Payment: "), String(order.paymentMethod || "").toUpperCase()), h("p", { className: "font-bold text-lg text-terra-600 pt-2" }, "Total: " + peso(order.totalPrice))))))));
 
 
@@ -1159,7 +1172,7 @@ function App() {
           : cart.map((item) => h("div", { key: item.id, className: "bg-slate-50 border border-slate-100 p-3 rounded-2xl flex items-center gap-3" },
               h("div", { className: "w-14 h-14 rounded-xl bg-slate-200 overflow-hidden shrink-0 flex items-center justify-center text-slate-400" }, productImages(item).length ? h("img", { src: productImages(item)[0], alt: "", className: "w-full h-full object-cover" }) : h(Icon, { n: "package", c: "w-6 h-6" })),
               h("div", { className: "flex-1 min-w-0" }, h("p", { className: "font-semibold text-slate-900 text-sm truncate" }, item.name), h("p", { className: "text-terra-600 text-sm font-semibold" }, peso(item.price)), item.isReservationOnly && h("span", { className: "text-[10px] text-amber-600 font-bold" }, "Reservation Only")),
-              h("div", { className: "flex items-center gap-2" }, h("button", { onClick: () => updateCartQty(item.id, -1), className: "w-8 h-8 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 font-bold text-slate-700" }, "−"), h("span", { className: "w-5 text-center text-sm font-semibold text-slate-800" }, item.quantity), h("button", { onClick: () => updateCartQty(item.id, 1), className: "w-8 h-8 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 font-bold text-slate-700" }, "+"))))),
+              h("div", { className: "flex items-center gap-2" }, h("button", { onClick: () => updateCartQty(item.id, -1), className: "w-8 h-8 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 font-bold text-slate-700" }, "−"), h("span", { className: "min-w-[1.25rem] px-1 text-center text-sm font-semibold text-slate-800" }, qtyTxt(item, item.quantity)), h("button", { onClick: () => updateCartQty(item.id, 1), className: "w-8 h-8 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 font-bold text-slate-700" }, "+"))))),
         cart.length > 0 && isAuthenticated && h("form", { id: "checkoutForm", onSubmit: handleCheckout, className: "space-y-4 border-t border-slate-100 pt-5" },
           ...cart.filter(isRes).map((item) => h("div", { key: "rs" + item.id, className: "bg-amber-50 border border-amber-200 rounded-xl p-3" },
             h("p", { className: "text-xs font-bold text-amber-800 mb-2" }, "Reserve: " + item.name + " (date & time)"),
@@ -1182,9 +1195,11 @@ function App() {
     const isP = dE.kind === "product" || dE.kind === "package";
     const stock = Number(it.stock) || 0;
     const resOnly = it.fulfillmentType === "reservation_only" || it.isReservationOnly;
-    const sold = isP ? (it.outOfStock === true || (!resOnly && stock <= 0)) : it.outOfStock === true;
-    const maxQ = isP && !resOnly ? Math.max(1, stock) : 99;
-    const q = Math.min(Math.max(1, detailQty), maxQ);
+    const svcD = isP && isSvc(it);
+    const sold = isP ? (it.outOfStock === true || (!resOnly && !svcD && stock <= 0)) : it.outOfStock === true;
+    const stp = isP ? stepOf(it) : 1;
+    const maxQ = isP && !resOnly && !svcD ? Math.max(stp, stock) : 99;
+    const q = Math.min(Math.max(stp, detailQty), maxQ);
     const go = (d) => setDetailImg((v) => (v + d + n) % n);
     const fb = dE.kind === "listing" && /^https:\/\//i.test(it.messenger || "") ? it.messenger : "";
     const specs = dE.kind === "listing" ? [["Location", it.location], ["Year", it.year], ["Mileage", it.mileage], [it.spec3Label || "Info", it.spec3Value]].filter((x) => x[1]) : [];
@@ -1214,18 +1229,18 @@ function App() {
                 h("span", { className: "text-3xl font-extrabold text-terra-600" }, peso(it.price), dE.kind === "rent" && h("span", { className: "text-sm font-semibold text-slate-500" }, " / hour")),
                 it.origPrice && h("span", { className: "text-base font-semibold text-slate-400 line-through" }, peso(it.origPrice)),
                 it.origPrice && h("span", { className: "text-xs font-bold text-white bg-terra-600 px-2 py-0.5 rounded-md" }, "Save " + peso(it.origPrice - it.price))),
-          isP && h("span", { className: "self-start text-[11px] font-semibold px-2.5 py-1 rounded-full border " + (sold ? "bg-rose-50 text-rose-700 border-rose-200" : resOnly ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-emerald-50 text-emerald-700 border-emerald-200") }, it.outOfStock ? "Out of stock" : resOnly ? "Reservation only" : sold ? "Sold out" : stock + " in stock"),
+          isP && h("span", { className: "self-start text-[11px] font-semibold px-2.5 py-1 rounded-full border " + (sold ? "bg-rose-50 text-rose-700 border-rose-200" : resOnly ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-emerald-50 text-emerald-700 border-emerald-200") }, it.outOfStock ? "Out of stock" : resOnly ? "Reservation only" : svcD ? "Service" : sold ? "Sold out" : qtyTxt(it, stock) + " in stock"),
           specs.length > 0 && h("div", { className: "grid grid-cols-2 gap-2" }, specs.map((x, j) => h("div", { key: j, className: "bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" }, h("div", { className: "text-[11px] uppercase font-semibold text-slate-500" }, x[0]), h("div", { className: "text-sm font-bold text-slate-800" }, x[1])))),
           plans.length > 0 && h("div", { className: "bg-blue-50/70 border border-blue-100 rounded-2xl p-4" }, h("div", { className: "text-xs font-bold text-blue-900 uppercase tracking-wider mb-2" }, "Monthly installment"), plans.map((x, j) => h("div", { key: j, className: "flex justify-between text-sm py-1" }, h("span", { className: "text-slate-600" }, x[0]), h("b", { className: "text-slate-900" }, "\u20B1" + x[1] + " / mo")))),
           h("div", null, h("h3", { className: "text-sm font-bold text-slate-900 mb-1" }, "Description"), it.description ? h("p", { className: "text-sm text-slate-600 whitespace-pre-line leading-relaxed" }, it.description) : h("p", { className: "text-sm text-slate-400" }, "No description yet.")),
           h("div", { className: "mt-auto pt-3 sticky bottom-0 bg-white flex flex-col gap-3" },
             isP && !sold && h("div", { className: "flex items-center justify-between" }, h("span", { className: "text-sm font-semibold text-slate-600" }, "Quantity"),
               h("div", { className: "inline-flex items-center gap-1 bg-slate-100 rounded-xl p-1" },
-                h("button", { onClick: () => setDetailQty(Math.max(1, q - 1)), disabled: q <= 1, "aria-label": "Less", className: "w-10 h-10 rounded-lg bg-white text-slate-800 disabled:opacity-40 flex items-center justify-center" }, h(Icon, { n: "minus", c: "w-4 h-4" })),
-                h("span", { key: q, className: "pulse-once w-10 text-center font-bold text-slate-900" }, q),
-                h("button", { onClick: () => setDetailQty(Math.min(maxQ, q + 1)), disabled: q >= maxQ, "aria-label": "More", className: "w-10 h-10 rounded-lg bg-white text-slate-800 disabled:opacity-40 flex items-center justify-center" }, h(Icon, { n: "plus", c: "w-4 h-4" })))),
+                h("button", { onClick: () => setDetailQty(Math.max(stp, r3(q - stp))), disabled: q <= stp, "aria-label": "Less", className: "w-10 h-10 rounded-lg bg-white text-slate-800 disabled:opacity-40 flex items-center justify-center" }, h(Icon, { n: "minus", c: "w-4 h-4" })),
+                h("span", { key: q, className: "pulse-once min-w-[2.5rem] px-1 text-center font-bold text-slate-900" }, qtyTxt(it, q)),
+                h("button", { onClick: () => setDetailQty(Math.min(maxQ, r3(q + stp))), disabled: q >= maxQ, "aria-label": "More", className: "w-10 h-10 rounded-lg bg-white text-slate-800 disabled:opacity-40 flex items-center justify-center" }, h(Icon, { n: "plus", c: "w-4 h-4" })))),
             h("div", { className: "flex gap-2" },
-              isP && h("button", { disabled: sold, onClick: () => { addToCart(it, q); closeDetail(); }, className: sBtn + " flex-1 gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 text-white shadow-md shadow-blue-600/20" }, h(Icon, { n: "cart", c: "w-5 h-5" }), sold ? "Sold out" : "Add to Cart \u00B7 " + peso(it.price * q)),
+              isP && h("button", { disabled: sold, onClick: () => { addToCart(it, q); closeDetail(); }, className: sBtn + " flex-1 gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 text-white shadow-md shadow-blue-600/20" }, h(Icon, { n: "cart", c: "w-5 h-5" }), sold ? "Sold out" : "Add to Cart \u00B7 " + peso(r3(it.price * q * 100) / 100)),
               dE.kind === "rent" && h("button", { disabled: it.outOfStock, onClick: () => { closeDetail(); openRent(it); }, className: sBtn + " flex-1 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 text-white" }, it.outOfStock ? "Not available right now" : it.type === "rent" ? "Rent this item" : "Pre-order"),
               dE.kind === "listing" && h("button", { onClick: () => sendToChat(dE, "Hi, I am interested in: " + dE.name + "\n" + itemUrl(dE.key)), className: sBtn + " flex-1 gap-2 bg-blue-600 hover:bg-blue-700 text-white" }, h(Icon, { n: "chat", c: "w-5 h-5" }), "Ask in chat"),
               h("button", { onClick: () => setShareFor(dE.key), "aria-label": "Share", title: "Share", className: sBtn + " w-12 bg-slate-100 hover:bg-slate-200 text-slate-700" }, h(Icon, { n: "share", c: "w-5 h-5" }))),
