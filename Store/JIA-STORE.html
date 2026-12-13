@@ -253,6 +253,16 @@ function App() {
           if (d.exists) { found = c; break; }
         } catch (e) { lastErr = e; }
       }
+      if (!found) {
+        // not a key: treat it as a store name, so short links like ?store=ross-store work
+        try {
+          const sl = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+          const want = sl(raw);
+          const q = await db.collection("storeDir").limit(100).get();
+          const m = q.docs.map((d) => Object.assign({ key: d.id }, d.data())).find((x) => x.enabled !== false && want && (sl(x.name) === want || sl(x.business) === want));
+          if (m) found = m.key;
+        } catch (e) {}
+      }
       if (dead) return;
       if (!found) {
         setStoreInfo(false);
@@ -281,6 +291,7 @@ function App() {
   // Plain store link (no key): find the store(s) from the public directory so customers never need the key.
   const [dir, setDir] = useState(null);
   const [dirQ, setDirQ] = useState("");
+  const [showKey, setShowKey] = useState(false);
   useEffect(() => {
     if (storeInfo !== false) return;
     let dead = false;
@@ -902,14 +913,15 @@ function App() {
     const shown = (dir || []).filter((x) => { const hay = [x.name, x.business, x.tagline, x.heroTitle].filter(Boolean).join(" ").toLowerCase(); return terms.every((t) => hay.includes(t)); });
     return h("div", { className: "flex min-h-screen items-center justify-center bg-slate-50 p-6" }, h("div", { className: "w-full max-w-sm rounded-3xl bg-white border border-slate-200 p-8 shadow-xl" },
       h("div", { className: "w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center mb-4 shadow-lg shadow-blue-600/30" }, h(Icon, { n: "store", c: "w-6 h-6" })),
-      h("h1", { className: "text-2xl font-bold text-slate-900 tracking-tight" }, "Find a store"),
-      h("p", { className: "mt-1 text-sm text-slate-500" }, "Search by store name or tagline."),
+      h("h1", { className: "text-2xl font-bold text-slate-900 tracking-tight" }, "Choose a store"),
+      h("p", { className: "mt-1 text-sm text-slate-500" }, "Tap a store to start shopping. No code needed."),
       h("input", { value: dirQ, onChange: (e) => setDirQ(e.target.value), type: "search", autoComplete: "off", placeholder: "Search stores", "aria-label": "Search stores", className: "mt-4 w-full rounded-xl border border-slate-200 px-4 py-3 text-base text-slate-900 outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent shadow-sm" }),
       h("div", { className: "mt-3 space-y-2 max-h-64 overflow-y-auto" },
         dir === null ? h("p", { className: "text-sm text-slate-400" }, "Looking for stores...")
           : shown.length ? shown.map((x) => h("button", { key: x.key, type: "button", onClick: () => openKey(x.key), className: "w-full text-left rounded-xl border border-slate-200 hover:border-blue-600 hover:bg-blue-50 px-4 py-3 transition" }, h("p", { className: "font-semibold text-slate-900 text-sm" }, x.name || x.business || "Online Store"), (x.tagline || x.business) && h("p", { className: "text-xs text-slate-500 mt-0.5" }, x.tagline || x.business)))
             : h("p", { className: "text-sm text-slate-400" }, dir.length ? "No store matches your search." : "No stores are listed yet.")),
-      h("form", {
+      showKey || keyMsg ? null : h("button", { type: "button", onClick: () => setShowKey(true), className: "mt-5 text-xs font-semibold text-slate-400 hover:text-slate-600 underline" }, "I have a store key"),
+      (showKey || keyMsg) && h("form", {
         onSubmit: (e) => {
           e.preventDefault();
           const k = String(e.target.elements.k.value || "").trim();
@@ -918,7 +930,7 @@ function App() {
         },
         className: "mt-6 pt-5 border-t border-slate-100"
       },
-        h("p", { className: "text-xs font-semibold text-slate-500 mb-2" }, "Have a store key?"),
+        h("p", { className: "text-xs font-semibold text-slate-500 mb-2" }, "Store key (only if you were given one)"),
         h("input", { name: "k", autoComplete: "off", autoCapitalize: "none", spellCheck: "false", defaultValue: storeKey, placeholder: "Store key", className: "w-full rounded-xl border border-slate-200 px-4 py-3 text-base text-slate-900 outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent shadow-sm" }),
         keyMsg && h("p", { className: "mt-2 text-sm text-red-600" }, keyMsg),
         h("button", { className: "mt-3 w-full rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-3 font-semibold text-white shadow-lg shadow-blue-600/20 transition" }, "Open store"))));
