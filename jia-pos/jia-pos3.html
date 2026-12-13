@@ -1131,10 +1131,13 @@ const ownKeys=()=>[AD.storeKey,...((AD.extraStores||[]).map(x=>x.key))].filter(B
 const skCur=()=>{try{const [k,e]=String(sessionStorage.getItem('jia-sk')||'').split('|');return(e===(U?U.email:'')&&ownKeys().includes(k))?k:''}catch(e){return''}};
 const skOK=()=>AD.storeEnabled===true&&!!skCur();
 const curStore=()=>{const k=skCur();if(!k)return null;if(k===AD.storeKey)return{key:k,url:AD.storeUrl,name:AD.storeName,business:AD.storeBusiness||''};const x=(AD.extraStores||[]).find(e=>e.key===k);return x?{key:k,url:x.url,name:x.name,business:x.business||''}:null};
+/* public directory entry: lets customers open the plain store link or search by name/tagline (no email, no private data) */
+async function dirPub(k,o){try{await db.collection('storeDir').doc(k).set({key:k,enabled:true,...o,updatedAt:Date.now()},{merge:true});return true}catch(e){if(e&&e.code==='permission-denied')toast('Saved, but customers cannot find the store yet: the storeDir rule is missing in Firebase.');return false}}
 async function unlockStore(){const k=($('uk').value||'').trim().toLowerCase();if(!k)return toast('Enter your store key');
- try{const d=await db.collection('stores').doc(k).get(),st=d.exists?d.data():null;
-  const real=ownKeys().find(x=>String(x).toLowerCase()===k);if(!st||st.enabled!==true||String(st.ownerEmail||'').toLowerCase()!==String(U.email).toLowerCase()||!real)return toast('That store key is not valid for this account.');
-  sessionStorage.setItem('jia-sk',real+'|'+U.email);toast('Editing unlocked');scSub();render()}catch(e){toast(fmsg(e))}}
+ try{const real=ownKeys().find(x=>String(x).toLowerCase()===k),d=await db.collection('stores').doc(real||k).get(),st=d.exists?d.data():null;
+  if(!st||st.enabled!==true||String(st.ownerEmail||'').toLowerCase()!==String(U.email).toLowerCase()||!real)return toast('That store key is not valid for this account.');
+  sessionStorage.setItem('jia-sk',real+'|'+U.email);toast('Editing unlocked');scSub();render();
+  dirPub(real,{name:String(st.name||''),business:String(st.business||st.storeBusiness||''),until:Number(st.until)||0,autoDisable:st.autoDisable!==false})}catch(e){toast(fmsg(e))}}
 function lockStore(){try{sessionStorage.removeItem('jia-sk')}catch(e){}scSub();render()}
 function vListings(){
  if(!skOK())return`<div class="card" style="margin-top:14px"><h3 style="margin:0">Edit your store catalog</h3><p class="mu">Enter your store key to unlock editing. You can only edit the store assigned to this account.</p><label>Store key</label><input id="uk" type="password" autocomplete="off" autocapitalize="none" onkeydown="if(event.key==='Enter')unlockStore()"><div class="act"><button class="pri" onclick="unlockStore()">Unlock editing</button></div></div>`;
@@ -1631,7 +1634,7 @@ async function scSave(){if(!skOK())return toast('Unlock editing with your store 
  const o={storeKey:k,accent:g('sc1')==='terracotta'?'terracotta':'cobalt',tagline:g('sc2'),heroTitle:g('sc3'),heroText:g('sc4'),cta:g('sc5'),badge:g('sc6'),announce:g('sc7'),announceUntil:g('sc17')?new Date(g('sc17')+'T23:59:59').getTime():0,about:g('sc8'),phone:g('sc9'),viber:g('sc10'),messenger:ms,facebook:fb,payNote:g('sc13'),footer:g('sc14'),updatedAt:Date.now()};
  const pics=scDraft().img;
  try{for(const id in SCIMG){const f=pics[id]&&pics[id].file;if(f){toast('Uploading image...');o[SCIMG[id]]=await ghUpload(await imgToJpeg(f))}}
-  await db.collection('storeSettings').doc(k).set(o,{merge:true});SCD={k,v:{},img:{}};upd('store');toast('Store page saved')}catch(e){toast(fmsg(e))}}
+  await db.collection('storeSettings').doc(k).set(o,{merge:true});SCD={k,v:{},img:{}};upd('store');toast('Store page saved');const cs0=curStore()||{};dirPub(k,{name:String(cs0.name||''),business:String(cs0.business||''),tagline:o.tagline||'',heroTitle:o.heroTitle||''})}catch(e){toast(fmsg(e))}}
 async function scClear(fld){const d=scDraft(),id=Object.keys(SCIMG).find(x=>SCIMG[x]===fld);if(d.img[id]){delete d.img[id];render();return}
  try{await db.collection('storeSettings').doc(skCur()).set({[fld]:FV.delete()},{merge:true});toast('Removed')}catch(e){toast(fmsg(e))}}
 function vExtraStores(){const x=AD.extraStores||[];if(!x.length)return'';return x.map((e,i)=>`<div class="card" style="margin-top:12px"><h3 style="margin:0">${ic('store',20)} ${esc(e.name||'Store')}</h3><p class="mu">${e.business?'Dedicated to <b>'+esc(e.business)+'</b>: only its products, orders and chats':'All businesses merged'}${e.enabled===false?' · <span class="low">Suspended</span>':''}</p><label>Store link</label><input id="esl${i}" readonly value="${esc(e.url)}" onclick="this.select()"><div class="act"><button class="pri" onclick="copyIn('esl${i}')">Copy link</button><button class="ghost" onclick="window.open(document.getElementById('esl${i}').value,'_blank','noopener')">Open store</button></div><label>Store key</label><input id="esk${i}" readonly value="${esc(e.key)}" onclick="this.select()"><div class="act"><button class="ghost" onclick="copyIn('esk${i}')">Copy key</button></div></div>`).join('')}
