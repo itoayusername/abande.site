@@ -781,7 +781,7 @@ function start(){
   CCL=1;nav();ccRefresh();rrAssign()},er));
  if(ad)unsub.push(col('messages').where('room','==','central').onSnapshot(s=>msgSnap(s,1),er));
  if(ad){
-  unsub.push(db.collection('admins').doc(U.email).onSnapshot(s=>{AD=s.data()||{};OW=AD;premSync();upd('store');scSub();syncStoreUrl()},er));
+  unsub.push(db.collection('admins').doc(U.email).onSnapshot(s=>{AD=s.data()||{};OW=AD;premSync();upd('store');scSub();syncStoreUrl();pubOwnStores()},er));
   unsub.push(col('listings').where('adminEmail','==',U.email).onSnapshot(s=>{LS=mk(s).sort((a,b)=>String(a.title||'').localeCompare(String(b.title||'')));upd('store')},er));
   unsub.push(col('businesses').where('adminEmail','==',U.email).onSnapshot(s=>{B=mk(s);if(s.empty&&!boot){boot=true;db.collection('businesses').add({name:(String(U.name).split(' ')[0]||'My')+' Business',description:'',branches:['Main Branch'],adminEmail:U.email,createdAt:FV.serverTimestamp()}).catch(()=>{})}if(!B.some(b=>b.name===BIZ))BIZ=B[0]?B[0].name:'';refilter();if(tab!=='msg')render()},er));
   unsub.push(col('staff').where('adminEmail','==',U.email).onSnapshot(s=>{ST=mk(s);STL=1;upd('staff');rrAssign();syncStoreUrl()},er));
@@ -1133,7 +1133,11 @@ const skOK=()=>AD.storeEnabled===true&&!!skCur();
 const curStore=()=>{const k=skCur();if(!k)return null;if(k===AD.storeKey)return{key:k,url:AD.storeUrl,name:AD.storeName,business:AD.storeBusiness||''};const x=(AD.extraStores||[]).find(e=>e.key===k);return x?{key:k,url:x.url,name:x.name,business:x.business||''}:null};
 /* public directory entry: lets customers open the plain store link or search by name/tagline (no email, no private data) */
 const slugOf=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');const shortLink=(u,n,sl)=>String(u||'').split('?')[0];
-async function dirPub(k,o){try{await db.collection('storeDir').doc(k).set({key:k,enabled:true,...o,updatedAt:Date.now()},{merge:true});return true}catch(e){if(e&&e.code==='permission-denied')toast('Saved, but customers cannot find the store yet: the storeDir rule is missing in Firebase.');return false}}
+async function dirPub(k,o,q){try{await db.collection('storeDir').doc(k).set({key:k,enabled:true,...o,updatedAt:Date.now()},{merge:true});return true}catch(e){if(!q&&e&&e.code==='permission-denied')toast('Saved, but customers cannot find the store yet: the storeDir rule is missing in Firebase.');return false}}
+const pageOf=u=>{try{return decodeURIComponent(new URL(u).pathname.split('/').filter(Boolean).pop()||'').replace(/\.html?$/i,'').toLowerCase()}catch(e){return''}};
+/* once a store is active, publish it for the public automatically (the store page finds it by its file name) */
+let PUBSIG='';
+function pubOwnStores(){if(!U||!isAd()||AD.storeEnabled!==true)return;const L=[{key:AD.storeKey,name:AD.storeName,business:AD.storeBusiness,url:AD.storeUrl,main:1,until:AD.storeUntil,auto:AD.storeAutoDisable},...(AD.extraStores||[]).filter(e=>e.enabled!==false).map(e=>({key:e.key,name:e.name,business:e.business,url:e.url,main:0}))].filter(x=>x.key&&x.url);const sig=JSON.stringify(L);if(sig===PUBSIG)return;PUBSIG=sig;L.forEach(x=>dirPub(x.key,Object.assign({name:String(x.name||''),business:String(x.business||''),page:pageOf(x.url),extra:!x.main},x.main?{until:Number(x.until)||0,autoDisable:x.auto!==false}:{}),true))}
 async function unlockStore(){const k=($('uk').value||'').trim().toLowerCase();if(!k)return toast('Enter your store key');
  try{const real=ownKeys().find(x=>String(x).toLowerCase()===k),d=await db.collection('stores').doc(real||k).get(),st=d.exists?d.data():null;
   if(!st||st.enabled!==true||String(st.ownerEmail||'').toLowerCase()!==String(U.email).toLowerCase()||!real)return toast('That store key is not valid for this account.');
