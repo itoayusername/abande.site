@@ -295,6 +295,7 @@ function App() {
   // Plain store link (no key): find the store(s) from the public directory so customers never need the key.
   const [dir, setDir] = useState(null);
   const [dirQ, setDirQ] = useState("");
+  const [diag, setDiag] = useState("");
   const [showKey, setShowKey] = useState(false);
   useEffect(() => {
     if (storeInfo !== false) return;
@@ -317,6 +318,7 @@ function App() {
       await Promise.all(list.map(async (it) => { try { const d = await db.collection("stores").doc(it.key).get(); if (d.exists && live(d.data())) { const x = d.data(); ok.push(Object.assign({}, it, { name: x.name || it.name })); } } catch (e) {} }));
       ok.sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
       if (dead) return;
+      setDiag("page: " + (PAGE || "-") + " | listed: " + list.length + " | live: " + ok.length + " | match: " + ok.filter((x) => String(x.page || "") === PAGE).length);
       setDir(ok);
       // this page's own store: open it directly, no key and no search
       const here = ok.filter((x) => String(x.page || "") === PAGE).sort((a, b) => (a.extra === true) - (b.extra === true));
@@ -914,7 +916,8 @@ function App() {
       h("div", { className: "w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center mb-4 mx-auto shadow-lg shadow-blue-600/30" }, h(Icon, { n: "store", c: "w-6 h-6" })),
       h("h1", { className: "text-xl font-bold text-slate-900 tracking-tight" }, "Store not available"),
       h("p", { className: "mt-2 text-sm text-slate-500" }, keyMsg && !/key/i.test(keyMsg) ? keyMsg : "This store is not open right now. Please check the link or try again later."),
-      h("button", { type: "button", onClick: () => location.reload(), className: "mt-5 w-full rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-3 font-semibold text-white shadow-lg shadow-blue-600/20 transition" }, "Try again")));
+      h("p", { className: "mt-3 text-[10px] text-slate-300 break-all" }, diag),
+      h("button", { type: "button", onClick: () => location.reload(), className: "mt-3 w-full rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-3 font-semibold text-white shadow-lg shadow-blue-600/20 transition" }, "Try again")));
   }
   if (authLoading) {
     return h("div", { className: "flex h-screen items-center justify-center bg-slate-50 text-slate-500 text-sm" }, "Loading store...");
