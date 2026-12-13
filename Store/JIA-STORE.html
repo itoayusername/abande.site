@@ -258,8 +258,9 @@ function App() {
         try {
           const sl = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
           const want = sl(raw);
-          const q = await db.collection("storeDir").limit(100).get();
-          const m = q.docs.map((d) => Object.assign({ key: d.id }, d.data())).find((x) => x.enabled !== false && want && (sl(x.name) === want || sl(x.business) === want));
+          let q = await db.collection("storeDir").where("slug", "==", want).limit(5).get();
+          if (q.empty) q = await db.collection("storeDir").limit(100).get();
+          const m = q.docs.map((d) => Object.assign({ key: d.id }, d.data())).find((x) => x.enabled !== false && want && (x.slug === want || sl(x.name) === want || sl(x.business) === want));
           if (m) found = m.key;
         } catch (e) {}
       }
@@ -314,7 +315,6 @@ function App() {
       ok.sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
       if (dead) return;
       setDir(ok);
-      if (ok.length === 1 && ok[0].key !== storeKey) { setKeyMsg(""); setStoreKey(ok[0].key); setKeyTry((n) => n + 1); }
     })();
     return () => { dead = true; };
   }, [storeInfo, keyTry]);
@@ -910,16 +910,17 @@ function App() {
       setKeyTry((n) => n + 1);
     };
     const terms = dirQ.toLowerCase().split(/\s+/).filter(Boolean);
-    const shown = (dir || []).filter((x) => { const hay = [x.name, x.business, x.tagline, x.heroTitle].filter(Boolean).join(" ").toLowerCase(); return terms.every((t) => hay.includes(t)); });
+    const shown = terms.length && dirQ.trim().length >= 2 ? (dir || []).filter((x) => { const hay = [x.name, x.business, x.tagline, x.heroTitle].filter(Boolean).join(" ").toLowerCase(); return terms.every((t) => hay.includes(t)); }) : [];
     return h("div", { className: "flex min-h-screen items-center justify-center bg-slate-50 p-6" }, h("div", { className: "w-full max-w-sm rounded-3xl bg-white border border-slate-200 p-8 shadow-xl" },
       h("div", { className: "w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center mb-4 shadow-lg shadow-blue-600/30" }, h(Icon, { n: "store", c: "w-6 h-6" })),
-      h("h1", { className: "text-2xl font-bold text-slate-900 tracking-tight" }, "Choose a store"),
-      h("p", { className: "mt-1 text-sm text-slate-500" }, "Tap a store to start shopping. No code needed."),
+      h("h1", { className: "text-2xl font-bold text-slate-900 tracking-tight" }, "Find your store"),
+      h("p", { className: "mt-1 text-sm text-slate-500" }, "Type the name of the store you want to visit."),
       h("input", { value: dirQ, onChange: (e) => setDirQ(e.target.value), type: "search", autoComplete: "off", placeholder: "Search stores", "aria-label": "Search stores", className: "mt-4 w-full rounded-xl border border-slate-200 px-4 py-3 text-base text-slate-900 outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent shadow-sm" }),
       h("div", { className: "mt-3 space-y-2 max-h-64 overflow-y-auto" },
-        dir === null ? h("p", { className: "text-sm text-slate-400" }, "Looking for stores...")
+        dir === null && terms.length ? h("p", { className: "text-sm text-slate-400" }, "Looking for stores...")
+          : !terms.length || dirQ.trim().length < 2 ? null
           : shown.length ? shown.map((x) => h("button", { key: x.key, type: "button", onClick: () => openKey(x.key), className: "w-full text-left rounded-xl border border-slate-200 hover:border-blue-600 hover:bg-blue-50 px-4 py-3 transition" }, h("p", { className: "font-semibold text-slate-900 text-sm" }, x.name || x.business || "Online Store"), (x.tagline || x.business) && h("p", { className: "text-xs text-slate-500 mt-0.5" }, x.tagline || x.business)))
-            : h("p", { className: "text-sm text-slate-400" }, dir.length ? "No store matches your search." : "No stores are listed yet.")),
+            : h("p", { className: "text-sm text-slate-400" }, "No store matches. Ask the store for its link.")),
       showKey || keyMsg ? null : h("button", { type: "button", onClick: () => setShowKey(true), className: "mt-5 text-xs font-semibold text-slate-400 hover:text-slate-600 underline" }, "I have a store key"),
       (showKey || keyMsg) && h("form", {
         onSubmit: (e) => {
