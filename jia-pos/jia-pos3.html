@@ -102,7 +102,6 @@ th,td{padding:9px 8px;font-size:13px}.stats{grid-template-columns:repeat(2,minma
 @media (max-height:480px) and (orientation:landscape){.nv{padding:4px 10px;flex-direction:row;font-size:11px}main{padding-bottom:70px}}
 @media print{.rc{width:72mm;font-size:11px}}
 .lg2{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--ac),var(--ac2));display:inline-grid;place-items:center;flex:none;box-shadow:0 4px 12px rgba(45,91,232,.35)}
-.lg2::after{content:'J';color:#fff;font-weight:800;font-size:17px;line-height:1}
 .ic{vertical-align:-4px;flex:none}
 .nv span:first-child{display:inline-grid;place-items:center}
 .nv.on{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;box-shadow:0 6px 16px rgba(45,91,232,.32)}
@@ -168,7 +167,7 @@ html[data-dev=desktop] main{max-width:1600px}
 .att img{max-width:100%;max-height:200px;border-radius:10px;display:block;margin-top:6px}
 .att a{color:inherit;text-decoration:underline;word-break:break-all;display:block;margin-top:6px}
 .mfc{font-size:12px;color:var(--mu);display:inline-flex;align-items:center;gap:4px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lg2{background:url(icon-192.png) center/cover no-repeat!important;box-shadow:0 2px 8px rgba(0,0,0,.25)!important;border-radius:9px!important}
+.lg2{background:url(icon-192.png) center/cover no-repeat,linear-gradient(135deg,var(--ac),var(--ac2))!important;box-shadow:0 2px 8px rgba(0,0,0,.25)!important;border-radius:9px!important}
 
 /* ---- layout v3: every tab starts at the top, fluid on any screen ---- */
 #shell{align-items:start}
@@ -543,6 +542,59 @@ details summary{cursor:pointer;color:var(--ac);font-weight:600;font-size:13px;ma
 #main .top .bzn{grid-area:2/2;max-width:44vw;font-size:12px;text-align:right}
 .ptool .pc span{display:inline}
 }
+
+/* ---- v5: Messenger-style chat ---- */
+#mlog,#ccm{gap:0!important}
+#mlog{padding:10px 10px 6px}#ccm{padding:4px 2px}
+.msep{align-self:center;font-size:11px;color:var(--mu);margin:12px 0 4px;text-align:center}
+.mr{display:flex;align-items:flex-end;gap:6px;margin-top:2px;min-width:0;max-width:100%}
+.mr.gf{margin-top:10px}
+.mr.me{flex-direction:row-reverse}
+.mav{width:28px;flex:none;align-self:flex-end;margin-bottom:2px}
+.mav .av{width:28px;height:28px;margin:0;font-size:12px;border-radius:50%}
+.mcol{display:flex;flex-direction:column;align-items:flex-start;min-width:0;max-width:min(78%,420px)}
+.mr.me .mcol{align-items:flex-end}
+.mnm{font-size:11.5px;color:var(--mu);margin:0 0 2px 12px;display:flex;align-items:center;gap:5px;max-width:100%}
+.mr.me .mnm{margin:0 12px 2px 0}
+.mb{position:relative;z-index:1;background:var(--soft);color:var(--tx);padding:8px 12px;border-radius:18px;font-size:14.5px;line-height:1.38;min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word;margin-top:2px}
+.mcol>.mb:first-child,.mcol>.mimgs:first-child{margin-top:0}
+.mr:not(.me):not(.gf) .mb{border-top-left-radius:5px}
+.mr:not(.me):not(.gl) .mb{border-bottom-left-radius:5px}
+.mr.me:not(.gf) .mb{border-top-right-radius:5px}
+.mr.me:not(.gl) .mb{border-bottom-right-radius:5px}
+.mr.me .mb{background:var(--ac);color:#fff}
+.mr.me .mb a,#cp .mr.me .mb a,.mr.me a.mb{color:#fff!important;text-decoration:underline}
+.mb.mbx{background:var(--soft)!important;color:var(--tx)!important;padding:8px;border-radius:16px}
+.mb.mbx a{color:var(--ac)!important}
+a.mb.mfile{display:inline-block;text-decoration:underline}
+.mr:not(.me) a.mb.mfile{color:var(--tx)}
+.rp{white-space:pre-wrap}.rsp{height:.55em}
+.rl{margin:2px 0;padding-left:20px}.rl li{margin:1px 0;padding-left:2px;white-space:pre-wrap}
+.mimgs{position:relative;z-index:1;display:grid;gap:2px;border-radius:18px;overflow:hidden;width:min(260px,100%);margin-top:2px}
+.mimgs img{display:block;width:100%;height:100%;object-fit:cover;cursor:zoom-in;background:var(--soft)}
+.mimgs.n1{display:block;width:auto;max-width:min(260px,100%)}
+.mimgs.n1 img{width:auto;height:auto;max-width:100%;max-height:340px;border-radius:18px;object-fit:contain}
+.mimgs.n2,.mimgs.n3,.mimgs.n4{grid-template-columns:1fr 1fr}
+.mimgs.n5{grid-template-columns:repeat(3,1fr);width:min(300px,100%)}
+.mimgs.n2 img,.mimgs.n3 img,.mimgs.n4 img,.mimgs.n5 img{aspect-ratio:1/1}
+.mimgs.n3 img:first-child{grid-column:1/-1;aspect-ratio:2/1}
+.mt{display:none;font-size:11px;color:var(--mu);margin:3px 10px 0;white-space:nowrap}
+.mr.gl .mt,.mr.ha .mt,.mr.show .mt{display:block}
+.mrp{font-size:11.5px;color:var(--mu);margin:0 12px 2px;display:flex;align-items:center;gap:4px;max-width:100%}
+.mr .mq{background:rgba(127,127,127,.22);color:var(--mu);border:0;border-left:0;border-radius:16px;padding:6px 12px 14px;margin:0 0 -12px;max-width:100%;font-size:12.5px;cursor:pointer;display:block;position:relative;z-index:0}
+.mr .mq span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow:hidden;opacity:1}
+.mr .mrb{width:28px;height:28px;min-height:0!important;padding:0;border:0;border-radius:50%;background:transparent;color:var(--mu);display:inline-grid;place-items:center;flex:none;align-self:center;opacity:0;transition:opacity .15s}
+.mr:hover .mrb,.mr.show .mrb,.mr .mrb:focus-visible{opacity:1}
+.mr .mrb:hover{background:var(--soft)}
+@media (hover:none){.mr:not(.show) .mrb{pointer-events:none}}
+.mr.fl .mb,.mr.fl .mimgs{animation:fl 1.4s}
+.cpf{align-items:flex-end}
+.cpf textarea,#cct,.chatta{flex:1;min-width:0;width:auto;resize:none;height:42px;min-height:42px;max-height:130px;padding:9px 14px;border-radius:20px;line-height:1.35;overflow-y:auto}
+.mfp{display:flex;gap:10px;padding:10px 12px 2px;overflow-x:auto;border-top:1px solid var(--bd)}.mfp:empty{display:none}
+.mft{position:relative;flex:none}.mft img{width:58px;height:58px;object-fit:cover;border-radius:12px;display:block}
+.mft button{position:absolute;top:-6px;right:-6px;width:20px;height:20px;min-height:0!important;padding:0;border-radius:50%;border:0;background:#444;color:#fff;font-size:11px;line-height:1;display:grid;place-items:center}
+.mft.f2{display:flex;align-items:center;background:var(--soft);border-radius:12px;padding:8px 26px 8px 10px;font-size:12px;max-width:220px;gap:6px}.mft.f2 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mfc{display:none}
 </style>
 </head>
 <body>
@@ -555,7 +607,7 @@ details summary{cursor:pointer;color:var(--ac);font-weight:600;font-size:13px;ma
 <div id="fab" onclick="cartOpen=true;cartUI()"></div><div id="toast"></div><div id="nt"></div>
 <div id="sc" class="hide"><div class="sc-top"><b id="sct">Scan barcode</b><button class="pill" onclick="scanStop()">Close</button></div><div class="sc-box"><video id="scv" playsinline muted autoplay></video><div class="sc-line"></div></div><div id="scs" class="sc-s">Point the camera at a barcode</div><div id="sca" class="hide sc-s"></div><div class="sc-bt"><button id="sctorch" class="ghost hide" onclick="scanTorch()">Light</button><input id="scm" inputmode="numeric" placeholder="or type the barcode" onkeydown="if(event.key==='Enter')scanManual()"><button class="pri" onclick="scanManual()">Go</button></div></div>
 <button id="cf" class="hide" onclick="if(!cfMoved)chatToggle()" aria-label="Messages"><span id="cfi"></span><span class="bd" id="cfb" style="display:none"></span></button>
-<div id="cp" class="hide"><div class="cph"><button type="button" class="ghost ib hide" id="cpb" onclick="chatBack()" aria-label="Back to chats" title="Back"></button><b id="cpt">Messages</b><span style="flex:1"></span><button type="button" class="ghost ib hide" id="cpm" onclick="roomMute()" aria-label="Mute notifications" title="Mute notifications"></button><button class="ghost pill ib" id="cpx" onclick="chatToggle()" aria-label="Close" title="Close"></button></div><div id="cpc"></div><div id="mlog"></div><div id="rpl" class="rpl hide"><span class="rpi"></span><div id="rplt"></div><button type="button" id="rplx" class="ghost" onclick="REPLY=null;replyUI()" aria-label="Cancel reply" title="Cancel reply"></button></div><form class="cpf" id="cpform" onsubmit="sendMsg(event)"><button type="button" class="ghost ib" id="cpa" style="flex:none" onclick="chatPick()" aria-label="Attach file or image" title="Attach"></button><button type="button" class="ghost ib hide" id="cpp" style="flex:none" onclick="pollM()" aria-label="Create poll" title="Create poll"></button><button type="button" class="ghost ib hide" id="cpd" style="flex:none" onclick="shareProdM()" aria-label="Share a product" title="Share a product"></button><span class="mfc"></span><input id="mi" placeholder="Type a message…" maxlength="500" autocomplete="off"><button class="pri ib" id="cps" aria-label="Send" title="Send"></button></form></div>
+<div id="cp" class="hide"><div class="cph"><button type="button" class="ghost ib hide" id="cpb" onclick="chatBack()" aria-label="Back to chats" title="Back"></button><b id="cpt">Messages</b><span style="flex:1"></span><button type="button" class="ghost ib hide" id="cpm" onclick="roomMute()" aria-label="Mute notifications" title="Mute notifications"></button><button class="ghost pill ib" id="cpx" onclick="chatToggle()" aria-label="Close" title="Close"></button></div><div id="cpc"></div><div id="mlog"></div><div id="rpl" class="rpl hide"><span class="rpi"></span><div id="rplt"></div><button type="button" id="rplx" class="ghost" onclick="REPLY=null;replyUI()" aria-label="Cancel reply" title="Cancel reply"></button></div><div class="mfp"></div><form class="cpf" id="cpform" onsubmit="sendMsg(event)"><button type="button" class="ghost ib" id="cpa" style="flex:none" onclick="chatPick()" aria-label="Attach file or image" title="Attach"></button><button type="button" class="ghost ib hide" id="cpp" style="flex:none" onclick="pollM()" aria-label="Create poll" title="Create poll"></button><button type="button" class="ghost ib hide" id="cpd" style="flex:none" onclick="shareProdM()" aria-label="Share a product" title="Share a product"></button><span class="mfc"></span><textarea id="mi" rows="1" placeholder="Message…" maxlength="500" autocomplete="off" aria-label="Message" oninput="taGrow(this)" onkeydown="enterSend(event,sendMsg)" onpaste="chatPaste(event)"></textarea><button class="pri ib" id="cps" aria-label="Send" title="Send"></button></form></div>
 <div id="np" class="hide" role="dialog" aria-label="Notepad"><div class="cph" id="nph"><b>Notepad</b><span style="flex:1"></span><button type="button" class="ghost pill ib" id="npx" onclick="npToggle()" aria-label="Close notepad" title="Close"></button></div><div class="chips" id="npc"></div><div id="npl"></div><form id="npf" onsubmit="npAdd(event)"><textarea id="npi" rows="2" maxlength="1000" placeholder="Write a note... (Enter to save, Shift+Enter for a new line)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();npAdd()}"></textarea><div class="npr"><select id="nps" aria-label="Who can see this note"><option value="me">Only me</option><option value="team">Whole team</option></select><input id="npd" type="datetime-local" aria-label="Remind me at (date and time)" title="Remind me at"></div><div class="npq"><button type="button" class="ghost pill" onclick="npQ(15)">+15 min</button><button type="button" class="ghost pill" onclick="npQ(60)">+1 hour</button><button type="button" class="ghost pill" onclick="npTom()">Tomorrow 9:00</button><button type="button" class="ghost pill" onclick="$('npd').value=''">No reminder</button><span style="flex:1"></span><button class="pri pill" type="submit">Add note</button></div></form></div>
 <div id="lb" class="hide" onclick="lbClose()"><img id="lbi" alt=""><button type="button" id="lbx" class="ib" onclick="lbClose()" aria-label="Close" title="Close"></button></div>
 <div id="ov"><div class="md" id="md"></div></div>
@@ -1278,22 +1330,57 @@ function teamClock(){if(!isAd())return'';const L=[...AA].sort((a,b)=>b.date>a.da
 async function ghDel(path){try{await ghPost({action:'delete',path})}catch(e){}}
 const fileB64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=()=>rej(new Error('Could not read the file.'));r.readAsDataURL(f)});
 /* chat attachments + daily cleanup */
-let CHATF=null;
+let CHATF=[];
 const dayStart=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()};
-function chatChip(){document.querySelectorAll('.mfc').forEach(e=>{e.innerHTML=CHATF?'📎 '+esc(CHATF.name)+' <a href="#" onclick="CHATF=null;chatChip();return false" aria-label="Remove">✕</a>':''})}
-function chatPick(){if(chan!==SUP&&!prem())return premToast('Sending images and files');const i=document.createElement('input');i.type='file';i.accept='image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip';i.onchange=()=>{const f=i.files&&i.files[0];if(!f)return;if(f.size>6*1024*1024)return toast('File is too large (max 6 MB).');CHATF=f;chatChip()};i.click()}
-function attHtml(m){const a=m.att;if(!a||!a.url)return'';const u=esc(a.url),d=/^data:/.test(a.url);
- if(a.type==='image')return`<div class="att"><img src="${u}" alt="${esc(a.name||'image')}" ${d?'':'loading="lazy"'} onclick="lbOpen(this.src)" style="cursor:zoom-in"></div>`;
- return`<div class="att"><a href="${u}" target="_blank" rel="noopener">📎 ${esc(a.name||'file')}</a></div>`}
+/* ---- chat helpers (v5) ---- */
+const isImgF=f=>/^image\//.test(f.type);
+const chatMax=()=>prem()?10:1;   /* photos per message: Premium 10, otherwise 1 (Support only) */
+function chatChip(){document.querySelectorAll('.mfc').forEach(e=>{e.innerHTML=''});
+ document.querySelectorAll('.mfp').forEach(e=>{e.innerHTML=CHATF.map((f,i)=>isImgF(f)?`<div class="mft"><img src="${f._u||(f._u=URL.createObjectURL(f))}" alt=""><button type="button" onclick="chatDrop(${i})" aria-label="Remove photo">✕</button></div>`:`<div class="mft f2">📎 <span>${esc(f.name)}</span><button type="button" onclick="chatDrop(${i})" aria-label="Remove file">✕</button></div>`).join('')})}
+function chatDrop(i){const f=CHATF[i];if(f&&f._u){try{URL.revokeObjectURL(f._u)}catch(e){}}CHATF.splice(i,1);chatChip()}
+function chatAddFiles(fs){fs=[...(fs||[])];if(!fs.length)return;if(chan!==SUP&&!prem())return premToast('Sending images and files');
+ const big=fs.filter(f=>f.size>6*1024*1024);if(big.length){toast('"'+big[0].name+'" is too large (max 6 MB).');fs=fs.filter(f=>f.size<=6*1024*1024)}
+ const im=fs.filter(isImgF),ot=fs.filter(f=>!isImgF(f));if(!im.length&&!ot.length)return;
+ if(!im.length){CHATF=[ot[0]];if(ot.length>1)toast('Files are sent one at a time.')}
+ else{const mx=chatMax();
+  if(mx===1){CHATF=[im[0]];if(im.length>1)premToast('Sending several photos at once')}
+  else{let all=CHATF.filter(isImgF).concat(im);if(all.length>mx){all=all.slice(0,mx);toast('You can send up to '+mx+' photos at once.')}CHATF=all}}
+ chatChip()}
+function chatPick(){if(chan!==SUP&&!prem())return premToast('Sending images and files');const i=document.createElement('input');i.type='file';i.accept='image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip';i.multiple=chatMax()>1;i.onchange=()=>chatAddFiles(i.files);i.click()}
+function chatPaste(e){const fs=[...((e.clipboardData&&e.clipboardData.files)||[])].filter(isImgF);if(fs.length){e.preventDefault();chatAddFiles(fs)}}
+/* Enter sends, Shift+Enter makes a new line (touch keyboards: Enter is a new line, use the Send button) */
+function enterSend(e,fn){if(e.key!=='Enter'||e.shiftKey||e.isComposing)return;if(window.matchMedia&&matchMedia('(pointer:coarse)').matches)return;e.preventDefault();fn()}
+function taGrow(t){t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,130)+'px'}
+/* readable text: line breaks, paragraphs, bullets (- * •) and numbered lists */
+function rich(src){const L=String(src==null?'':src).replace(/\r/g,'').split('\n'),out=[];let ul=null,ol=null;
+ const flush=()=>{if(ul){out.push('<ul class="rl">'+ul.join('')+'</ul>');ul=null}if(ol){out.push('<ol class="rl">'+ol.join('')+'</ol>');ol=null}};
+ for(const ln of L){let m;
+  if((m=ln.match(/^\s*[-*•–]\s+(.*)$/))){if(ol)flush();(ul=ul||[]).push('<li>'+linkify(m[1])+'</li>')}
+  else if((m=ln.match(/^\s*(\d{1,3})[.)]\s+(.*)$/))){if(ul)flush();(ol=ol||[]).push('<li value="'+m[1]+'">'+linkify(m[2])+'</li>')}
+  else{flush();if(ln.trim()===''){if(out.length&&out[out.length-1]!=='<div class="rsp"></div>')out.push('<div class="rsp"></div>')}else out.push('<div class="rp">'+linkify(ln)+'</div>')}}
+ flush();while(out.length&&out[out.length-1]==='<div class="rsp"></div>')out.pop();return out.join('')}
+const mAtts=m=>m.atts&&m.atts.length?m.atts:(m.att&&m.att.url?[m.att]:[]);
+const msgPrev=m=>{const A=mAtts(m),im=A.filter(a=>a.type==='image').length;return String(m.text||(m.poll?'Poll: '+m.poll.q:m.prod?'Product: '+m.prod.name:A.length?(im>1?im+' photos':im?'Photo':'File'):'')).replace(/\s+/g,' ')};
+const mdt=ms=>{if(!ms)return'';const d=new Date(ms);return d.toLocaleDateString('en-PH',{month:'short',day:'numeric'})+', '+d.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'})};
+const dayLbl=ms=>{const d=new Date(ms||Date.now());return d.toDateString()===new Date().toDateString()?'Today':d.toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric'})};
+function mlogStick(img){const e=img.closest&&img.closest('#mlog,#ccm');if(e&&e.dataset.st==='1')e.scrollTop=e.scrollHeight}
+/* photos have no bubble: just the picture(s); files get a small bubble */
+function imgsHtml(A){const im=A.filter(a=>a.url&&a.type==='image'&&/^(https:|data:image\/)/.test(a.url)),fl=A.filter(a=>a.url&&a.type!=='image'&&/^https:/.test(a.url));let h='';
+ if(im.length)h+=`<div class="mimgs n${Math.min(im.length,5)}">${im.map(a=>`<img src="${esc(a.url)}" alt="${esc(a.name||'photo')}" ${/^data:/.test(a.url)?'':'loading="lazy"'} onload="mlogStick(this)" onclick="lbOpen(this.src)">`).join('')}</div>`;
+ fl.forEach(a=>{h+=`<a class="mb mfile" href="${esc(a.url)}" target="_blank" rel="noopener">📎 ${esc(a.name||'file')}</a>`});return h}
+const MSHOW=new Set();
+function mrow(o){return(o.sep||'')+`<div class="mr${o.mine?' me':''}${o.gf?' gf':''}${o.gl?' gl':''}${o.ha?' ha':''}${o.k&&MSHOW.has(o.k)?' show':''}"${o.id?` id="${o.id}"`:''} data-k="${o.k||''}">${o.mine?'':`<div class="mav">${o.gl?o.av:''}</div>`}<div class="mcol">${o.name&&o.gf?`<div class="mnm">${o.name}</div>`:''}${o.reply||''}${o.body}<div class="mt">${esc(o.time||'')}</div></div>${o.rb||''}</div>`}
+document.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('#mlog .mr,#ccm .mr');if(!r||e.target.closest('a,button,img,.mq,.po,input,textarea'))return;const k=r.dataset.k;r.classList.toggle('show');if(k){r.classList.contains('show')?MSHOW.add(k):MSHOW.delete(k)}});
+function chatPrepScroll(el,key){const near=el.dataset.room!==String(key)||el.scrollHeight-el.scrollTop-el.clientHeight<140;el.dataset.room=String(key);el.dataset.st=near?'1':'0';return near}
 let SW=0;
 /* Chat retention: Owners Central 30 days; Support chats stay until the super admin deletes them; team chat 15 days (Premium) or 1 day (Free). */
 const keepMs=m=>m.room==='central'?30*864e5:(m.recipient==='super-admin'||m.sender==='super')?Infinity:(prem()?15*864e5:864e5);
 async function sweepMsgs(){if(!U||SW||!M.length||!Object.keys(OW||{}).length)return;const now=Date.now();
  const old=M.filter(m=>m.adminEmail===me()&&mt(m)>0&&now-mt(m)>keepMs(m));if(!old.length)return;SW=1;
- for(const m of old){try{await db.collection('messages').doc(m.id).delete();if(m.att&&m.att.path)ghDel(m.att.path)}catch(e){}}SW=0}
+ for(const m of old){try{await db.collection('messages').doc(m.id).delete();mAtts(m).forEach(a=>{if(a.path)ghDel(a.path)})}catch(e){}}SW=0}
 setInterval(sweepMsgs,30000);
 /* messages */
-function vMsg(){return`<div class="card">${isAd()?`<div class="chips"><button class="${chan==='team'?'on':''}" onclick="chan='team';render()">Team chat</button><button class="${chan==='super'?'on':''}" onclick="chan='super';render()">Support</button></div>`:''}<div id="mlog" style="height:46vh;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:6px 0"></div><form onsubmit="sendMsg(event)" class="act"><button type="button" class="ghost" style="flex:none" onclick="chatPick()" aria-label="Attach file or image">📎</button><span class="mfc"></span><input id="mi" style="flex:1" placeholder="Type a message…" maxlength="500" autocomplete="off"><button class="pri" style="flex:none">Send</button></form></div>`}
+function vMsg(){return`<div class="card">${isAd()?`<div class="chips"><button class="${chan==='team'?'on':''}" onclick="chan='team';render()">Team chat</button><button class="${chan==='super'?'on':''}" onclick="chan='super';render()">Support</button></div>`:''}<div id="mlog" style="height:46vh;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:6px 0"></div><div class="mfp"></div><form onsubmit="sendMsg(event)" class="act cpf" style="align-items:flex-end"><button type="button" class="ghost" style="flex:none" onclick="chatPick()" aria-label="Attach file or image">📎</button><span class="mfc"></span><textarea id="mi" rows="1" placeholder="Message…" maxlength="500" autocomplete="off" aria-label="Message" oninput="taGrow(this)" onkeydown="enterSend(event,sendMsg)" onpaste="chatPaste(event)"></textarea><button class="pri" style="flex:none">Send</button></form></div>`}
 const mname=m=>m.sender==='super'?(m.senderName||'Support'):m.senderName||m.senderEmail||'';
 let REPLY=null;
 const vkey=e=>String(e||'').toLowerCase().replace(/\./g,',');
@@ -1304,10 +1391,16 @@ async function votePoll(id,i){try{await db.collection('messages').doc(id).update
 function prodHtml(m){const p=m.prod;if(!p)return'';const det=[p.category,p.business&&p.business!==CEN?p.business:'',p.branch,p.barcode?'Barcode '+p.barcode:'',p.fulfillmentType==='reservation_only'?'Reservation only':''].filter(Boolean).join(' · ');
  return`<div class="pcard">${p.image&&/^(https:|data:image\/)/.test(p.image)?`<img src="${esc(p.image)}" alt="" onclick="lbOpen(this.src)">`:''}<div><b>${esc(p.name)}</b><div>${esc(p.cur||'₱')}${Number(p.price||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2})}${Number.isFinite(p.stock)&&p.fulfillmentType!=='reservation_only'?' · Stock '+p.stock:''}</div>${det?`<small>${esc(det)}</small>`:''}${/^https:\/\//.test(p.url||'')?`<a href="${esc(p.url)}" target="_blank" rel="noopener" style="font-size:12px;font-weight:700">Open in store</a>`:''}${p.note?`<small>“${esc(p.note)}”</small>`:''}</div></div>`}
 function msgLog(){const el=$('mlog');if(!el)return;const L=M.filter(m=>inRoom(m,chan)&&(!mt(m)||Date.now()-mt(m)<=keepMs(m))).slice(-300);
- el.innerHTML=L.map(m=>{const mine=m.senderEmail===U.email,q=m.replyTo;
-  return`<div class="mg ${mine?'me':''}" id="m-${esc(m.id)}"><div class="mgh"><small>${avHtml(m)}${esc(mname(m))}${m.senderPremium?' <span class="pbd">★</span>':''} · ${tmd(mt(m))}</small><button type="button" class="mrb" onclick="replyTo('${esc(m.id)}')" aria-label="Reply" title="Reply">${ic('reply',15)}</button></div>${q?`<div class="mq" onclick="jumpMsg('${esc(q.id||'')}')"><b>${esc(q.name||'')}</b><span>${esc(q.text||'')}</span></div>`:''}${m.text?`<div style="white-space:pre-wrap;word-break:break-word">${linkify(m.text)}</div>`:''}${pollHtml(m)}${prodHtml(m)}${attHtml(m)}</div>`}).join('')||'<p class="mu">No messages yet.</p>';el.scrollTop=el.scrollHeight}
+ const near=chatPrepScroll(el,chan),dk=m=>new Date(mt(m)||Date.now()).toDateString(),wk=m=>(m.senderEmail||m.sender||'?')+'|'+(m.sender||''),
+  same=(a,b)=>!!(a&&b)&&wk(a)===wk(b)&&dk(a)===dk(b)&&Math.abs((mt(b)||Date.now())-(mt(a)||Date.now()))<3e5;
+ el.innerHTML=L.map((m,i)=>{const p=L[i-1],n=L[i+1],mine=m.senderEmail===U.email,q=m.replyTo,A=mAtts(m),id=esc(m.id);
+  const sep=(!p||dk(p)!==dk(m))?`<div class="msep">${esc(dayLbl(mt(m)))}</div>`:'';
+  const rp=q?`<div class="mrp">${ic('reply',12)} ${esc(mine?'You':mname(m))} replied to ${esc(q.name===mname(m)?(mine?'yourself':'themselves'):(q.name||'a message'))}</div><div class="mq" onclick="jumpMsg('${esc(q.id||'')}')"><span>${esc(q.text||'')}</span></div>`:'';
+  const body=imgsHtml(A)+(m.text?`<div class="mb">${rich(m.text)}</div>`:'')+((m.poll||m.prod)?`<div class="mb mbx">${pollHtml(m)}${prodHtml(m)}</div>`:'');
+  return mrow({sep,mine,gf:!same(p,m),gl:!same(m,n),ha:A.some(a=>a.type==='image'),id:'m-'+id,k:m.id,av:avHtml(m),name:mine?'':esc(mname(m))+(m.senderPremium?' <span class="pbd">★</span>':''),reply:rp,body,time:mdt(mt(m)),rb:`<button type="button" class="mrb" onclick="replyTo('${id}')" aria-label="Reply" title="Reply">${ic('reply',15)}</button>`})}).join('')||'<p class="mu" style="padding:8px">No messages yet.</p>';
+ if(near)el.scrollTop=el.scrollHeight}
 function replyUI(){const r=$('rpl');if(!r)return;if(!REPLY){r.classList.add('hide');return}r.classList.remove('hide');$('rplt').innerHTML='<b>'+esc(REPLY.name)+'</b><span>'+esc(REPLY.text)+'</span>'}
-function replyTo(id){const m=M.find(x=>x.id===id);if(!m)return;REPLY={id:m.id,name:mname(m),text:String(m.text||(m.poll?'Poll: '+m.poll.q:m.prod?'Product: '+m.prod.name:m.att?(m.att.type==='image'?'Photo':'File'):'')).slice(0,90)};replyUI();const i=$('mi');i&&i.focus()}
+function replyTo(id){const m=M.find(x=>x.id===id);if(!m)return;REPLY={id:m.id,name:mname(m),text:msgPrev(m).slice(0,90)};replyUI();const i=$('mi');i&&i.focus()}
 function jumpMsg(id){const e=document.getElementById('m-'+id);if(!e)return toast('That message is no longer available');e.scrollIntoView({block:'center',behavior:'smooth'});e.classList.remove('fl');void e.offsetWidth;e.classList.add('fl')}
 function lbOpen(u){$('lbi').src=u;$('lb').classList.remove('hide')}
 function lbClose(){$('lb').classList.add('hide');$('lbi').removeAttribute('src')}
@@ -1316,15 +1409,21 @@ const premToast=f=>toast(f+' is a Premium feature. Redeem a coupon in Settings, 
 function msgBase(){if(!myRooms().includes(chan))chan=isAd()?(BIZ||SUP):(U.business||'');if(!myRooms().includes(chan))return null;
  return{senderEmail:U.email,senderName:U.name,sender:isAd()?'admin':'staff',business:chan,branch:U.branch||'',recipient:chan===SUP?'super-admin':chan===CEN?'central':'team',...(chan===CEN?{room:'central'}:{}),adminEmail:me(),createdAt:FV.serverTimestamp(),timestamp:Date.now(),...(prem()?{senderPremium:true}:{}),...(isAd()&&prem()&&OW.photoUrl&&String(OW.photoUrl).length<30000?{senderPhoto:OW.photoUrl}:{})}}
 async function postMsg(extra){const b=msgBase();if(!b){toast('No chat is available for your account.');return false}try{await db.collection('messages').add({...b,...extra});return true}catch(err){toast(fmsg(err));return false}}
-async function sendMsg(e){e.preventDefault();const inp=$('mi');const x=(inp?inp.value:'').trim();if(!x&&!CHATF)return;if(!msgBase())return toast('No chat is available for your account.');
- if(CHATF&&chan!==SUP&&!prem())return premToast('Sending images and files');
- let att=null;
- if(CHATF){try{toast('Uploading file...');const f=CHATF,img=/^image\//.test(f.type);let b64,ext,name=f.name;
-   if(img){const d=await imgToJpeg(f,WORKER()?900:640,WORKER()?.82:.65);b64=d.split(',')[1];ext='jpg';name=name.replace(/\.[^.]+$/,'')+'.jpg'}else{b64=await fileB64(f);ext=(f.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,6)||'bin'}
-   const r=WORKER()?await ghCall('chat',b64,name):(img?{url:'data:image/jpeg;base64,'+b64}:(()=>{throw new Error('Sending documents needs the upload service. Photos can be sent now.')})());
-   att={url:r.url,...(r.path?{path:r.path}:{}),name,type:img?'image':'file'}}catch(err){return toast(fmsg(err))}}
- const rp=REPLY;REPLY=null;replyUI();document.querySelectorAll('#mi').forEach(i=>i.value='');CHATF=null;chatChip();
- const wasSup=chan===SUP,ok=await postMsg({text:x,...(att?{att}:{}),...(rp?{replyTo:rp}:{})});if(ok&&wasSup&&isAd())supAuto()}
+let SENDING=0;
+async function upOne(f){const img=isImgF(f);let b64,name=f.name;
+ if(img){const d=await imgToJpeg(f,WORKER()?900:640,WORKER()?.82:.65);b64=d.split(',')[1];name=name.replace(/\.[^.]+$/,'')+'.jpg'}else b64=await fileB64(f);
+ const r=WORKER()?await ghCall('chat',b64,name):(img?{url:'data:image/jpeg;base64,'+b64}:(()=>{throw new Error('Sending documents needs the upload service. Photos can be sent now.')})());
+ return{url:r.url,...(r.path?{path:r.path}:{}),name,type:img?'image':'file'}}
+async function sendMsg(e){if(e&&e.preventDefault)e.preventDefault();if(SENDING)return;const inp=$('mi');const x=(inp?inp.value:'').trim(),fs=CHATF.slice();if(!x&&!fs.length)return;if(!msgBase())return toast('No chat is available for your account.');
+ if(fs.length&&chan!==SUP&&!prem())return premToast('Sending images and files');
+ if(fs.length>1&&!prem())return premToast('Sending several photos at once');
+ let atts=[];
+ if(fs.length){SENDING=1;try{toast(fs.length>1?'Uploading '+fs.length+' photos...':'Uploading file...');atts=await Promise.all(fs.map(upOne))}catch(err){SENDING=0;return toast(fmsg(err))}SENDING=0}
+ const rp=REPLY;REPLY=null;replyUI();document.querySelectorAll('#mi').forEach(i=>{i.value='';i.style.height=''});fs.forEach(f=>{try{f._u&&URL.revokeObjectURL(f._u)}catch(e){}});CHATF=[];chatChip();
+ const wasSup=chan===SUP,im=atts.filter(a=>a.type==='image');let ok=true;
+ if(im.length>1&&WORKER())ok=await postMsg({text:x,att:im[0],atts:im,...(rp?{replyTo:rp}:{})});
+ else{const parts=atts.length?atts:[null];for(let k=0;k<parts.length&&ok;k++)ok=await postMsg({text:k?'':x,...(parts[k]?{att:parts[k]}:{}),...(k===0&&rp?{replyTo:rp}:{})})}
+ if(ok&&wasSup&&isAd())supAuto()}
 /* Support auto-reply fallback: the Cloud Function normally answers within seconds; if nothing arrived, the app posts the same System reply (max once per 4 hours). */
 const AUTO_TXT='Thank you for your message. We have received it and will reply as soon as we can. You can also visit www.abande.site. If it is urgent, please call or message 09662060108. For bug reports, feedback and suggestions, we appreciate it if you attach an image (screenshot).';
 function supAuto(){const t0=Date.now(),owner=me();setTimeout(async()=>{try{
@@ -1582,7 +1681,7 @@ async function saveTaskGo(){const ti=$('s1').value.trim()||'Order',nm=$('s2').se
 /* ================= customer chats (online store) ================= */
 function vCC(){const L=CC.filter(ccMine);const c=CC.find(x=>x.id===ccOpen&&ccMine(x));
  const list=L.length?L.map(x=>`<button class="card" style="width:100%;text-align:left;cursor:pointer;margin-bottom:8px;${x.id===ccOpen?'border-color:var(--ac)':''}" onclick="ccPick(this.dataset.i)" data-i="${esc(x.id)}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(x.customerName||x.customerEmail)}</b>${x.status==='ended'?'<span class="mu" style="font-size:11px">Ended</span>':x.unreadStaff?'<span class="bd" style="position:static">new</span>':''}</div><div class="mu" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.lastText||'')}</div><div class="mu" style="font-size:11px">${x.assignee?'Handled by '+esc(x.assigneeName||who(x.assignee)):'Assigning...'} · ${x.lastAt?tmd(x.lastAt):''}</div></button>`).join(''):'<div class="card mu">No customer messages yet. When a customer chats from your online store, the conversation is handed to one team member automatically.</div>';
- return`<div class="ccw" style="display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:12px"><div class="ccl" style="${c?'':''}">${list}</div><div class="card ccp" style="display:flex;flex-direction:column;min-height:55vh">${c?`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b>${esc(c.customerName||c.customerEmail)}</b><div class="mu" style="font-size:12px">${esc(c.customerEmail)} · ${c.assignee?'Handled by '+esc(c.assigneeName||who(c.assignee)):'Unassigned'}</div>${c.transferNote&&c.previousAssignee?`<div class="mu" style="font-size:12px">Transferred from ${esc(who(c.previousAssignee))}: ${esc(c.transferNote)}</div>`:''}</div><div style="display:flex;gap:6px">${c.status!=='ended'?`<button class="pill ghost" onclick="ccXfer()">Transfer</button><button class="pill ghost" onclick="ccEnd()">End chat</button>`:''}${isMgr()&&c.status!=='ended'?`<button class="pill ghost" onclick="ccReassign()">Reassign</button>`:''}</div></div><div id="ccm" style="flex:1;overflow-y:auto;margin:10px 0;display:flex;flex-direction:column;gap:6px;max-height:50vh"></div>${c.status==='ended'?'<div class="mu" style="text-align:center">This chat has ended. If the customer writes again, a new chat starts and is assigned automatically.</div>':'<form onsubmit="ccSend(event)" style="display:flex;gap:8px"><input id="cct" placeholder="Reply to customer..." maxlength="1000" autocomplete="off" style="flex:1"><button class="pill" type="submit">Send</button></form>'}`:'<div class="mu" style="margin:auto">Select a conversation.</div>'}</div></div><style>@media(max-width:760px){.ccw{grid-template-columns:1fr!important}}
+ return`<div class="ccw" style="display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:12px"><div class="ccl" style="${c?'':''}">${list}</div><div class="card ccp" style="display:flex;flex-direction:column;min-height:55vh">${c?`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b>${esc(c.customerName||c.customerEmail)}</b><div class="mu" style="font-size:12px">${esc(c.customerEmail)} · ${c.assignee?'Handled by '+esc(c.assigneeName||who(c.assignee)):'Unassigned'}</div>${c.transferNote&&c.previousAssignee?`<div class="mu" style="font-size:12px">Transferred from ${esc(who(c.previousAssignee))}: ${esc(c.transferNote)}</div>`:''}</div><div style="display:flex;gap:6px">${c.status!=='ended'?`<button class="pill ghost" onclick="ccXfer()">Transfer</button><button class="pill ghost" onclick="ccEnd()">End chat</button>`:''}${isMgr()&&c.status!=='ended'?`<button class="pill ghost" onclick="ccReassign()">Reassign</button>`:''}</div></div><div id="ccm" style="flex:1;overflow-y:auto;margin:10px 0;display:flex;flex-direction:column;gap:6px;max-height:50vh"></div>${c.status==='ended'?'<div class="mu" style="text-align:center">This chat has ended. If the customer writes again, a new chat starts and is assigned automatically.</div>':'<form onsubmit="ccSend(event)" style="display:flex;gap:8px;align-items:flex-end"><textarea id="cct" rows="1" placeholder="Reply to customer..." maxlength="1000" autocomplete="off" aria-label="Reply to customer" oninput="taGrow(this)" onkeydown="enterSend(event,ccSend)"></textarea><button class="pill" type="submit">Send</button></form>'}`:'<div class="mu" style="margin:auto">Select a conversation.</div>'}</div></div><style>@media(max-width:760px){.ccw{grid-template-columns:1fr!important}}
 /* ---- scrolling fixes + hidden scrollbars (keeps the per-device layouts above) ---- */
 html,body{overflow-x:clip;overscroll-behavior-y:auto}
 /* Tables and chip rows only scroll sideways; they must never trap vertical page scrolling. */
@@ -1615,7 +1714,18 @@ let ccUnsub=null;
 function ccSync(){if(ccUnsub){ccUnsub();ccUnsub=null}CCO=0;const c=CC.find(x=>x.id===ccOpen&&ccMine(x));if(!c||ctab()!=='cc')return;CCO=1;
  ccUnsub=db.collection('custMsgs').where('adminEmail','==',me()).where('cid','==',c.id).onSnapshot(s=>{CCM=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.timestamp||0)-(b.timestamp||0));ccPaint();
   const cc=CC.find(x=>x.id===ccOpen);if(cc&&cc.unreadStaff&&(isMgr()||cc.assignee===U.email)&&ccUn!==cc.id+'|'+cc.lastAt){ccUn=cc.id+'|'+cc.lastAt;db.collection('custChats').doc(cc.id).update({unreadStaff:false}).catch(()=>{})}},e=>toast(fmsg(e)))}
-function ccPaint(){const el=$('ccm');if(!el)return;el.innerHTML=CCM.length?CCM.map(m=>m.system?`<div class="mu" style="align-self:center;font-size:11px">${esc(m.text)} · ${tmd(m.timestamp)}</div>`:`<div style="align-self:${m.sender==='staff'?'flex-end':'flex-start'};max-width:80%;background:${m.sender==='staff'?'var(--ac2)':'var(--soft)'};color:${m.sender==='staff'?'#fff':'var(--tx)'};padding:8px 12px;border-radius:14px"><div style="font-size:11px;opacity:.75;font-weight:700">${esc(m.senderName||'')}</div><div style="white-space:pre-wrap;word-break:break-word">${esc(m.text)}</div>${m.prod?`<div class="pcard" style="margin-top:6px;background:#fff;color:#241b14">${/^https:/.test(m.prod.image||'')?`<img src="${esc(m.prod.image)}" alt="" onclick="lbOpen(this.src)">`:''}<div><b>${esc(m.prod.name)}</b><div>${fmt(m.prod.price||0)}</div>${/^https:\/\//.test(m.prod.url||'')?`<a href="${esc(m.prod.url)}" target="_blank" rel="noopener" style="font-size:12px;font-weight:700">Open in store</a>`:''}</div></div>`:''}<div style="font-size:10px;opacity:.7;margin-top:2px">${tmd(m.timestamp)}</div></div>`).join(''):'<div class="mu" style="margin:auto">No messages yet.</div>';el.scrollTop=el.scrollHeight}
+function ccPaint(){const el=$('ccm');if(!el)return;const c=CC.find(x=>x.id===ccOpen),cn=c?(c.customerName||c.customerEmail||'Customer'):'Customer';
+ const near=chatPrepScroll(el,ccOpen),L=CCM,dk=m=>new Date(m.timestamp||Date.now()).toDateString(),
+  same=(a,b)=>!!(a&&b)&&!a.system&&!b.system&&a.sender===b.sender&&(a.senderEmail||'')===(b.senderEmail||'')&&dk(a)===dk(b)&&Math.abs((b.timestamp||0)-(a.timestamp||0))<3e5;
+ el.innerHTML=L.length?L.map((m,i)=>{const p=L[i-1],n=L[i+1];
+  const sep=(!p||dk(p)!==dk(m))?`<div class="msep">${esc(dayLbl(m.timestamp))}</div>`:'';
+  if(m.system)return sep+`<div class="msep" style="margin:8px 0">${esc(m.text)} · ${esc(tmd(m.timestamp))}</div>`;
+  const mine=m.sender==='staff',A=mAtts(m),nm=mine?(m.senderEmail&&m.senderEmail!==U.email?esc(m.senderName||''):''):esc(m.senderName||cn);
+  const prod=m.prod?`<div class="mb mbx"><div class="pcard" style="background:#fff;color:#241b14">${/^https:/.test(m.prod.image||'')?`<img src="${esc(m.prod.image)}" alt="" onclick="lbOpen(this.src)">`:''}<div><b>${esc(m.prod.name)}</b><div>${fmt(m.prod.price||0)}</div>${/^https:\/\//.test(m.prod.url||'')?`<a href="${esc(m.prod.url)}" target="_blank" rel="noopener" style="font-size:12px;font-weight:700">Open in store</a>`:''}</div></div></div>`:'';
+  const body=imgsHtml(A)+(m.text?`<div class="mb">${rich(m.text)}</div>`:'')+prod;
+  const ini=String(m.senderName||cn||'?').trim().charAt(0).toUpperCase();
+  return mrow({sep,mine,gf:!same(p,m),gl:!same(m,n),ha:A.some(a=>a.type==='image'),k:'cc'+m.id,av:`<span class="av" style="background:${hue(m.senderName||cn)}">${esc(ini)}</span>`,name:nm,body,time:mdt(m.timestamp)})}).join(''):'<div class="mu" style="margin:auto">No messages yet.</div>';
+ if(near)el.scrollTop=el.scrollHeight}
 function ccXfer(){const c=CC.find(x=>x.id===ccOpen);if(!c)return;if(!(isMgr()||c.assignee===U.email))return toast('This customer is assigned to '+(c.assigneeName||who(c.assignee)));
  const to=targets(c.assignee);if(!to.length)return toast('There is no one else to transfer to.');
  openM(`<h3>Transfer chat</h3><label>Hand ${esc(c.customerName||'this customer')} to</label><select id="cx1">${to.map(o=>`<option value="${esc(o.email)}">${esc(o.name||o.email)}</option>`).join('')}</select><label>Note for them (optional)</label><input id="cx2" maxlength="140" placeholder="e.g. asking about a refund"><div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="ccXferGo()">Transfer</button></div>`)}
@@ -1627,9 +1737,9 @@ async function ccEnd(){const c=CC.find(x=>x.id===ccOpen);if(!c||c.status==='ende
  ask('End this chat?',null,async()=>{const now=Date.now();
   try{const b=db.batch();b.update(db.collection('custChats').doc(c.id),{status:'ended',endedBy:U.email,endedAt:now,lastText:'Chat ended by '+(U.name||'staff'),lastAt:now,unreadCust:true,unreadStaff:false});
    b.set(db.collection('custMsgs').doc(),{cid:c.id,adminEmail:me(),customerEmail:c.customerEmail,sender:'staff',senderName:U.name||'Staff',senderEmail:U.email,system:true,text:'Chat ended by '+(U.name||'staff'),timestamp:now});await b.commit();toast('Chat ended')}catch(er2){toast(fmsg(er2))}},null,'End chat')}
-async function ccSend(e){e.preventDefault();const c=CC.find(x=>x.id===ccOpen);if(c&&c.status==='ended')return toast('This chat has ended.');const inp=$('cct');const t=(inp.value||'').trim();if(!c||!t)return;
+async function ccSend(e){if(e&&e.preventDefault)e.preventDefault();const c=CC.find(x=>x.id===ccOpen);if(c&&c.status==='ended')return toast('This chat has ended.');const inp=$('cct');const t=(inp.value||'').trim();if(!c||!t)return;
  if(!isMgr()&&c.assignee!==U.email)return toast('This customer is assigned to '+(c.assigneeName||who(c.assignee)));
- inp.value='';const now=Date.now();
+ inp.value='';inp.style.height='';const now=Date.now();
  try{const b=db.batch();b.update(db.collection('custChats').doc(c.id),{lastText:t.slice(0,200),lastAt:now,unreadCust:true,unreadStaff:false});
   b.set(db.collection('custMsgs').doc(),{cid:c.id,adminEmail:me(),customerEmail:c.customerEmail,sender:'staff',senderName:U.name||'Staff',senderEmail:U.email,text:t,timestamp:now});await b.commit()}catch(er2){inp.value=t;toast(fmsg(er2))}}
 function ccReassign(){const c=CC.find(x=>x.id===ccOpen);if(!c)return;const to=targets('');
@@ -1806,7 +1916,7 @@ const chatAgo=t=>{if(!t)return'';const d=Date.now()-t;if(d<6e4)return'now';if(d<
 const roomHue=r=>{let h=0;for(const c of String(r))h=(h*31+c.charCodeAt(0))%360;return h};
 function chatList(){const rooms=myRooms();
  $('cpc').innerHTML=`<div class="cl">${rooms.map(r=>{const L=M.filter(m=>inRoom(m,r)),m=L[L.length-1],n=unreadIn(r),mu=muted(r);
-  const pv=m?((m.senderEmail===U.email?'You: ':'')+(m.text||(m.att?(m.att.type==='image'?'Photo':'File'):m.prod?'Product: '+m.prod.name:m.poll?'Poll: '+m.poll.q:''))):'No messages yet';
+  const pv=m?((m.senderEmail===U.email?'You: ':'')+msgPrev(m)):'No messages yet';
   const bg=r===SUP?'#2d5be8':r===CEN?'#9a5b3b':`hsl(${roomHue(r)} 42% 40%)`;
   return`<button type="button" class="cr" onclick="chatOpenRoom(this.dataset.r)" data-r="${esc(r)}"><span class="cav" style="background:${bg}">${esc(roomName(r).slice(0,1).toUpperCase())}</span><span class="crt"><b>${esc(roomName(r))}</b><small class="${n&&!mu?'un':''}">${esc(pv.slice(0,70))}</small></span><span class="crm"><small>${m?chatAgo(mt(m)):''}</small>${n?`<span class="bd${mu?' mt':''}" style="position:static">${n>9?'9+':n}</span>`:''}${mu?`<span class="mi" title="Muted">${ic('bellOff',14)}</span>`:''}</span></button>`}).join('')||'<p class="mu" style="padding:14px">No chats yet.</p>'}</div>`}
 function chatOpenRoom(r){chan=r;chatView='thread';chatUI();chatRefresh();setTimeout(()=>{const i=$('mi');i&&i.focus()},60)}
@@ -1817,7 +1927,7 @@ function chatUI(){REPLY=null;replyUI();const rooms=myRooms();if(!rooms.includes(
  const list=chatView==='list';
  $('cp').classList.toggle('listv',list);
  $('cpb').classList.toggle('hide',list||rooms.length<2);$('cpm').classList.toggle('hide',list||!rooms.length);$('cpt').textContent=list?'Messages':(rooms.length?roomName(chan):'Messages');
- $('mlog').classList.toggle('hide',list);$('cpform').classList.toggle('hide',list);
+ $('mlog').classList.toggle('hide',list);$('cpform').classList.toggle('hide',list);document.querySelectorAll('#cp .mfp').forEach(e=>e.classList.toggle('hide',list));
  if(!rooms.length){$('cpc').innerHTML='<div class="mu" style="padding:14px">'+esc(U.business||'No business assigned')+' · no chat is available for your account.</div>';return}
  if(list){chatList();$('cpp').classList.add('hide');$('cpd').classList.add('hide');return}
  $('cpm').innerHTML=ic(muted(chan)?'bellOff':'bell',20);$('cpm').title=muted(chan)?'Unmute notifications':'Mute notifications';
@@ -1935,7 +2045,7 @@ function npList(){const el=$('npl');if(!el)return;const all=npVis(),L=all.filter
  const stick=!el.dataset.i||el.scrollHeight-el.scrollTop-el.clientHeight<60;
  $('npc').innerHTML=[['all','All'],['rem','Reminders'],['me','Mine'],['team','Team']].map(c=>`<button type="button" class="${npF===c[0]?'on':''}" onclick="npF='${c[0]}';npList()">${c[1]}${c[0]==='rem'&&npDue().length?` <span class="bd" style="position:static;margin-left:4px">${npDue().length}</span>`:''}</button>`).join('');
  el.innerHTML=L.map(n=>{const mine=n.createdByEmail===U.email,due=n.remindAt&&!n.done&&n.remindAt<=Date.now();
-  return`<div class="np-m ${mine?'np-me':''} ${due?'np-due':''} ${n.done?'np-done':''}"><div class="np-h"><b>${mine?'You':esc(n.createdByName||n.createdBy||'Staff')}</b><span>${n.scope==='team'?'Team':'Private'} · ${esc(tmd(n.createdMs))}</span></div><div class="np-t">${esc(n.text)}</div>${n.remindAt?`<div class="np-r">${ic('clock',13)} ${esc(npWhen(n.remindAt))}${due?' · due now':n.done?'':''}</div>`:''}<div class="np-a"><button type="button" onclick="npDone('${n.id}')">${n.done?'Reopen':'Done'}</button>${due?`<button type="button" onclick="npSnooze('${n.id}')">Snooze 10 min</button>`:''}${mine||isMgr()?`<button type="button" class="dg" onclick="npDel('${n.id}')">Delete</button>`:''}</div></div>`}).join('')||'<p class="mu" style="margin:auto;text-align:center;padding:16px">No notes yet. Write one below, and pick a date and time if you want to be reminded.</p>';
+  return`<div class="np-m ${mine?'np-me':''} ${due?'np-due':''} ${n.done?'np-done':''}"><div class="np-h"><b>${mine?'You':esc(n.createdByName||n.createdBy||'Staff')}</b><span>${n.scope==='team'?'Team':'Private'} · ${esc(tmd(n.createdMs))}</span></div><div class="np-t">${rich(n.text)}</div>${n.remindAt?`<div class="np-r">${ic('clock',13)} ${esc(npWhen(n.remindAt))}${due?' · due now':n.done?'':''}</div>`:''}<div class="np-a"><button type="button" onclick="npDone('${n.id}')">${n.done?'Reopen':'Done'}</button>${due?`<button type="button" onclick="npSnooze('${n.id}')">Snooze 10 min</button>`:''}${mine||isMgr()?`<button type="button" class="dg" onclick="npDel('${n.id}')">Delete</button>`:''}</div></div>`}).join('')||'<p class="mu" style="margin:auto;text-align:center;padding:16px">No notes yet. Write one below, and pick a date and time if you want to be reminded.</p>';
  if(stick){el.scrollTop=el.scrollHeight;el.dataset.i=1}}
 function npQ(m){npSet(new Date(Math.ceil((Date.now()+m*60000)/60000)*60000))}
 function npTom(){const d=new Date();d.setDate(d.getDate()+1);d.setHours(9,0,0,0);npSet(d)}
