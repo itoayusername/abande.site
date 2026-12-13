@@ -1021,7 +1021,7 @@ function prnHtml(){
  <p class="mu" style="margin:6px 0 0;font-size:12px">Saved on this device. Turn the printer on and keep it close. Printers that use classic Bluetooth only cannot connect from a browser.</p>`}
 function prnUI(){const el=$('prn');if(el)el.innerHTML=prnHtml()}
 /* ---------- online orders ---------- */
-const oq=o=>(o.items||[]).map(i=>({id:i.id||'',name:i.name,price:Number(i.price),qty:i.quantity||i.qty||1,...(i.size?{size:i.size}:{})}));
+const oq=o=>(o.items||[]).map(i=>({id:i.id||'',name:i.name,price:Number(i.price),qty:i.quantity||i.qty||1,...(i.size?{size:i.size}:{}),...(i.saleUnit&&UNITSTEP[i.saleUnit]&&i.itemType!=='service'?{unit:i.saleUnit}:{})}));
 function vOrd(){const L=O.filter(o=>!['Completed','Task created'].includes(o.status));
  return`<div class="tgrid">${L.map(o=>{const taken=o.status==='Accepted'&&o.acceptedBy&&o.acceptedBy!==U.email&&!isMgr();
   return`<div class="card tcard"><div style="display:flex;justify-content:space-between;gap:8px"><div><b>${esc(o.customerName||'Customer')}</b><div class="mu">${esc(String(o.fulfillmentMode||'').toUpperCase())} · ${esc(String(o.paymentMethod||'').toUpperCase())}${o.assignee?' · Assigned: '+esc(o.assigneeName||who(o.assignee)):''}</div></div><span class="st ${o.status==='Accepted'?'ip':'pn'}">${o.status==='Accepted'?'Accepted':'New'}</span></div>
@@ -1919,7 +1919,7 @@ function vRes(){const L=resMine().filter(r=>rf==='open'?!fin(r):fin(r)).sort((a,
 function rcard(r){const td=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10),open=!fin(r),can=isMgr()||r.assignee===U.email;
  return`<div class="card tcard"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b style="font-size:15px">${esc(r.title)}</b><div class="mu">${esc(r.customerName||'Customer')}${r.customerPhone&&r.customerPhone!=='N/A'?' · '+esc(r.customerPhone):''}</div></div><span class="st ${STC[r.status]||'pn'}">${esc(r.status)}</span></div>
  <div style="font-weight:700;color:${r.resDate===td&&open?'var(--dg)':'var(--ac)'}">${ic('clock',15)} ${esc(r.resDate||'—')} · ${esc(r.resTime||'—')}${r.resDate===td&&open?' (today)':''}</div>
- <div class="mu">${(r.items||[]).map(i=>esc(i.name)+' ×'+(i.quantity||i.qty||1)).join(', ')} · ${fmt(r.totalPrice||0)}</div><div class="mu">Assigned to ${esc(r.assigneeName||who(r.assignee))}${r.saleInv?' · Recorded as sale '+esc(r.saleInv):''}</div>
+ <div class="mu">${(r.items||[]).map(i=>esc(i.name)+' ×'+(i.quantity||i.qty||1)+(i.saleUnit&&UNITSTEP[i.saleUnit]?' '+esc(i.saleUnit):'')).join(', ')} · ${fmt(r.totalPrice||0)}</div><div class="mu">Assigned to ${esc(r.assigneeName||who(r.assignee))}${r.saleInv?' · Recorded as sale '+esc(r.saleInv):''}</div>
  ${open&&can?`<div class="act" style="margin:4px 0 0">${r.status==='Pending'?`<button class="ghost" onclick="resAct('${r.id}','Confirmed')">Confirm</button>`:''}<button class="pri" onclick="resReg('${r.id}')">Complete &amp; pay</button><button class="ghost" onclick="resAct('${r.id}','Cancelled')">Cancel</button></div>`:''}</div>`}
 function resReg(id){const r=RS.find(x=>x.id===id);if(!r)return;
  if(!(isMgr()||r.assignee===U.email))return toast('This reservation is assigned to '+(r.assigneeName||who(r.assignee)));
