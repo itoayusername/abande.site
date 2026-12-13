@@ -278,6 +278,35 @@ function App() {
     })();
     return () => { dead = true; if (unsubStore) unsubStore(); };
   }, [storeKey, keyTry]);
+  // Plain store link (no key): find the store(s) from the public directory so customers never need the key.
+  const [dir, setDir] = useState(null);
+  const [dirQ, setDirQ] = useState("");
+  useEffect(() => {
+    if (storeInfo !== false) return;
+    let dead = false;
+    (async () => {
+      setDir(null);
+      const live = (x) => x && x.enabled !== false && (!x.until || x.until > Date.now() || x.autoDisable === false);
+      let list = [];
+      try { const q = await db.collection("storeDir").limit(100).get(); list = q.docs.map((d) => Object.assign({ key: d.id }, d.data())); } catch (e) { console.warn("storeDir", e.code); }
+      if (!list.length) {
+        try {
+          const q = await db.collection("stores").where("enabled", "==", true).limit(50).get();
+          list = q.docs.map((d) => { const x = d.data(); return { key: d.id, name: x.name || "", business: x.business || x.storeBusiness || "", until: x.until, autoDisable: x.autoDisable }; });
+          await Promise.all(list.map(async (it) => { try { const sd = await db.collection("storeSettings").doc(it.key).get(); if (sd.exists) { it.tagline = sd.data().tagline || ""; it.heroTitle = sd.data().heroTitle || ""; } } catch (e) {} }));
+        } catch (e) { console.warn("stores list", e.code); }
+      }
+      list = list.filter(live).slice(0, 30);
+      // confirm each one is still switched on by the admin before showing it
+      const ok = [];
+      await Promise.all(list.map(async (it) => { try { const d = await db.collection("stores").doc(it.key).get(); if (d.exists && live(d.data())) { const x = d.data(); ok.push(Object.assign({}, it, { name: x.name || it.name })); } } catch (e) {} }));
+      ok.sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+      if (dead) return;
+      setDir(ok);
+      if (ok.length === 1 && ok[0].key !== storeKey) { setKeyMsg(""); setStoreKey(ok[0].key); setKeyTry((n) => n + 1); }
+    })();
+    return () => { dead = true; };
+  }, [storeInfo, keyTry]);
   const [selectedStoreFilter, setSelectedStoreFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [cart, setCart] = useState([]);
@@ -863,24 +892,36 @@ function App() {
     return h("div", { className: "flex min-h-screen items-center justify-center bg-slate-50 text-slate-500 text-sm" }, "Checking store...");
   }
   if (storeInfo === false) {
-    return h("div", { className: "flex min-h-screen items-center justify-center bg-slate-50 p-6" }, h("form", {
-      onSubmit: (e) => {
-        e.preventDefault();
-        const k = String(e.target.elements.k.value || "").trim();
-        if (!k) { setKeyMsg("Please enter your store key."); return; }
-        setKeyMsg("");
-        try { history.replaceState(null, "", location.pathname + "?store=" + encodeURIComponent(k)); } catch (e2) {}
-        setStoreKey(k);
-        setKeyTry((n) => n + 1);
-      },
-      className: "w-full max-w-sm rounded-3xl bg-white border border-slate-200 p-8 shadow-xl"
-    },
+    const openKey = (k) => {
+      setKeyMsg("");
+      try { history.replaceState(null, "", location.pathname + "?store=" + encodeURIComponent(k)); } catch (e2) {}
+      setStoreKey(k);
+      setKeyTry((n) => n + 1);
+    };
+    const terms = dirQ.toLowerCase().split(/\s+/).filter(Boolean);
+    const shown = (dir || []).filter((x) => { const hay = [x.name, x.business, x.tagline, x.heroTitle].filter(Boolean).join(" ").toLowerCase(); return terms.every((t) => hay.includes(t)); });
+    return h("div", { className: "flex min-h-screen items-center justify-center bg-slate-50 p-6" }, h("div", { className: "w-full max-w-sm rounded-3xl bg-white border border-slate-200 p-8 shadow-xl" },
       h("div", { className: "w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center mb-4 shadow-lg shadow-blue-600/30" }, h(Icon, { n: "store", c: "w-6 h-6" })),
-      h("h1", { className: "text-2xl font-bold text-slate-900 tracking-tight" }, "Open a store"),
-      h("p", { className: "mt-1 text-sm text-slate-500" }, "Enter the store key you were given to continue."),
-      h("input", { name: "k", autoComplete: "off", autoCapitalize: "none", spellCheck: "false", defaultValue: storeKey, placeholder: "Store key", className: "mt-4 w-full rounded-xl border border-slate-200 px-4 py-3 text-base text-slate-900 outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent shadow-sm" }),
-      keyMsg && h("p", { className: "mt-2 text-sm text-red-600" }, keyMsg),
-      h("button", { className: "mt-4 w-full rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-3 font-semibold text-white shadow-lg shadow-blue-600/20 transition" }, "Open store")));
+      h("h1", { className: "text-2xl font-bold text-slate-900 tracking-tight" }, "Find a store"),
+      h("p", { className: "mt-1 text-sm text-slate-500" }, "Search by store name or tagline."),
+      h("input", { value: dirQ, onChange: (e) => setDirQ(e.target.value), type: "search", autoComplete: "off", placeholder: "Search stores", "aria-label": "Search stores", className: "mt-4 w-full rounded-xl border border-slate-200 px-4 py-3 text-base text-slate-900 outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent shadow-sm" }),
+      h("div", { className: "mt-3 space-y-2 max-h-64 overflow-y-auto" },
+        dir === null ? h("p", { className: "text-sm text-slate-400" }, "Looking for stores...")
+          : shown.length ? shown.map((x) => h("button", { key: x.key, type: "button", onClick: () => openKey(x.key), className: "w-full text-left rounded-xl border border-slate-200 hover:border-blue-600 hover:bg-blue-50 px-4 py-3 transition" }, h("p", { className: "font-semibold text-slate-900 text-sm" }, x.name || x.business || "Online Store"), (x.tagline || x.business) && h("p", { className: "text-xs text-slate-500 mt-0.5" }, x.tagline || x.business)))
+            : h("p", { className: "text-sm text-slate-400" }, dir.length ? "No store matches your search." : "No stores are listed yet.")),
+      h("form", {
+        onSubmit: (e) => {
+          e.preventDefault();
+          const k = String(e.target.elements.k.value || "").trim();
+          if (!k) { setKeyMsg("Please enter your store key."); return; }
+          openKey(k);
+        },
+        className: "mt-6 pt-5 border-t border-slate-100"
+      },
+        h("p", { className: "text-xs font-semibold text-slate-500 mb-2" }, "Have a store key?"),
+        h("input", { name: "k", autoComplete: "off", autoCapitalize: "none", spellCheck: "false", defaultValue: storeKey, placeholder: "Store key", className: "w-full rounded-xl border border-slate-200 px-4 py-3 text-base text-slate-900 outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent shadow-sm" }),
+        keyMsg && h("p", { className: "mt-2 text-sm text-red-600" }, keyMsg),
+        h("button", { className: "mt-3 w-full rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-3 font-semibold text-white shadow-lg shadow-blue-600/20 transition" }, "Open store"))));
   }
   if (authLoading) {
     return h("div", { className: "flex h-screen items-center justify-center bg-slate-50 text-slate-500 text-sm" }, "Loading store...");
