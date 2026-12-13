@@ -1249,15 +1249,29 @@
             try { await setDoc(doc(db, 'storeDir', key), Object.assign({ key }, o, { updatedAt: Date.now() }), { merge: true }); }
             catch (e) { console.error('storeDir', e.code); }
         }
+        const slugOf = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+        // Each store gets its own short customer link (?store=name-of-store). Unique across all stores.
+        async function freeSlug(name, key) {
+            const base = slugOf(name) || 'store', used = new Set();
+            try { (await getDocs(collection(db, 'storeDir'))).forEach((d) => { if (d.id !== key && d.data().slug) used.add(d.data().slug); }); } catch (e) {}
+            let s = base, i = 2;
+            while (used.has(s)) s = base + '-' + (i++);
+            return s;
+        }
         async function syncStoreDir() {
             try {
+                const taken = {}, used = new Set();
+                try { (await getDocs(collection(db, 'storeDir'))).forEach((d) => { const sl = d.data().slug; if (sl) { taken[d.id] = sl; used.add(sl); } }); } catch (e) {}
                 const snap = await getDocs(collection(db, 'stores'));
                 for (const d of snap.docs) {
                     const x = d.data();
                     if (!x.ownerEmail) continue;
                     let tag = {};
                     try { const sd = await getDoc(doc(db, 'storeSettings', d.id)); if (sd.exists()) tag = { tagline: String(sd.data().tagline || ''), heroTitle: String(sd.data().heroTitle || '') }; } catch (e) {}
-                    await pubDir(d.id, Object.assign({ name: String(x.name || x.storeName || ''), business: String(x.business || ''), enabled: x.enabled === true, until: Number(x.until) || 0, autoDisable: x.autoDisable !== false }, tag));
+                    const nm = String(x.name || x.storeName || '');
+                    let slug = taken[d.id];
+                    if (!slug) { const base = slugOf(nm) || 'store'; slug = base; let i = 2; while (used.has(slug)) slug = base + '-' + (i++); used.add(slug); }
+                    await pubDir(d.id, Object.assign({ name: nm, business: String(x.business || ''), slug, enabled: x.enabled === true, until: Number(x.until) || 0, autoDisable: x.autoDisable !== false }, tag));
                 }
             } catch (e) { console.error('storeDir sync', e.code); }
         }
@@ -2595,12 +2609,12 @@
             if ((a.storeBusiness || '') === biz || ex.some((e) => (e.business || '') === biz && e.enabled !== false)) {
                 if (!confirm('This owner already has a store for ' + (biz || 'all businesses') + '. Create another anyway?')) return;
             }
-            const key = genKey(), link = base.split('?')[0] + '?store=' + key;
+            const key = genKey(), slug = await freeSlug(name, key), link = base.split('?')[0] + '?store=' + slug;
             const untilVal = $('g-until').value, until = untilVal ? new Date(untilVal).getTime() : 0, auto = $('g-auto').checked;
             try {
-                await setDoc(doc(db, 'stores', key), { ownerEmail: email, adminEmail: email, business: biz, name, storeName: name, enabled: true, status: 'Active & Live', url: link, productKey: key, plan: 'Premium', until, autoDisable: auto, extra: true, createdAt: serverTimestamp() });
-                await pubDir(key, { name, business: biz, enabled: true, until, autoDisable: auto });
-                await updateDoc(doc(db, a.collection || 'admins', grantId), { extraStores: [...ex, { key, url: link, name, business: biz, enabled: true }] });
+                await setDoc(doc(db, 'stores', key), { ownerEmail: email, adminEmail: email, business: biz, name, storeName: name, enabled: true, status: 'Active & Live', url: link, productKey: key, plan: 'Premium', until, autoDisable: auto, extra: true, slug, createdAt: serverTimestamp() });
+                await pubDir(key, { name, business: biz, slug, enabled: true, until, autoDisable: auto });
+                await updateDoc(doc(db, a.collection || 'admins', grantId), { extraStores: [...ex, { key, slug, url: link, name, business: biz, enabled: true }] });
                 alert('Extra store ready.\n\nLink: ' + link + '\nKey: ' + key);
                 closeGrantModal();
             } catch (e) {
@@ -2653,17 +2667,18 @@
                 return;
             }
             const key = (!a.storeKey || regen) ? genKey() : a.storeKey;
-            const link = base.split('?')[0] + '?store=' + key;
+            const slug = await freeSlug(name, key);
+            const link = base.split('?')[0] + '?store=' + slug;
             const untilVal = $('g-until').value, until = untilVal ? new Date(untilVal).getTime() : 0, auto = $('g-auto').checked;
             if (until && until <= Date.now()) {
                 alert('Pick an end date in the future, or leave it empty for no expiry.');
                 return;
             }
             try {
-                await setDoc(doc(db, 'stores', key), { ownerEmail: email, adminEmail: email, business: biz, name, storeName: name, enabled: true, status: 'Active & Live', url: link, productKey: key, plan: 'Premium', until, autoDisable: auto, createdAt: serverTimestamp() });
-                await pubDir(key, { name, business: biz, enabled: true, until, autoDisable: auto });
+                await setDoc(doc(db, 'stores', key), { ownerEmail: email, adminEmail: email, business: biz, name, storeName: name, enabled: true, status: 'Active & Live', url: link, productKey: key, plan: 'Premium', until, autoDisable: auto, slug, createdAt: serverTimestamp() });
+                await pubDir(key, { name, business: biz, slug, enabled: true, until, autoDisable: auto });
                 if (a.storeKey && a.storeKey !== key) { await updateDoc(doc(db, 'stores', a.storeKey), { enabled: false, status: 'Replaced' }); await pubDir(a.storeKey, { enabled: false }); }
-                await updateDoc(doc(db, a.collection || 'admins', grantId), { storeEnabled: true, storeBusiness: biz, storeKey: key, storeUrl: link, url: link, productKey: key, storeName: name, status: 'Active & Live', premiumRequested: false, plan: 'Premium', storeUntil: until, storeAutoDisable: auto, storeNoticeFor: 0, storeGrantedAt: serverTimestamp() });
+                await updateDoc(doc(db, a.collection || 'admins', grantId), { storeEnabled: true, storeBusiness: biz, storeKey: key, storeSlug: slug, storeUrl: link, url: link, productKey: key, storeName: name, status: 'Active & Live', premiumRequested: false, plan: 'Premium', storeUntil: until, storeAutoDisable: auto, storeNoticeFor: 0, storeGrantedAt: serverTimestamp() });
                 localStorage.setItem('jia-store-base', base.split('?')[0]);
                 alert('Store ready.\n\nLink: ' + link + '\nKey: ' + key);
                 closeGrantModal();
