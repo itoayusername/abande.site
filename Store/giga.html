@@ -144,6 +144,7 @@ Object.assign(ICONS, {
   minus: ["M5 12h14"],
   copy: [["rect", { x: 9, y: 9, width: 13, height: 13, rx: 2 }], "M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"],
   send: ["m22 2-7 20-4-9-9-4Z", "M22 2 11 13"],
+  support: ["M4 13v-1a8 8 0 0 1 16 0v1", ["rect", { x: 2.5, y: 12.5, width: 4, height: 6.5, rx: 1.6 }], ["rect", { x: 17.5, y: 12.5, width: 4, height: 6.5, rx: 1.6 }], "M19.5 19v.4a2.6 2.6 0 0 1-2.6 2.6H14", "M9.7 7.6h4.6a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-2.3l-1.8 1.5v-1.5h-.5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z"],
   home: ["m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z", "M9 22V12h6v10"],
   user: [["circle", { cx: 12, cy: 8, r: 4 }], "M4 21a8 8 0 0 1 16 0"],
   receipt: ["M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z", "M8 8h8", "M8 12h8", "M8 16h5"],
@@ -824,8 +825,7 @@ function App() {
     tabItem("search", "Search", "search", false, () => { goTab("catalog"); setTimeout(() => { const el = document.getElementById("store-search"); if (el) { el.scrollIntoView({ block: "center", behavior: "smooth" }); el.focus(); } }, 140); }),
     rentItems.length > 0 && tabItem("rent", "Rent", "clock", activeTab === "rentpre" && !showAuth, () => goTab("rentpre")),
     tabItem("orders", "Orders", "receipt", activeTab === "orders" && !showAuth, () => { if (isAuthenticated) goTab("orders"); else needLogin(); }, openOrders),
-    tabItem("cart", "Cart", "cart", false, () => setIsCartOpen(true), cartCount),
-    tabItem("chat", "Chat", "chat", chatOpen, () => { if (!isAuthenticated) needLogin(); else setChatOpen(true); }, 0, chatConvo && chatConvo.unreadCust));
+    tabItem("cart", "Cart", "cart", false, () => setIsCartOpen(true), cartCount));
 
   const footer = h("footer", { className: "bg-slate-900 text-white mt-20", style: { paddingBottom: "env(safe-area-inset-bottom,0px)" } },
     h("div", { className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 flex flex-col sm:flex-row items-center justify-between gap-6" },
@@ -1087,7 +1087,7 @@ function App() {
     h("span", { className: "w-12 h-12 rounded-lg bg-slate-200 overflow-hidden shrink-0 flex items-center justify-center text-slate-400" }, /^https:/.test(p.image || "") ? h("img", { src: p.image, alt: "", className: "w-full h-full object-cover" }) : h(Icon, { n: "package", c: "w-5 h-5" })),
     h("span", { className: "min-w-0" }, h("span", { className: "block text-sm font-bold truncate" }, p.name), p.price ? h("span", { className: "block text-xs font-semibold text-terra-600" }, peso(p.price)) : null, h("span", { className: "block text-[11px] text-blue-600 font-semibold" }, "View item")));
 
-  const chatWidget = isAuthenticated && storeInfo && currentUserProfile ? h("div", { className: chatOpen ? "fixed bottom-2 left-2 right-2 sm:left-auto sm:bottom-4 sm:right-4 z-[55]" : "fixed bottom-4 right-4 z-40 hidden sm:block" },
+  const chatWidget = isAuthenticated && storeInfo && currentUserProfile ? h("div", { className: chatOpen ? "fixed bottom-2 left-2 right-2 sm:left-auto sm:bottom-4 sm:right-4 z-[55]" : "fixed right-4 z-40 bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] sm:bottom-4" },
     chatOpen
       ? h("div", { className: "w-full sm:w-96 h-[78dvh] sm:h-[70vh] max-h-[620px] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden" },
           h("div", { className: "px-4 py-3 bg-blue-600 text-white flex items-center justify-between" },
@@ -1108,9 +1108,10 @@ function App() {
           h("form", { onSubmit: sendChat, className: "p-2 border-t border-slate-200 flex gap-2 bg-white" },
             h("input", { value: chatText, onChange: (e) => setChatText(e.target.value), maxLength: 1000, placeholder: "Type a message...", className: "flex-1 px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-500" }),
             h("button", { type: "submit", disabled: !chatText.trim(), className: "px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold disabled:opacity-50" }, "Send")))
-      : h("button", { onClick: () => setChatOpen(true), "aria-label": "Chat with the business", className: "relative bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm px-5 py-3 rounded-full shadow-xl flex items-center gap-2" },
-          h(Icon, { n: "chat", c: "w-5 h-5" }), " Chat",
-          chatConvo && chatConvo.unreadCust && h("span", { className: "absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 border-2 border-white" }))) : null;
+      : h("button", { onClick: () => setChatOpen(true), "aria-label": "Chat with support", title: "Chat with support", className: "relative w-14 h-14 bg-blue-600 hover:bg-blue-700 text-white rounded-full shadow-xl shadow-blue-600/35 flex items-center justify-center transition" },
+          h(Icon, { n: "support", c: "w-7 h-7" }),
+          chatConvo && chatConvo.unreadCust && h("span", { className: "absolute top-0 right-0 w-4 h-4 rounded-full bg-rose-500 border-2 border-white" }))) : null;
+  const chatGuest = !isAuthenticated && storeInfo ? h("button", { onClick: needLogin, "aria-label": "Chat with support (sign in)", title: "Chat with support", className: "fixed right-4 z-40 bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] sm:bottom-4 w-14 h-14 bg-blue-600 hover:bg-blue-700 text-white rounded-full shadow-xl shadow-blue-600/35 flex items-center justify-center transition" }, h(Icon, { n: "support", c: "w-7 h-7" })) : null;
   const rentView = h("main", { className: "max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10" },
     h("h2", { className: "text-3xl font-bold text-slate-900 tracking-tight" }, "Rent & Pre-order"),
     h("p", { className: "text-slate-500 mt-1 mb-8" }, "Rent items by the hour, or reserve items before they arrive."),
@@ -1132,7 +1133,7 @@ function App() {
         h("button", { onClick: submitRent, disabled: rentBusy || (rentSel.type === "rent" && !(rc0 && rc0.ok && rentQty <= rc0.free)), className: "w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-semibold py-3 rounded-xl transition" }, rentBusy ? "Sending..." : rentSel.type === "rent" ? "Request rental" : "Place pre-order")))) : null;
   return h("div", { className: "min-h-screen flex flex-col bg-slate-50 pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] sm:pb-0" }, announce, header,
     showAuth && !isAuthenticated ? authCard : (activeTab === "orders" && isAuthenticated ? ordersView : activeTab === "rentpre" ? rentView : catalog),
-    footer, bottomBar, cartDrawer, detailModal, shareMenu, rentModal, chatWidget);
+    footer, bottomBar, cartDrawer, detailModal, shareMenu, rentModal, chatWidget, chatGuest);
 }
 class ErrorBoundary extends React.Component {
   constructor(p) {
