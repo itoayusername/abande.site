@@ -144,7 +144,6 @@ Object.assign(ICONS, {
   minus: ["M5 12h14"],
   copy: [["rect", { x: 9, y: 9, width: 13, height: 13, rx: 2 }], "M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"],
   send: ["m22 2-7 20-4-9-9-4Z", "M22 2 11 13"],
-  support: ["M4 13v-1a8 8 0 0 1 16 0v1", ["rect", { x: 2.5, y: 12.5, width: 4, height: 6.5, rx: 1.6 }], ["rect", { x: 17.5, y: 12.5, width: 4, height: 6.5, rx: 1.6 }], "M19.5 19v.4a2.6 2.6 0 0 1-2.6 2.6H14", "M9.7 7.6h4.6a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-2.3l-1.8 1.5v-1.5h-.5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z"],
   home: ["m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z", "M9 22V12h6v10"],
   user: [["circle", { cx: 12, cy: 8, r: 4 }], "M4 21a8 8 0 0 1 16 0"],
   receipt: ["M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z", "M8 8h8", "M8 12h8", "M8 16h5"],
@@ -154,9 +153,59 @@ function Icon({ n, c }) {
   return h("svg", { xmlns: "http://www.w3.org/2000/svg", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", className: c || "w-4 h-4", "aria-hidden": "true" },
     (ICONS[n] || []).map((x, i) => typeof x === "string" ? h("path", { key: i, d: x }) : h(x[0], Object.assign({ key: i }, x[1]))));
 }
+
+const EAN_L = ["0001101", "0011001", "0010011", "0111101", "0100011", "0110001", "0101111", "0111011", "0110111", "0001011"];
+const EAN_G = ["0100111", "0110011", "0011011", "0100001", "0011101", "0111001", "0000101", "0010001", "0001001", "0010111"];
+const EAN_R = ["1110010", "1100110", "1101100", "1000010", "1011100", "1001110", "1010000", "1000100", "1001000", "1110100"];
+const EAN_P = ["LLLLLL", "LLGLGG", "LLGGLG", "LLGGGL", "LGLLGG", "LGGLLG", "LGGGLL", "LGLGLG", "LGLGGL", "LGGLGL"];
+function eanCheck(d12) { let s = 0; for (let i = 0; i < 12; i++) s += (+d12[i]) * (i % 2 ? 3 : 1); return (10 - s % 10) % 10; }
+function ean13Svg(code) {
+  code = String(code || "");
+  if (!/^\d{13}$/.test(code)) return "";
+  const d = code.split("").map(Number), p = EAN_P[d[0]];
+  let b = "101";
+  for (let i = 1; i <= 6; i++) b += (p[i - 1] === "L" ? EAN_L : EAN_G)[d[i]];
+  b += "01010";
+  for (let i = 7; i <= 12; i++) b += EAN_R[d[i]];
+  b += "101";
+  const q = 9; let r = "", x = 0;
+  while (x < b.length) {
+    if (b[x] === "1") { let y = x; while (y < b.length && b[y] === "1") y++; const g = (x < 3 || (x >= 45 && x < 50) || x >= 92); r += '<rect x="' + (q + x) + '" y="4" width="' + (y - x) + '" height="' + (g ? 66 : 60) + '"/>'; x = y; } else x++;
+  }
+  const tx = (t, px) => '<text x="' + px + '" y="82" font-size="9" text-anchor="middle" font-family="monospace">' + t + "</text>";
+  return '<svg viewBox="0 0 ' + (95 + q * 2) + ' 88" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Barcode ' + code + '"><rect width="' + (95 + q * 2) + '" height="88" fill="#fff"/><g fill="#000">' + r + "</g>" + tx(code[0], 4) + tx(code.slice(1, 7), q + 24) + tx(code.slice(7), q + 71) + "</svg>";
+}
+function phoneKey(p) { return String(p || "").replace(/\D/g, "").slice(-10); }
+function shrinkImage(file, max, q) {
+  return new Promise((res, rej) => {
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), cv = document.createElement("canvas"); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u); res(cv.toDataURL("image/jpeg", q)); };
+    im.onerror = () => { URL.revokeObjectURL(u); rej(new Error("That file is not a readable photo.")); };
+    im.src = u;
+  });
+}
+async function claimBarcode(claim) {
+  for (let i = 0; i < 8; i++) {
+    const a = new Uint32Array(2); crypto.getRandomValues(a);
+    const body = "29" + String(a[0] % 100000).padStart(5, "0") + String(a[1] % 100000).padStart(5, "0"), code = body + eanCheck(body);
+    try { await db.collection("barcodes").doc(code).set(Object.assign({ createdAt: Date.now() }, claim)); return code; }
+    catch (e) { if (e && e.code === "permission-denied") continue; throw e; }
+  }
+  throw new Error("Could not create your barcode. Please try again.");
+}
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
+  const [showProfile, setShowProfile] = useState(false);
+  const [loyCfg, setLoyCfg] = useState(null);
+  const [myLoy, setMyLoy] = useState(null);
+  const [myVer, setMyVer] = useState(null);
+  const [pf, setPf] = useState({});
+  const [pfBusy, setPfBusy] = useState(false);
+  const [pfSelfie, setPfSelfie] = useState("");
+  const [pfId, setPfId] = useState("");
+  const ensuring = useRef(false);
+  const verified = !!(myVer && myVer.status === "verified");
   const [authView, setAuthView] = useState("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -250,7 +299,7 @@ function App() {
           const custDoc2 = custDoc.exists ? custDoc : await db.collection("customers").doc(user.email).get();
           if (custDoc2.exists) {
             ok = true;
-            setCurrentUserProfile({ ...custDoc2.data(), email: user.email });
+            setCurrentUserProfile({ ...custDoc2.data(), email: user.email, _id: custDoc2.id });
           }
         } catch (err) {
           console.error("Error loading customer profile:", err);
@@ -463,6 +512,46 @@ function App() {
     }
     setRentBusy(false);
   };
+  // Older accounts get their barcode card the first time they sign in.
+  useEffect(() => {
+    const p = currentUserProfile;
+    if (!isAuthenticated || !p || !p.email || p.barcode || ensuring.current) return;
+    ensuring.current = true;
+    (async () => {
+      try {
+        const em = String(p.email).toLowerCase();
+        const code = await claimBarcode({ email: em, name: p.name || "", phone: p.phone || "" });
+        await db.collection("customers").doc(p._id || em).update({ barcode: code, phoneKey: phoneKey(p.phone) });
+        setCurrentUserProfile((x) => Object.assign({}, x, { barcode: code, phoneKey: phoneKey(p.phone) }));
+      } catch (err) { console.error("Barcode setup failed", err); }
+      ensuring.current = false;
+    })();
+  }, [isAuthenticated, currentUserProfile && currentUserProfile.email, currentUserProfile && currentUserProfile.barcode]);
+  // This store's rewards program, this customer's points, and their verification status.
+  useEffect(() => {
+    if (!isAuthenticated || !storeInfo || !currentUserProfile || !currentUserProfile.email) { setLoyCfg(null); setMyLoy(null); setMyVer(null); return; }
+    const key = storeInfo.ownerEmail + "__" + String(currentUserProfile.email).toLowerCase();
+    const u1 = db.collection("loyaltyCfg").doc(storeInfo.ownerEmail).onSnapshot((d) => setLoyCfg(d.exists ? d.data() : {}), () => setLoyCfg({}));
+    const u2 = db.collection("loyalty").doc(key).onSnapshot((d) => setMyLoy(d.exists ? Object.assign({ id: d.id }, d.data()) : null), () => setMyLoy(null));
+    const u3 = db.collection("custVerify").doc(key).onSnapshot((d) => setMyVer(d.exists ? Object.assign({ id: d.id }, d.data()) : null), () => setMyVer(null));
+    return () => { u1(); u2(); u3(); };
+  }, [isAuthenticated, storeInfo, currentUserProfile && currentUserProfile.email]);
+  // A card made at the store counter joins the online account when phone and email match.
+  useEffect(() => {
+    if (!myLoy || myLoy.linked || !currentUserProfile || !currentUserProfile.barcode) return;
+    const pk = phoneKey(currentUserProfile.phone);
+    if (pk && pk === (myLoy.phoneKey || "")) {
+      db.collection("loyalty").doc(myLoy.id).update({ linked: true, barcode: currentUserProfile.barcode, syncedAt: Date.now() }).catch(() => { });
+    }
+  }, [myLoy && myLoy.id, myLoy && myLoy.linked, currentUserProfile && currentUserProfile.barcode]);
+  // Checkout starts with the details from the account.
+  useEffect(() => {
+    if (!currentUserProfile) return;
+    setCustomerPhone((v) => v || currentUserProfile.phone || "");
+    setCustomerAddress((v) => v || currentUserProfile.address || "");
+  }, [currentUserProfile && currentUserProfile.email]);
+  // Only verified customers may use cash on delivery.
+  useEffect(() => { if (paymentMethod === "cod" && !verified) setPaymentMethod("gcash"); }, [verified, paymentMethod]);
   const handleLogin = async (e) => {
     e.preventDefault();
     setAuthMsg("");
@@ -477,10 +566,13 @@ function App() {
     try {
       signupBusy.current = true;
       await auth.createUserWithEmailAndPassword(email.trim(), password);
+      const bcode = await claimBarcode({ email: email.trim().toLowerCase(), name: customerName.trim(), phone: customerPhone.trim() });
       const profileData = {
         name: customerName.trim(),
         email: email.trim().toLowerCase(),
         phone: customerPhone.trim(),
+        phoneKey: phoneKey(customerPhone),
+        barcode: bcode,
         address: customerAddress.trim(),
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       };
@@ -809,7 +901,7 @@ function App() {
           h(Icon, { n: "cart", c: "w-5 h-5 text-blue-600" }), h("span", { className: "hidden sm:inline" }, "Cart"),
           cartCount > 0 && h("span", { key: cartCount, className: "pulse-once absolute -top-1 -right-1 bg-terra-600 text-white text-[10px] font-bold min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center shadow" }, cartCount)),
         isAuthenticated
-          ? h("button", { onClick: handleSignOut, "aria-label": "Sign out", title: "Sign out", className: roundBtn + " hover:text-rose-600 hover:bg-rose-50" }, h(Icon, { n: "logout", c: "w-5 h-5" }), h("span", { className: "hidden sm:inline" }, "Sign out"))
+          ? profileBtn, h("button", { onClick: handleSignOut, "aria-label": "Sign out", title: "Sign out", className: roundBtn + " hover:text-rose-600 hover:bg-rose-50" }, h(Icon, { n: "logout", c: "w-5 h-5" }), h("span", { className: "hidden sm:inline" }, "Sign out"))
           : h("button", { onClick: () => { setAuthView("login"); setShowAuth(true); }, "aria-label": "Sign in", title: "Sign in", className: "relative w-11 h-11 shrink-0 inline-flex items-center justify-center gap-2 rounded-full bg-blue-600 text-white hover:bg-blue-700 shadow-md shadow-blue-600/20 transition sm:w-auto sm:px-5 sm:rounded-xl text-sm font-semibold" }, h(Icon, { n: "user", c: "w-5 h-5" }), h("span", { className: "hidden sm:inline" }, "Sign in")))));
 
   const openOrders = customerOrders.filter((o) => !/completed|cancel|reject|void/i.test(o.status || "")).length;
@@ -825,7 +917,8 @@ function App() {
     tabItem("search", "Search", "search", false, () => { goTab("catalog"); setTimeout(() => { const el = document.getElementById("store-search"); if (el) { el.scrollIntoView({ block: "center", behavior: "smooth" }); el.focus(); } }, 140); }),
     rentItems.length > 0 && tabItem("rent", "Rent", "clock", activeTab === "rentpre" && !showAuth, () => goTab("rentpre")),
     tabItem("orders", "Orders", "receipt", activeTab === "orders" && !showAuth, () => { if (isAuthenticated) goTab("orders"); else needLogin(); }, openOrders),
-    tabItem("cart", "Cart", "cart", false, () => setIsCartOpen(true), cartCount));
+    tabItem("cart", "Cart", "cart", false, () => setIsCartOpen(true), cartCount),
+    tabItem("chat", "Chat", "chat", chatOpen, () => { if (!isAuthenticated) needLogin(); else setChatOpen(true); }, 0, chatConvo && chatConvo.unreadCust));
 
   const footer = h("footer", { className: "bg-slate-900 text-white mt-20", style: { paddingBottom: "env(safe-area-inset-bottom,0px)" } },
     h("div", { className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 flex flex-col sm:flex-row items-center justify-between gap-6" },
@@ -976,6 +1069,86 @@ function App() {
             h("div", { className: "bg-slate-50 p-4 rounded-2xl border border-slate-100 space-y-1" }, h("p", { className: "font-semibold text-slate-700 text-xs uppercase tracking-wider mb-1" }, "Items (" + ((order.items || []).length) + ")"), (order.items || []).map((it, idx) => h("div", { key: idx, className: "flex justify-between text-slate-600" }, h("span", null, it.name + " ×" + it.quantity), h("span", { className: "font-semibold text-slate-800" }, peso(it.price * it.quantity))))),
             h("div", { className: "bg-slate-50 p-4 rounded-2xl border border-slate-100 space-y-1 text-slate-600" }, h("p", { className: "font-semibold text-slate-700 text-xs uppercase tracking-wider mb-1" }, "Details"), h("p", null, h("strong", { className: "text-slate-800" }, "Payment: "), String(order.paymentMethod || "").toUpperCase()), h("p", { className: "font-bold text-lg text-terra-600 pt-2" }, "Total: " + peso(order.totalPrice))))))));
 
+
+  const openProfile = () => {
+    const p = currentUserProfile || {};
+    setPf({ name: p.name || "", phone: p.phone || "", address: p.address || "", address2: p.address2 || "" });
+    setPfSelfie(""); setPfId("");
+    setShowProfile(true);
+  };
+  const saveProfile = async () => {
+    const p = currentUserProfile; if (!p) return;
+    if (!pf.name.trim()) { alert("Please enter your name."); return; }
+    setPfBusy(true);
+    try {
+      const upd = { name: pf.name.trim(), phone: pf.phone.trim(), phoneKey: phoneKey(pf.phone), address: pf.address.trim(), address2: pf.address2.trim() };
+      await db.collection("customers").doc(p._id || String(p.email).toLowerCase()).update(upd);
+      setCurrentUserProfile((x) => Object.assign({}, x, upd));
+      setCustomerPhone(upd.phone); setCustomerAddress(upd.address);
+      alert("Your details were saved.");
+    } catch (err) { alert(fmsg(err)); }
+    setPfBusy(false);
+  };
+  const joinRewards = async () => {
+    const p = currentUserProfile; if (!p || !storeInfo) return;
+    setPfBusy(true);
+    try {
+      const em = String(p.email).toLowerCase();
+      await db.collection("loyalty").doc(storeInfo.ownerEmail + "__" + em).set({ adminEmail: storeInfo.ownerEmail, customerEmail: em, email: em, name: p.name || em, phone: p.phone || "", phoneKey: phoneKey(p.phone), barcode: p.barcode || "", points: 0, spent: 0, visits: 0, createdAt: Date.now(), linked: true, verified: false });
+    } catch (err) { alert(fmsg(err)); }
+    setPfBusy(false);
+  };
+  const sendVerification = async () => {
+    const p = currentUserProfile; if (!p || !storeInfo) return;
+    if (!pfSelfie || !pfId) { alert("Please add both a selfie and a photo of your ID."); return; }
+    setPfBusy(true);
+    try {
+      const em = String(p.email).toLowerCase();
+      await db.collection("custVerify").doc(storeInfo.ownerEmail + "__" + em).set({ adminEmail: storeInfo.ownerEmail, customerEmail: em, customerName: p.name || em, phone: p.phone || "", selfie: pfSelfie, idImg: pfId, status: "pending", submittedAt: Date.now() });
+      setPfSelfie(""); setPfId("");
+      alert("Sent. The store will review your photos. You will see Verified here once they approve.");
+    } catch (err) { alert(fmsg(err)); }
+    setPfBusy(false);
+  };
+  const pickPhoto = async (e, setter, max) => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    try { setter(await shrinkImage(f, max, 0.7)); } catch (err) { alert(fmsg(err)); }
+    e.target.value = "";
+  };
+  const profileModal = showProfile && isAuthenticated && currentUserProfile && h("div", { className: "fixed inset-0 z-[60] bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center", onClick: (e) => { if (e.target === e.currentTarget) setShowProfile(false); } },
+    h("div", { className: "w-full sm:max-w-md max-h-[92vh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl p-5 space-y-4 text-slate-900" },
+      h("div", { className: "flex items-center justify-between gap-2" },
+        h("div", { className: "flex items-center gap-2 min-w-0" }, h("h2", { className: "text-xl font-extrabold truncate" }, "My profile"), verified ? h("span", { className: "text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700" }, "Verified") : null),
+        h("button", { type: "button", onClick: () => setShowProfile(false), "aria-label": "Close", className: "p-2 rounded-xl bg-slate-100" }, h(Icon, { n: "x", cls: "w-5 h-5" }))),
+      currentUserProfile.barcode ? h("div", { className: "rounded-2xl border border-slate-200 p-3 text-center" },
+        h("p", { className: "text-xs font-semibold text-slate-500 mb-1" }, "Your customer card"),
+        h("div", { className: "mx-auto max-w-[300px]", dangerouslySetInnerHTML: { __html: ean13Svg(currentUserProfile.barcode) } }),
+        h("p", { className: "text-xs text-slate-500 mt-1" }, "Show this barcode at the counter to collect points and be recognised.")) : h("p", { className: "text-xs text-slate-500" }, "Preparing your customer card..."),
+      loyCfg && loyCfg.on ? h("div", { className: "rounded-2xl bg-slate-50 border border-slate-200 p-3" },
+        h("p", { className: "text-sm font-bold" }, "Rewards at " + storeInfo.name),
+        myLoy ? h("div", { className: "mt-1" }, h("p", { className: "text-3xl font-extrabold text-terra-600" }, String(myLoy.points || 0), h("span", { className: "text-sm font-semibold text-slate-500 ml-1" }, "points")),
+          h("p", { className: "text-xs text-slate-500" }, "Spent " + peso(myLoy.spent || 0) + " · " + (myLoy.visits || 0) + " visits" + (myLoy.linked ? " · linked to your counter card" : "")),
+          h("p", { className: "text-xs text-slate-500 mt-1" }, "You earn 1 point for every " + peso(loyCfg.spendPerPoint || 100) + " spent."))
+          : h("div", { className: "mt-1" }, h("p", { className: "text-xs text-slate-500 mb-2" }, "Join to earn 1 point for every " + peso(loyCfg.spendPerPoint || 100) + " you spend, online and at the counter."),
+            h("button", { type: "button", disabled: pfBusy, onClick: joinRewards, className: "w-full py-2.5 rounded-xl bg-terra-600 text-white font-bold disabled:opacity-50" }, "Join rewards"))) : null,
+      h("div", { className: "space-y-3" },
+        h("div", null, lbl("Full name"), h("input", { type: "text", value: pf.name || "", onChange: (e) => setPf({ ...pf, name: e.target.value }), className: inp })),
+        h("div", null, lbl("Phone number"), h("input", { type: "tel", value: pf.phone || "", onChange: (e) => setPf({ ...pf, phone: e.target.value }), className: inp })),
+        h("div", null, lbl("Email"), h("input", { type: "text", readOnly: true, value: currentUserProfile.email || "", className: inp + " opacity-60" })),
+        h("div", null, lbl("Address"), h("textarea", { rows: 2, value: pf.address || "", onChange: (e) => setPf({ ...pf, address: e.target.value }), className: inp })),
+        h("div", null, lbl("Secondary address (optional)"), h("textarea", { rows: 2, value: pf.address2 || "", onChange: (e) => setPf({ ...pf, address2: e.target.value }), placeholder: "Office, a relative's home...", className: inp })),
+        h("button", { type: "button", disabled: pfBusy, onClick: saveProfile, className: "w-full py-3 rounded-xl bg-slate-900 text-white font-bold disabled:opacity-50" }, "Save details")),
+      h("div", { className: "rounded-2xl border border-slate-200 p-3 space-y-2" },
+        h("p", { className: "text-sm font-bold" }, "Account verification"),
+        verified ? h("p", { className: "text-sm text-emerald-700" }, "Your account is verified. You can pay cash on delivery.")
+          : myVer && myVer.status === "pending" ? h("p", { className: "text-sm text-amber-700" }, "Your photos were sent and are waiting for review.")
+          : h("div", { className: "space-y-2" },
+              h("p", { className: "text-xs text-slate-500" }, (myVer && myVer.status === "rejected" ? "Your last photos were not accepted. Please send clearer ones. " : "") + "Send a selfie and a photo of a valid ID. Verified customers can pay cash on delivery."),
+              h("div", { className: "grid grid-cols-2 gap-2" },
+                h("label", { className: "block text-center text-xs font-semibold border border-dashed border-slate-300 rounded-xl p-2 cursor-pointer" }, pfSelfie ? h("img", { src: pfSelfie, alt: "Selfie", className: "w-full h-24 object-cover rounded-lg" }) : "Add selfie", h("input", { type: "file", accept: "image/*", capture: "user", className: "hidden", onChange: (e) => pickPhoto(e, setPfSelfie, 640) })),
+                h("label", { className: "block text-center text-xs font-semibold border border-dashed border-slate-300 rounded-xl p-2 cursor-pointer" }, pfId ? h("img", { src: pfId, alt: "ID", className: "w-full h-24 object-cover rounded-lg" }) : "Add ID photo", h("input", { type: "file", accept: "image/*", className: "hidden", onChange: (e) => pickPhoto(e, setPfId, 1100) }))),
+              h("button", { type: "button", disabled: pfBusy || !pfSelfie || !pfId, onClick: sendVerification, className: "w-full py-2.5 rounded-xl bg-terra-600 text-white font-bold disabled:opacity-40" }, "Send for verification")))));
+  const profileBtn = isAuthenticated && currentUserProfile ? h("button", { type: "button", onClick: openProfile, "aria-label": "My profile", title: "My profile", className: "p-2 rounded-xl bg-white/10 text-white relative" }, h(Icon, { n: "user", cls: "w-5 h-5" }), verified ? h("span", { className: "absolute -top-1 -right-1 w-3 h-3 rounded-full bg-emerald-400 border-2 border-slate-900" }) : null) : null;
   const cartDrawer = isCartOpen && h("div", { className: "fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex justify-end", onClick: (e) => { if (e.target === e.currentTarget) setIsCartOpen(false); } },
     h("div", { className: "bg-white w-full max-w-md h-full flex flex-col shadow-2xl sheet-in" },
       h("div", { className: "flex justify-between items-center px-6 py-5 border-b border-slate-100" }, h("h3", { className: "font-bold text-slate-900 text-lg" }, "Your Cart"), h("button", { onClick: () => setIsCartOpen(false), "aria-label": "Close cart", className: "w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition" }, h(Icon, { n: "x", c: "w-5 h-5" }))),
@@ -994,9 +1167,9 @@ function App() {
               h("input", { type: "date", required: true, min: todayStr, value: (resSlots[item.id] || {}).d || "", onChange: (e) => { const v = e.target.value; setResSlots((s) => ({ ...s, [item.id]: { ...(s[item.id] || {}), d: v } })); }, className: inp }),
               h("input", { type: "time", required: true, value: (resSlots[item.id] || {}).t || "", onChange: (e) => { const v = e.target.value; setResSlots((s) => ({ ...s, [item.id]: { ...(s[item.id] || {}), t: v } })); }, className: inp })))),
           h("div", null, lbl("Fulfillment Method"), h("select", { disabled: hasReservationOnlyItem, value: hasReservationOnlyItem ? "pickup" : fulfillmentMode, onChange: (e) => setFulfillmentMode(e.target.value), className: inp + " disabled:opacity-50" }, h("option", { value: "delivery" }, "Deliver to Address"), h("option", { value: "pickup" }, "Pick up at Store"))),
-          h("div", null, lbl("Payment Method"), h("select", { value: paymentMethod, onChange: (e) => setPaymentMethod(e.target.value), className: inp }, h("option", { value: "gcash" }, "GCash / Online Wallet"), h("option", { value: "cod" }, "Cash on Delivery (COD)"), h("option", { value: "store_pay" }, "Pay upon Store Pickup"))),
+          h("div", null, lbl("Payment Method"), h("select", { value: paymentMethod, onChange: (e) => setPaymentMethod(e.target.value), className: inp }, h("option", { value: "gcash" }, "GCash / Online Wallet"), h("option", { value: "cod", disabled: !verified }, verified ? "Cash on Delivery (COD)" : "Cash on Delivery (verify your account first)"), h("option", { value: "store_pay" }, "Pay upon Store Pickup")), (!verified ? h("p", { className: "text-xs text-slate-500 mt-1" }, "Cash on delivery is for verified customers. ", h("button", { type: "button", onClick: () => { setIsCartOpen(false); openProfile(); }, className: "text-terra-600 font-bold underline" }, "Verify my account")) : null)),
           (cfg.payNote ? h("p", { className: "text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3 whitespace-pre-line" }, cfg.payNote) : null), paymentMethod === "gcash" && h("div", null, lbl("GCash Account Number"), h("input", { type: "text", required: true, value: gcashNumber, onChange: (e) => setGcashNumber(e.target.value), placeholder: "09123456789", className: inp })),
-          h("div", null, lbl("Delivery Address / Contact Notes"), h("textarea", { required: true, value: customerAddress, onChange: (e) => setCustomerAddress(e.target.value), placeholder: "Enter complete delivery address...", className: inp + " h-20 resize-none" })))),
+          h("div", null, lbl("Delivery Address / Contact Notes"), (currentUserProfile && currentUserProfile.address2 ? h("div", { className: "flex gap-2 mb-2" }, h("button", { type: "button", onClick: () => setCustomerAddress(currentUserProfile.address || ""), className: "flex-1 text-xs font-bold py-1.5 rounded-lg border border-slate-300" }, "Primary address"), h("button", { type: "button", onClick: () => setCustomerAddress(currentUserProfile.address2 || ""), className: "flex-1 text-xs font-bold py-1.5 rounded-lg border border-slate-300" }, "Secondary address")) : null), h("textarea", { required: true, value: customerAddress, onChange: (e) => setCustomerAddress(e.target.value), placeholder: "Enter complete delivery address...", className: inp + " h-20 resize-none" })))),
       cart.length > 0 && h("div", { className: "px-6 py-5 border-t border-slate-100 bg-slate-50 space-y-3" },
         h("div", { className: "flex justify-between items-center" }, h("span", { className: "text-slate-500 font-medium" }, "Total"), h("span", { className: "text-2xl font-extrabold text-slate-900" }, peso(cartTotal))),
         isAuthenticated
@@ -1087,7 +1260,7 @@ function App() {
     h("span", { className: "w-12 h-12 rounded-lg bg-slate-200 overflow-hidden shrink-0 flex items-center justify-center text-slate-400" }, /^https:/.test(p.image || "") ? h("img", { src: p.image, alt: "", className: "w-full h-full object-cover" }) : h(Icon, { n: "package", c: "w-5 h-5" })),
     h("span", { className: "min-w-0" }, h("span", { className: "block text-sm font-bold truncate" }, p.name), p.price ? h("span", { className: "block text-xs font-semibold text-terra-600" }, peso(p.price)) : null, h("span", { className: "block text-[11px] text-blue-600 font-semibold" }, "View item")));
 
-  const chatWidget = isAuthenticated && storeInfo && currentUserProfile ? h("div", { className: chatOpen ? "fixed bottom-2 left-2 right-2 sm:left-auto sm:bottom-4 sm:right-4 z-[55]" : "fixed right-4 z-40 bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] sm:bottom-4" },
+  const chatWidget = isAuthenticated && storeInfo && currentUserProfile ? h("div", { className: chatOpen ? "fixed bottom-2 left-2 right-2 sm:left-auto sm:bottom-4 sm:right-4 z-[55]" : "fixed bottom-4 right-4 z-40 hidden sm:block" },
     chatOpen
       ? h("div", { className: "w-full sm:w-96 h-[78dvh] sm:h-[70vh] max-h-[620px] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden" },
           h("div", { className: "px-4 py-3 bg-blue-600 text-white flex items-center justify-between" },
@@ -1108,10 +1281,9 @@ function App() {
           h("form", { onSubmit: sendChat, className: "p-2 border-t border-slate-200 flex gap-2 bg-white" },
             h("input", { value: chatText, onChange: (e) => setChatText(e.target.value), maxLength: 1000, placeholder: "Type a message...", className: "flex-1 px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-500" }),
             h("button", { type: "submit", disabled: !chatText.trim(), className: "px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold disabled:opacity-50" }, "Send")))
-      : h("button", { onClick: () => setChatOpen(true), "aria-label": "Chat with support", title: "Chat with support", className: "relative w-14 h-14 bg-blue-600 hover:bg-blue-700 text-white rounded-full shadow-xl shadow-blue-600/35 flex items-center justify-center transition" },
-          h(Icon, { n: "support", c: "w-7 h-7" }),
-          chatConvo && chatConvo.unreadCust && h("span", { className: "absolute top-0 right-0 w-4 h-4 rounded-full bg-rose-500 border-2 border-white" }))) : null;
-  const chatGuest = !isAuthenticated && storeInfo ? h("button", { onClick: needLogin, "aria-label": "Chat with support (sign in)", title: "Chat with support", className: "fixed right-4 z-40 bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] sm:bottom-4 w-14 h-14 bg-blue-600 hover:bg-blue-700 text-white rounded-full shadow-xl shadow-blue-600/35 flex items-center justify-center transition" }, h(Icon, { n: "support", c: "w-7 h-7" })) : null;
+      : h("button", { onClick: () => setChatOpen(true), "aria-label": "Chat with the business", className: "relative bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm px-5 py-3 rounded-full shadow-xl flex items-center gap-2" },
+          h(Icon, { n: "chat", c: "w-5 h-5" }), " Chat",
+          chatConvo && chatConvo.unreadCust && h("span", { className: "absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 border-2 border-white" }))) : null;
   const rentView = h("main", { className: "max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10" },
     h("h2", { className: "text-3xl font-bold text-slate-900 tracking-tight" }, "Rent & Pre-order"),
     h("p", { className: "text-slate-500 mt-1 mb-8" }, "Rent items by the hour, or reserve items before they arrive."),
@@ -1133,7 +1305,7 @@ function App() {
         h("button", { onClick: submitRent, disabled: rentBusy || (rentSel.type === "rent" && !(rc0 && rc0.ok && rentQty <= rc0.free)), className: "w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-semibold py-3 rounded-xl transition" }, rentBusy ? "Sending..." : rentSel.type === "rent" ? "Request rental" : "Place pre-order")))) : null;
   return h("div", { className: "min-h-screen flex flex-col bg-slate-50 pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] sm:pb-0" }, announce, header,
     showAuth && !isAuthenticated ? authCard : (activeTab === "orders" && isAuthenticated ? ordersView : activeTab === "rentpre" ? rentView : catalog),
-    footer, bottomBar, cartDrawer, detailModal, shareMenu, rentModal, chatWidget, chatGuest);
+    footer, bottomBar, cartDrawer, detailModal, shareMenu, rentModal, profileModal, chatWidget);
 }
 class ErrorBoundary extends React.Component {
   constructor(p) {
