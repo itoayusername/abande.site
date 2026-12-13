@@ -108,7 +108,7 @@ const fmsg = (e) => {
   if (c || /firebase|firestore|auth\//i.test(m)) return "Something went wrong. Please try again.";
   return m || "Something went wrong. Please try again.";
 };
-const urlKey = (new URLSearchParams(location.search).get("store") || "").trim().toLowerCase();
+const urlKey = (new URLSearchParams(location.search).get("store") || "").trim();
 const h = React.createElement;
 // Sale price and availability set in the POS "Store catalog" (storeStatus: 'out' | 'off'; saleType 'amt' | 'pct' + saleVal).
 const saleP = (x) => { const p = Number(x.price) || 0, v = Number(x.saleVal) || 0; if (!v || !x.saleType) return p; return Math.max(0, Math.round((x.saleType === "pct" ? p * (1 - Math.min(100, v) / 100) : p - v) * 100) / 100); };
@@ -241,29 +241,42 @@ function App() {
       return;
     }
     setStoreInfo(null);
-    const unsubStore = db.collection("stores").doc(storeKey).onSnapshot((d) => {
-      const s = d.exists ? d.data() : null;
-      if (s && s.enabled !== false && s.ownerEmail && (!s.until || s.until > Date.now() || s.autoDisable === false)) {
-        setStoreInfo({ key: storeKey, ownerEmail: s.ownerEmail, name: s.name || "Online Store", business: String(s.business || s.storeBusiness || "") });
-        document.title = s.name || "Online Store";
-        setKeyMsg("");
+    let dead = false, unsubStore = null;
+    (async () => {
+      // Firestore ids are case-sensitive, so try the key as typed, then lower and upper case.
+      const raw = String(storeKey).trim();
+      const cands = Array.from(new Set([raw, raw.toLowerCase(), raw.toUpperCase()])).filter(Boolean);
+      let found = "", lastErr = null;
+      for (const c of cands) {
         try {
-          localStorage.setItem("jia-store-key", storeKey);
-        } catch (e) {
-        }
-      } else {
-        setStoreInfo(false);
-        setKeyMsg(s ? "This store is currently unavailable." : "That store key is not valid.");
-        try {
-          localStorage.removeItem("jia-store-key");
-        } catch (e) {
-        }
+          const d = await db.collection("stores").doc(c).get();
+          if (d.exists) { found = c; break; }
+        } catch (e) { lastErr = e; }
       }
-    }, () => {
-      setStoreInfo(false);
-      setKeyMsg("Could not check the store key. Please check your connection and try again.");
-    });
-    return () => unsubStore();
+      if (dead) return;
+      if (!found) {
+        setStoreInfo(false);
+        setKeyMsg(lastErr ? "Could not check the store key (" + (lastErr.code || "error") + "). Please check your connection and try again." : "That store key is not valid.");
+        return;
+      }
+      unsubStore = db.collection("stores").doc(found).onSnapshot((d) => {
+        const s = d.exists ? d.data() : null;
+        if (s && s.enabled !== false && s.ownerEmail && (!s.until || s.until > Date.now() || s.autoDisable === false)) {
+          setStoreInfo({ key: found, ownerEmail: s.ownerEmail, name: s.name || "Online Store", business: String(s.business || s.storeBusiness || "") });
+          document.title = s.name || "Online Store";
+          setKeyMsg("");
+          try { localStorage.setItem("jia-store-key", found); } catch (e) {}
+        } else {
+          setStoreInfo(false);
+          setKeyMsg(s ? "This store is currently unavailable." : "That store key is not valid.");
+          try { localStorage.removeItem("jia-store-key"); } catch (e) {}
+        }
+      }, (e) => {
+        setStoreInfo(false);
+        setKeyMsg("Could not check the store key (" + ((e && e.code) || "error") + "). Please check your connection and try again.");
+      });
+    })();
+    return () => { dead = true; if (unsubStore) unsubStore(); };
   }, [storeKey, keyTry]);
   const [selectedStoreFilter, setSelectedStoreFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -853,7 +866,7 @@ function App() {
     return h("div", { className: "flex min-h-screen items-center justify-center bg-slate-50 p-6" }, h("form", {
       onSubmit: (e) => {
         e.preventDefault();
-        const k = String(e.target.elements.k.value || "").trim().toLowerCase();
+        const k = String(e.target.elements.k.value || "").trim();
         if (!k) { setKeyMsg("Please enter your store key."); return; }
         setKeyMsg("");
         try { history.replaceState(null, "", location.pathname + "?store=" + encodeURIComponent(k)); } catch (e2) {}
