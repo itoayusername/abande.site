@@ -233,6 +233,7 @@
         </span>
       </a>
       <nav class="hidden lg:flex items-center gap-7 text-sm font-medium text-slate-600" aria-label="Primary">
+        <a href="#downloads" class="hover:text-brand-600 transition-colors">Downloads</a>
         <a href="#plans" class="hover:text-brand-600 transition-colors">Plans &amp; Pricing</a>
         <a href="#compare" class="hover:text-brand-600 transition-colors">Compare</a>
         <a href="#estimator" class="hover:text-brand-600 transition-colors">Cost estimator</a>
@@ -247,6 +248,7 @@
     <!-- quick links for small screens -->
     <div class="lg:hidden border-t border-porcelain-200 bg-white/90">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 flex gap-2 overflow-x-auto hide-scroll py-2 text-sm font-semibold">
+        <a href="#downloads" class="shrink-0 px-4 min-h-[40px] inline-flex items-center rounded-full bg-emerald-50 text-emerald-700">Downloads</a>
         <a href="#plans" class="shrink-0 px-4 min-h-[40px] inline-flex items-center rounded-full bg-brand-50 text-brand-700">Plans</a>
         <a href="#addon" class="shrink-0 px-4 min-h-[40px] inline-flex items-center rounded-full bg-porcelain-100 text-slate-700">Online store</a>
         <a href="#compare" class="shrink-0 px-4 min-h-[40px] inline-flex items-center rounded-full bg-porcelain-100 text-slate-700">Compare</a>
@@ -256,6 +258,33 @@
   </header>
 
   <main class="flex-1">
+
+    <!-- Announcement: patch update 12/13/2026 -->
+    <section id="announcement" class="bg-slate-900 text-white" aria-labelledby="annTitle">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div class="lg:col-span-8">
+          <p class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">Announcement!!!</p>
+          <h2 id="annTitle" class="mt-1 text-xl sm:text-2xl font-extrabold">New patch update &bull; December 13, 2026</h2>
+          <ul class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-sm text-slate-200">
+            <li class="flex gap-2"><span class="text-emerald-400 font-bold">&#10003;</span><span>Enhanced security</span></li>
+            <li class="flex gap-2"><span class="text-emerald-400 font-bold">&#10003;</span><span>Excel and CSV uploads now work with Android&rsquo;s file picker</span></li>
+            <li class="flex gap-2"><span class="text-emerald-400 font-bold">&#10003;</span><span>Bug fixes: known and reported issues are fixed in this version</span></li>
+            <li class="flex gap-2"><span class="text-emerald-400 font-bold">&#10003;</span><span>Newer interface for easier navigation</span></li>
+            <li class="flex gap-2"><span class="text-emerald-400 font-bold">&#10003;</span><span>Math logic and functionality fixes</span></li>
+            <li class="flex gap-2"><span class="text-emerald-400 font-bold">&#10003;</span><span>Real-time employee status updates</span></li>
+            <li class="flex gap-2"><span class="text-emerald-400 font-bold">&#10003;</span><span>Sales tracking: you can now pick any dates</span></li>
+          </ul>
+          <a href="#downloads" class="mt-4 inline-flex items-center min-h-[44px] px-5 rounded-xl bg-white text-slate-900 text-sm font-extrabold hover:bg-porcelain-100">Get the update &darr;</a>
+        </div>
+        <div id="promoCodeCard" class="lg:col-span-4 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-600 p-5 shadow-md">
+          <p class="text-xs font-extrabold uppercase tracking-wider text-emerald-100">New code</p>
+          <p class="mt-1 text-2xl font-extrabold tracking-wide break-all select-all" id="promoCode">JIA1212UPDATE</p>
+          <p class="mt-1 text-sm font-semibold">12 days of Premium</p>
+          <p class="text-xs text-emerald-50">Redeem until December 14, 2026. In JIA POS, open Settings and enter it under Coupon code.</p>
+          <button type="button" onclick="copyPromoCode()" class="mt-3 min-h-[44px] px-4 rounded-xl bg-white text-emerald-800 text-xs font-extrabold hover:bg-emerald-50 cursor-pointer">Copy code</button>
+        </div>
+      </div>
+    </section>
 
     <!-- Hero -->
     <section class="relative overflow-hidden bg-gradient-to-b from-porcelain-50 via-white to-porcelain-100 border-b border-porcelain-200 pt-9 pb-11 sm:pt-12 sm:pb-14">
@@ -323,6 +352,73 @@
         </div>
       </div>
     </section>
+
+    <!-- All downloads -->
+    <section id="downloads" class="bg-porcelain-100 border-b border-porcelain-200 py-9 scroll-mt-32" aria-labelledby="dlTitle">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <h2 id="dlTitle" class="text-2xl font-extrabold text-slate-900">Downloads</h2>
+        <p class="mt-1 text-sm text-slate-600">Get the latest version for new installs and updates. Older versions are kept here if you need them.</p>
+        <div class="mt-5 grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+          <div class="rounded-2xl border border-porcelain-200 bg-white p-4 sm:p-5 shadow-sm">
+            <h3 class="text-base font-extrabold text-slate-900">Android app (APK)</h3>
+            <p class="text-xs text-slate-500">Phone, tablet and handheld POS</p>
+            <ul class="mt-3 space-y-2">
+              <li class="flex items-center justify-between gap-3 rounded-xl border border-porcelain-200 bg-porcelain-50 px-3 py-2">
+                <span class="min-w-0"><span class="block text-sm font-bold text-slate-900">Version 1.0.6<span class="ml-2 px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase">Latest</span></span><span class="block text-[11px] text-slate-500 break-all">jia-pos-1.0.6.apk &bull; 67.62 MB</span></span>
+                <a href="https://pub-8381eff3960e47b285192e17d6fda405.r2.dev/jia-pos-1.0.6.apk" download="jia-pos-1.0.6.apk" rel="noopener" onclick="showToast('JIA-POS 1.0.6 for Android download started')" aria-label="Download JIA-POS 1.0.6 for Android" class="shrink-0 min-h-[44px] inline-flex items-center px-4 rounded-xl text-xs font-extrabold transition bg-emerald-600 text-white hover:bg-emerald-700">Download</a>
+              </li>
+              <li class="flex items-center justify-between gap-3 rounded-xl border border-porcelain-200 bg-porcelain-50 px-3 py-2">
+                <span class="min-w-0"><span class="block text-sm font-bold text-slate-900">Version 1.0.5</span><span class="block text-[11px] text-slate-500 break-all">jia-pos-1.0.5.apk &bull; 67.58 MB</span></span>
+                <a href="https://pub-8381eff3960e47b285192e17d6fda405.r2.dev/jia-pos-1.0.5.apk" download="jia-pos-1.0.5.apk" rel="noopener" onclick="showToast('JIA-POS 1.0.5 for Android download started')" aria-label="Download JIA-POS 1.0.5 for Android" class="shrink-0 min-h-[44px] inline-flex items-center px-4 rounded-xl text-xs font-extrabold transition bg-white border border-slate-300 text-slate-800 hover:bg-porcelain-50">Download</a>
+              </li>
+              <li class="flex items-center justify-between gap-3 rounded-xl border border-porcelain-200 bg-porcelain-50 px-3 py-2">
+                <span class="min-w-0"><span class="block text-sm font-bold text-slate-900">Version 1.0.4</span><span class="block text-[11px] text-slate-500 break-all">jia-pos-1.0.4.apk &bull; 67.58 MB</span></span>
+                <a href="https://pub-8381eff3960e47b285192e17d6fda405.r2.dev/jia-pos-1.0.4.apk" download="jia-pos-1.0.4.apk" rel="noopener" onclick="showToast('JIA-POS 1.0.4 for Android download started')" aria-label="Download JIA-POS 1.0.4 for Android" class="shrink-0 min-h-[44px] inline-flex items-center px-4 rounded-xl text-xs font-extrabold transition bg-white border border-slate-300 text-slate-800 hover:bg-porcelain-50">Download</a>
+              </li>
+              <li class="flex items-center justify-between gap-3 rounded-xl border border-porcelain-200 bg-porcelain-50 px-3 py-2">
+                <span class="min-w-0"><span class="block text-sm font-bold text-slate-900">Version 1.0.3</span><span class="block text-[11px] text-slate-500 break-all">jia-pos-1.0.3.apk &bull; 67.57 MB</span></span>
+                <a href="https://pub-8381eff3960e47b285192e17d6fda405.r2.dev/jia-pos-1.0.3.apk" download="jia-pos-1.0.3.apk" rel="noopener" onclick="showToast('JIA-POS 1.0.3 for Android download started')" aria-label="Download JIA-POS 1.0.3 for Android" class="shrink-0 min-h-[44px] inline-flex items-center px-4 rounded-xl text-xs font-extrabold transition bg-white border border-slate-300 text-slate-800 hover:bg-porcelain-50">Download</a>
+              </li>
+              <li class="flex items-center justify-between gap-3 rounded-xl border border-porcelain-200 bg-porcelain-50 px-3 py-2">
+                <span class="min-w-0"><span class="block text-sm font-bold text-slate-900">Version 1.0.2</span><span class="block text-[11px] text-slate-500 break-all">jia-pos-1.0.2.apk &bull; 67.57 MB</span></span>
+                <a href="https://pub-8381eff3960e47b285192e17d6fda405.r2.dev/jia-pos-1.0.2.apk" download="jia-pos-1.0.2.apk" rel="noopener" onclick="showToast('JIA-POS 1.0.2 for Android download started')" aria-label="Download JIA-POS 1.0.2 for Android" class="shrink-0 min-h-[44px] inline-flex items-center px-4 rounded-xl text-xs font-extrabold transition bg-white border border-slate-300 text-slate-800 hover:bg-porcelain-50">Download</a>
+              </li>
+              <li class="flex items-center justify-between gap-3 rounded-xl border border-porcelain-200 bg-porcelain-50 px-3 py-2">
+                <span class="min-w-0"><span class="block text-sm font-bold text-slate-900">Version 1.0.1</span><span class="block text-[11px] text-slate-500 break-all">jia-pos-1.0.1.apk &bull; 67.48 MB</span></span>
+                <a href="https://pub-8381eff3960e47b285192e17d6fda405.r2.dev/jia-pos-1.0.1.apk" download="jia-pos-1.0.1.apk" rel="noopener" onclick="showToast('JIA-POS 1.0.1 for Android download started')" aria-label="Download JIA-POS 1.0.1 for Android" class="shrink-0 min-h-[44px] inline-flex items-center px-4 rounded-xl text-xs font-extrabold transition bg-white border border-slate-300 text-slate-800 hover:bg-porcelain-50">Download</a>
+              </li>
+              <li class="flex items-center justify-between gap-3 rounded-xl border border-porcelain-200 bg-porcelain-50 px-3 py-2">
+                <span class="min-w-0"><span class="block text-sm font-bold text-slate-900">Version 1.0.0</span><span class="block text-[11px] text-slate-500 break-all">jia-pos-1.0.0.apk &bull; 67.45 MB</span></span>
+                <a href="https://pub-8381eff3960e47b285192e17d6fda405.r2.dev/jia-pos-1.0.0.apk" download="jia-pos-1.0.0.apk" rel="noopener" onclick="showToast('JIA-POS 1.0.0 for Android download started')" aria-label="Download JIA-POS 1.0.0 for Android" class="shrink-0 min-h-[44px] inline-flex items-center px-4 rounded-xl text-xs font-extrabold transition bg-white border border-slate-300 text-slate-800 hover:bg-porcelain-50">Download</a>
+              </li>
+            </ul>
+          </div>
+          <div class="rounded-2xl border border-porcelain-200 bg-white p-4 sm:p-5 shadow-sm">
+            <h3 class="text-base font-extrabold text-slate-900">Windows software (EXE)</h3>
+            <p class="text-xs text-slate-500">Desktop and counter PC</p>
+            <ul class="mt-3 space-y-2">
+              <li class="flex items-center justify-between gap-3 rounded-xl border border-porcelain-200 bg-porcelain-50 px-3 py-2">
+                <span class="min-w-0"><span class="block text-sm font-bold text-slate-900">Version 1.0.3<span class="ml-2 px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase">Latest</span></span><span class="block text-[11px] text-slate-500 break-all">JIA POS Setup 1.0.3.exe &bull; 122.19 MB</span></span>
+                <a href="https://pub-8381eff3960e47b285192e17d6fda405.r2.dev/JIA%20POS%20Setup%201.0.3.exe" download="JIA POS Setup 1.0.3.exe" rel="noopener" onclick="showToast('JIA-POS 1.0.3 for Windows download started')" aria-label="Download JIA-POS 1.0.3 for Windows" class="shrink-0 min-h-[44px] inline-flex items-center px-4 rounded-xl text-xs font-extrabold transition bg-brand-600 text-white hover:bg-brand-700">Download</a>
+              </li>
+              <li class="flex items-center justify-between gap-3 rounded-xl border border-porcelain-200 bg-porcelain-50 px-3 py-2">
+                <span class="min-w-0"><span class="block text-sm font-bold text-slate-900">Version 1.0.2</span><span class="block text-[11px] text-slate-500 break-all">JIA POS Setup 1.0.2.exe &bull; 122.19 MB</span></span>
+                <a href="https://pub-8381eff3960e47b285192e17d6fda405.r2.dev/JIA%20POS%20Setup%201.0.2.exe" download="JIA POS Setup 1.0.2.exe" rel="noopener" onclick="showToast('JIA-POS 1.0.2 for Windows download started')" aria-label="Download JIA-POS 1.0.2 for Windows" class="shrink-0 min-h-[44px] inline-flex items-center px-4 rounded-xl text-xs font-extrabold transition bg-white border border-slate-300 text-slate-800 hover:bg-porcelain-50">Download</a>
+              </li>
+              <li class="flex items-center justify-between gap-3 rounded-xl border border-porcelain-200 bg-porcelain-50 px-3 py-2">
+                <span class="min-w-0"><span class="block text-sm font-bold text-slate-900">Version 1.0.1</span><span class="block text-[11px] text-slate-500 break-all">JIA POS Setup 1.0.1.exe &bull; 122.19 MB</span></span>
+                <a href="https://pub-8381eff3960e47b285192e17d6fda405.r2.dev/JIA%20POS%20Setup%201.0.1.exe" download="JIA POS Setup 1.0.1.exe" rel="noopener" onclick="showToast('JIA-POS 1.0.1 for Windows download started')" aria-label="Download JIA-POS 1.0.1 for Windows" class="shrink-0 min-h-[44px] inline-flex items-center px-4 rounded-xl text-xs font-extrabold transition bg-white border border-slate-300 text-slate-800 hover:bg-porcelain-50">Download</a>
+              </li>
+              <li class="flex items-center justify-between gap-3 rounded-xl border border-porcelain-200 bg-porcelain-50 px-3 py-2">
+                <span class="min-w-0"><span class="block text-sm font-bold text-slate-900">Version 1.0.0</span><span class="block text-[11px] text-slate-500 break-all">JIA POS Setup 1.0.0.exe &bull; 122.19 MB</span></span>
+                <a href="https://pub-8381eff3960e47b285192e17d6fda405.r2.dev/JIA%20POS%20Setup%201.0.0.exe" download="JIA POS Setup 1.0.0.exe" rel="noopener" onclick="showToast('JIA-POS 1.0.0 for Windows download started')" aria-label="Download JIA-POS 1.0.0 for Windows" class="shrink-0 min-h-[44px] inline-flex items-center px-4 rounded-xl text-xs font-extrabold transition bg-white border border-slate-300 text-slate-800 hover:bg-porcelain-50">Download</a>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
 
     <!-- Plans -->
     <section id="plans" class="py-12 sm:py-16">
@@ -600,19 +696,20 @@
       <h3 id="downloadModalTitle" class="text-xl font-extrabold text-slate-900">Download JIA-POS</h3>
       <p class="text-xs text-slate-600 mt-1">Choose your device. First-time users get 3 months of Premium free (&#8369;1,125 value).</p>
       <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <a id="winDownloadLink" href="https://pub-8381eff3960e47b285192e17d6fda405.r2.dev/JIA%20POS%20Setup%201.0.1.exe" download="JIA POS Setup 1.0.1.exe" rel="noopener" onclick="onPlatformDownloadClick('win')" class="group p-4 rounded-xl border-2 border-porcelain-200 hover:border-brand-600 bg-porcelain-50 text-left transition cursor-pointer min-h-[44px] block">
+        <a id="winDownloadLink" href="https://pub-8381eff3960e47b285192e17d6fda405.r2.dev/JIA%20POS%20Setup%201.0.3.exe" download="JIA POS Setup 1.0.3.exe" rel="noopener" onclick="onPlatformDownloadClick('win')" class="group p-4 rounded-xl border-2 border-porcelain-200 hover:border-brand-600 bg-porcelain-50 text-left transition cursor-pointer min-h-[44px] block">
           <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mb-3"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5L10.5 4.4V11.5H3V5.5ZM11.5 4.2L21 2.8V11.5H11.5V4.2ZM3 12.5H10.5V19.6L3 18.5V12.5ZM11.5 12.5H21V21.2L11.5 19.8V12.5Z"/></svg></div>
           <div class="font-bold text-sm text-slate-900">For Windows</div>
-          <div class="text-[11px] text-slate-500 mt-0.5">Desktop and counter PC</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">Desktop and counter PC &bull; v1.0.3</div>
           <div class="mt-2.5 text-xs font-bold text-brand-600">Download &darr;</div>
         </a>
-        <a id="andDownloadLink" href="https://pub-8381eff3960e47b285192e17d6fda405.r2.dev/jia-pos-1.0.4.apk" download="jia-pos-1.0.4.apk" rel="noopener" onclick="onPlatformDownloadClick('and')" class="group p-4 rounded-xl border-2 border-porcelain-200 hover:border-emerald-600 bg-porcelain-50 text-left transition cursor-pointer min-h-[44px] block">
+        <a id="andDownloadLink" href="https://pub-8381eff3960e47b285192e17d6fda405.r2.dev/jia-pos-1.0.6.apk" download="jia-pos-1.0.6.apk" rel="noopener" onclick="onPlatformDownloadClick('and')" class="group p-4 rounded-xl border-2 border-porcelain-200 hover:border-emerald-600 bg-porcelain-50 text-left transition cursor-pointer min-h-[44px] block">
           <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center mb-3"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85a.637.637 0 0 0-.83.22l-1.88 3.24a11.463 11.463 0 0 0-8.94 0L5.65 5.67a.643.643 0 0 0-.87-.2c-.28.18-.37.54-.22.83L6.4 9.48A10.78 10.78 0 0 0 1 18h22a10.78 10.78 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg></div>
           <div class="font-bold text-sm text-slate-900">For Android</div>
-          <div class="text-[11px] text-slate-500 mt-0.5">Phone, tablet and handheld POS</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">Phone, tablet and handheld POS &bull; v1.0.6</div>
           <div class="mt-2.5 text-xs font-bold text-emerald-600">Download &darr;</div>
         </a>
       </div>
+      <a href="#downloads" onclick="closeDownloadModal()" class="mt-3 flex items-center justify-center min-h-[44px] text-xs font-bold text-brand-600 underline">See all versions</a>
       <div id="downloadStatusBox" class="hidden mt-4 p-3.5 rounded-xl bg-slate-900 text-slate-100 text-xs">
         <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span><span class="font-semibold text-emerald-400" id="downloadStatusTitle">Downloading installer...</span></div>
         <p class="text-[11px] text-slate-400 mt-1">Check your browser's Downloads bar (or press Ctrl+J) to run the JIA-POS setup.</p>
@@ -628,13 +725,13 @@
       const DOWNLOAD_TARGETS = {
         win: {
           label: 'Windows',
-          url: R2_BASE_URL + '/JIA%20POS%20Setup%201.0.1.exe',
-          filename: 'JIA POS Setup 1.0.1.exe'
+          url: R2_BASE_URL + '/JIA%20POS%20Setup%201.0.3.exe',
+          filename: 'JIA POS Setup 1.0.3.exe'
         },
         and: {
           label: 'Android',
-          url: R2_BASE_URL + '/jia-pos-1.0.4.apk',
-          filename: 'jia-pos-1.0.4.apk'
+          url: R2_BASE_URL + '/jia-pos-1.0.6.apk',
+          filename: 'jia-pos-1.0.6.apk'
         }
       };
 
@@ -664,6 +761,15 @@
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape') window.closeDownloadModal(); });
       document.getElementById('downloadModal').addEventListener('click', function (e) { if (e.target.id === 'downloadModal') window.closeDownloadModal(); });
     })();
+
+    // Update code: copy button, and the card is removed once the code can no longer be redeemed
+    function copyPromoCode() {
+      const code = document.getElementById('promoCode').textContent.trim();
+      const failed = function () { showToast('Press and hold the code to copy it'); };
+      if (!navigator.clipboard) return failed();
+      navigator.clipboard.writeText(code).then(function () { showToast('Code ' + code + ' copied'); }, failed);
+    }
+    if (Date.now() > Date.parse('2026-12-14T23:59:59+08:00')) document.getElementById('promoCodeCard').remove();
 
     // Comparison table: show or hide the extra rows
     let matrixExpanded = false;
