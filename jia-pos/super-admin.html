@@ -1203,6 +1203,7 @@
                     if (!listenersStarted) {
                         listenersStarted = true;
                         initListeners();
+                        syncStoreDir();
                     }
                     return;
                 }
@@ -1243,12 +1244,31 @@
             });
         }
 
+        // Public store directory: lets customers open the plain store link or search by name/tagline. No emails here.
+        async function pubDir(key, o) {
+            try { await setDoc(doc(db, 'storeDir', key), Object.assign({ key }, o, { updatedAt: Date.now() }), { merge: true }); }
+            catch (e) { console.error('storeDir', e.code); }
+        }
+        async function syncStoreDir() {
+            try {
+                const snap = await getDocs(collection(db, 'stores'));
+                for (const d of snap.docs) {
+                    const x = d.data();
+                    if (!x.ownerEmail) continue;
+                    let tag = {};
+                    try { const sd = await getDoc(doc(db, 'storeSettings', d.id)); if (sd.exists()) tag = { tagline: String(sd.data().tagline || ''), heroTitle: String(sd.data().heroTitle || '') }; } catch (e) {}
+                    await pubDir(d.id, Object.assign({ name: String(x.name || x.storeName || ''), business: String(x.business || ''), enabled: x.enabled === true, until: Number(x.until) || 0, autoDisable: x.autoDisable !== false }, tag));
+                }
+            } catch (e) { console.error('storeDir sync', e.code); }
+        }
+
         async function disableStore(a) {
             const aref = doc(db, 'admins', a.id), d = (await getDoc(aref)).data() || {};
             if (d.storeEnabled !== true || !(Number(d.storeUntil || 0) > 0) || d.storeUntil > Date.now() || d.storeAutoDisable === false) return;
             if (d.storeKey) {
                 try {
                     await updateDoc(doc(db, 'stores', d.storeKey), { enabled: false, status: 'Expired' });
+                    await pubDir(d.storeKey, { enabled: false });
                 } catch (e) {
                     console.error('store disable', e.code);
                 }
@@ -2579,6 +2599,7 @@
             const untilVal = $('g-until').value, until = untilVal ? new Date(untilVal).getTime() : 0, auto = $('g-auto').checked;
             try {
                 await setDoc(doc(db, 'stores', key), { ownerEmail: email, adminEmail: email, business: biz, name, storeName: name, enabled: true, status: 'Active & Live', url: link, productKey: key, plan: 'Premium', until, autoDisable: auto, extra: true, createdAt: serverTimestamp() });
+                await pubDir(key, { name, business: biz, enabled: true, until, autoDisable: auto });
                 await updateDoc(doc(db, a.collection || 'admins', grantId), { extraStores: [...ex, { key, url: link, name, business: biz, enabled: true }] });
                 alert('Extra store ready.\n\nLink: ' + link + '\nKey: ' + key);
                 closeGrantModal();
@@ -2593,6 +2614,7 @@
             const on = e.enabled === false;
             try {
                 await updateDoc(doc(db, 'stores', e.key), { enabled: on, status: on ? 'Active & Live' : 'Suspended' });
+                await pubDir(e.key, { enabled: on });
                 ex[i] = { ...e, enabled: on };
                 await updateDoc(doc(db, a.collection || 'admins', grantId), { extraStores: ex });
                 paintExtras({ extraStores: ex });
@@ -2604,6 +2626,7 @@
             if (!confirm('Remove this store? Its link stops working.')) return;
             try {
                 await updateDoc(doc(db, 'stores', e.key), { enabled: false, status: 'Removed' });
+                await pubDir(e.key, { enabled: false });
                 ex.splice(i, 1);
                 await updateDoc(doc(db, a.collection || 'admins', grantId), { extraStores: ex });
                 paintExtras({ extraStores: ex });
@@ -2638,7 +2661,8 @@
             }
             try {
                 await setDoc(doc(db, 'stores', key), { ownerEmail: email, adminEmail: email, business: biz, name, storeName: name, enabled: true, status: 'Active & Live', url: link, productKey: key, plan: 'Premium', until, autoDisable: auto, createdAt: serverTimestamp() });
-                if (a.storeKey && a.storeKey !== key) await updateDoc(doc(db, 'stores', a.storeKey), { enabled: false, status: 'Replaced' });
+                await pubDir(key, { name, business: biz, enabled: true, until, autoDisable: auto });
+                if (a.storeKey && a.storeKey !== key) { await updateDoc(doc(db, 'stores', a.storeKey), { enabled: false, status: 'Replaced' }); await pubDir(a.storeKey, { enabled: false }); }
                 await updateDoc(doc(db, a.collection || 'admins', grantId), { storeEnabled: true, storeBusiness: biz, storeKey: key, storeUrl: link, url: link, productKey: key, storeName: name, status: 'Active & Live', premiumRequested: false, plan: 'Premium', storeUntil: until, storeAutoDisable: auto, storeNoticeFor: 0, storeGrantedAt: serverTimestamp() });
                 localStorage.setItem('jia-store-base', base.split('?')[0]);
                 alert('Store ready.\n\nLink: ' + link + '\nKey: ' + key);
@@ -2656,6 +2680,7 @@
             if (!confirm('Suspend this store? Customers will no longer be able to open it.')) return;
             try {
                 await updateDoc(doc(db, 'stores', a.storeKey), { enabled: false, status: 'Suspended' });
+                await pubDir(a.storeKey, { enabled: false });
                 await updateDoc(doc(db, a.collection || 'admins', grantId), { storeEnabled: false, status: 'Suspended' });
                 closeGrantModal();
             } catch (e) { alert(fmsg(e)); }
