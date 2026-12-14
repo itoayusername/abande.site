@@ -2474,22 +2474,22 @@ function tgSteps(full){
  /* 1. products */
  A('Products',{q:1,f:'am',t:'prod',nav:1,s:tgN('prod'),ti:'Open Products',tip:'Your catalog lives here. Tap Products.',ok:'Every item you sell is managed here.'});
  A('Products',{q:1,f:'am',t:'prod',s:prod,ti:'Add a product',tip:'Tap New product.',ok:'The product form is open.'});
- A('Products',{q:1,f:'am',s:'#p1',ti:'Name your product',tip:'Type a name, for example "Iced Coffee".',when:()=>val('p1'),ok:'Nice name.'});
- A('Products',{q:1,f:'am',s:'#p2',ti:'Set the price',tip:'Enter the price customers pay.',when:()=>val('p2'),ok:'Price set.'});
- A('Products',{f:'am',s:'#p11',need:()=>!!$('p11'),ti:'Add your cost',tip:'Enter what you paid for it. The POS uses this to show your profit on every item.',when:()=>val('p11'),ok:'Now your reports can show profit.'});
- A('Products',{f:'am',s:'#p3',need:()=>!!$('p3')&&!!$('p3').offsetParent,ti:'Set the stock',tip:'How many do you have? The POS counts it down after every sale and warns you when it runs low.',when:()=>val('p3'),ok:'Stock is tracked automatically.'});
+ A('Products',{q:1,f:'am',s:'#p1',typed:1,ti:'Name your product',tip:'Type a name, for example "Iced Coffee".',when:()=>val('p1'),ok:'Nice name.'});
+ A('Products',{q:1,f:'am',s:'#p2',typed:1,ti:'Set the price',tip:'Enter the price customers pay.',when:()=>val('p2'),ok:'Price set.'});
+ A('Products',{f:'am',s:'#p11',typed:1,need:()=>!!$('p11'),ti:'Add your cost',tip:'Enter what you paid for it. The POS uses this to show your profit on every item.',when:()=>val('p11'),ok:'Now your reports can show profit.'});
+ A('Products',{f:'am',s:'#p3',typed:1,need:()=>!!$('p3')&&!!$('p3').offsetParent,ti:'Set the stock',tip:'How many do you have? The POS counts it down after every sale and warns you when it runs low.',when:()=>val('p3'),ok:'Stock is tracked automatically.'});
  A('Products',{q:1,f:'am',s:'#md button[onclick^="saveProd"]',ti:'Save it',tip:'Tap Save to add it to your catalog.',when:()=>P.length>TG.p0,ok:'Saved! It now shows on your Register.'});
  /* 2. register */
  A('Register',{q:1,t:'reg',nav:1,s:tgN('reg'),ti:'Open the Register',tip:'This is where you sell. Tap Register.',ok:'Products on the left, the current order on the right.'});
  A('Register',{q:1,t:'reg',s:'#grid .prod:not(:disabled)',need:()=>!!Q('#grid .prod:not(:disabled)'),ti:'Add an item',tip:'Tap a product to put it in the order.',when:()=>qty()>0,ok:'It is in the order. Totals update instantly.'});
- A('Register',{t:'reg',s:'#cart .qty button:last-child',need:()=>qty()===1&&!!Q('#cart .qty button:last-child'),ti:'Change the quantity',tip:'Tap + to add one more of the same item.',when:()=>qty()>=2,ok:'Use − to remove one, or tap the amount for weighed items.'});
- A('Register',{t:'reg',s:'#cart select[onchange^="dsel"]',need:()=>cart.length>0&&!!Q('#cart select[onchange^="dsel"]'),ti:'Apply a discount',tip:'Open Discount and choose Senior / PWD 20%.',when:()=>disc!=='none',ok:'The total drops automatically. Managers can also use promos and manual amounts.'});
- A('Register',{t:'reg',s:()=>tgMo()?'#md .eh':'#cart [onclick^="custPick"]',need:()=>!!Q('#cart [onclick^="custPick"]')&&typeof LY!=='undefined'&&LY.length>0,ti:'Attach a customer',tip:()=>tgMo()?'Tap a customer to add them to this order.':'Tap Customer to link this sale to a loyalty member and earn them points.',when:()=>!!CUSID,ok:'Points are added when you charge the order.'});
- A('Register',{t:'reg',s:'#cart [onclick="hold()"]',need:()=>cart.length>0,ti:'Hold an order',tip:'A customer stepped away? Tap Hold to park this order and serve the next one.',when:()=>held.length>0,ok:'Order held. It is safe until you resume it.'});
- A('Register',{t:'reg',s:()=>tgMo()?'#md button[onclick^="resume"]':'#cart [onclick="heldM()"]',need:()=>held.length>0,ti:'Resume it',tip:()=>tgMo()?'Tap Resume.':'Tap Resume held orders.',when:()=>cart.length>0&&held.length===0,ok:'Back in the order, exactly as you left it.'});
- A('Register',{q:1,t:'reg',s:()=>tgMo()?mdCancel:'#cart .act .pri',need:()=>cart.length>0,ti:'Charge the order',tip:()=>tgMo()?'This is the payment screen. Pick Cash, GCash, Maya or Card; cash shows the change. Tap Cancel, because this is only practice.':'Tap Charge.',when:()=>{if($('pm'))TG.saw=1;return !!TG.saw&&!tgMo()},ok:'That is how every sale ends: confirm payment and the receipt is ready.'});
- A('Register',{q:1,t:'reg',s:'#cart .act .dg',need:()=>cart.length>0,ti:'Clear the practice order',tip:'Tap Clear to start fresh.',when:()=>cart.length===0,ok:'Clean slate, ready for real customers.'});
- A('Register',{t:'reg',s:'#q',ti:'Search or scan',tip:'Type part of an item name to find it fast. Barcode scanners and the camera button next to it add items by barcode.',when:()=>val('q'),ok:'The grid filters as you type. Erase the box to see everything again.'});
+ A('Register',{oc:1,t:'reg',s:'#cart .qty button:last-child',need:()=>qty()===1&&!!Q('#cart .qty button:last-child'),ti:'Change the quantity',tip:'Tap + to add one more of the same item.',when:()=>qty()>=2,ok:'Use − to remove one, or tap the amount for weighed items.'});
+ A('Register',{oc:1,t:'reg',s:'#cart select[onchange^="dsel"]',need:()=>cart.length>0&&!!Q('#cart select[onchange^="dsel"]'),ti:'Apply a discount',tip:'Open Discount and choose Senior / PWD 20%.',when:()=>disc!=='none',ok:'The total drops automatically. Managers can also use promos and manual amounts.'});
+ A('Register',{oc:1,t:'reg',s:()=>tgMo()?'#md .eh':'#cart [onclick^="custPick"]',need:()=>!!Q('#cart [onclick^="custPick"]')&&typeof LY!=='undefined'&&LY.length>0,ti:'Attach a customer',tip:()=>tgMo()?'Tap a customer to add them to this order.':'Tap Customer to link this sale to a loyalty member and earn them points.',when:()=>!!CUSID,ok:'Points are added when you charge the order.'});
+ A('Register',{oc:1,t:'reg',s:'#cart [onclick="hold()"]',need:()=>cart.length>0,ti:'Hold an order',tip:'A customer stepped away? Tap Hold to park this order and serve the next one.',when:()=>held.length>0,ok:'Order held. It is safe until you resume it.'});
+ A('Register',{oc:1,t:'reg',s:()=>tgMo()?'#md button[onclick^="resume"]':'#cart [onclick="heldM()"]',need:()=>held.length>0,ti:'Resume it',tip:()=>tgMo()?'Tap Resume.':'Tap Resume held orders.',when:()=>cart.length>0&&held.length===0,ok:'Back in the order, exactly as you left it.'});
+ A('Register',{oc:1,q:1,t:'reg',s:()=>tgMo()?mdCancel:'#cart .act .pri',need:()=>cart.length>0,ti:'Charge the order',tip:()=>tgMo()?'This is the payment screen. Pick Cash, GCash, Maya or Card; cash shows the change. Tap Cancel, because this is only practice.':'Tap Charge.',when:()=>{if($('pm'))TG.saw=1;return !!TG.saw&&!tgMo()},ok:'That is how every sale ends: confirm payment and the receipt is ready.'});
+ A('Register',{oc:1,q:1,t:'reg',s:'#cart .act .dg',need:()=>cart.length>0,ti:'Clear the practice order',tip:'Tap Clear to start fresh.',when:()=>cart.length===0,ok:'Clean slate, ready for real customers.'});
+ A('Register',{t:'reg',s:'#q',typed:1,ti:'Search or scan',tip:'Type part of an item name to find it fast. Barcode scanners and the camera button next to it add items by barcode.',when:()=>val('q'),ok:'The grid filters as you type. Erase the box to see everything again.'});
  A('Register',{t:'reg',s:'#q',need:()=>val('q'),ti:'Clear the search',tip:'Erase the search box.',when:()=>!val('q'),ok:'All items are back.'});
  /* 3. customer desk */
  A('Customer desk',{q:1,t:'desk',nav:1,s:tgN('desk'),ti:'Open the Customer desk',tip:'Everything that needs a customer-facing reply lives here. Tap Customer desk.',ok:'A red number on a tab means something is waiting.'});
@@ -2497,7 +2497,7 @@ function tgSteps(full){
  /* 4. sales & finance */
  A('Sales & finance',{q:1,t:'fin',nav:1,s:tgN('fin'),ti:'Open Sales & finance',tip:'Tap it to see how the business is doing.',ok:'Every completed sale is listed here. Tap one to see the receipt.'});
  A('Sales & finance',{t:'fin',s:tgChip('finSub','exp'),ti:'Expenses',tip:'Tap Expenses.',ok:'Record costs such as ice, gas or delivery fees.'});
- A('Sales & finance',{t:'fin',s:'#e1',need:()=>!!$('e1'),ti:'Describe an expense',tip:'Type what it was for, for example "Ice". Nothing is saved until you press Save.',when:()=>val('e1'),ok:'Add an amount and Save to log it.'});
+ A('Sales & finance',{t:'fin',s:'#e1',typed:1,need:()=>!!$('e1'),ti:'Describe an expense',tip:'Type what it was for, for example "Ice". Nothing is saved until you press Save.',when:()=>val('e1'),ok:'Add an amount and Save to log it.'});
  A('Sales & finance',{f:'am',t:'fin',s:tgChip('finSub','rep'),ti:'Reports & profit',tip:'Tap Reports & profit.',ok:'Revenue, cost, profit, best sellers and payment methods by day, week or month.'});
  /* 5. stock (cashier) */
  A('Stock',{f:'c',q:1,t:'stock',nav:1,s:tgN('stock'),ti:'Open Stock',tip:'Tap Stock to check availability.',ok:'Stock updates live after every sale.'});
@@ -2530,19 +2530,19 @@ function tgNext(){if(!TG)return;TG.i++;tgReset();if(TG.i>=TG.S.length){TG.hide=t
 function tgReset(){TG.busy=0;TG.saw=0;TG.miss=0;TG.sc=0;TG.tipC=null}
 function tgAsk(){TG.prev=TG.view;TG.view='skip';tgDraw()}
 function tgEnd(k){tgSave({hide:!!TG.hide,[k]:Date.now()});clearInterval(tgIv);const t=$('tour');if(t)t.remove();TG=null}
-const tgTip=s=>typeof s.tip==='function'?s.tip():s.tip,tgEl=s=>{const q=typeof s.s==='function'?s.s():s.s,e=q&&document.querySelector(q);if(!e)return null;const r=e.getBoundingClientRect();return r.width&&r.height?e:null};
+const tgTip=s=>typeof s.tip==='function'?s.tip():s.tip,tgEl=s=>{const q=typeof s.s==='function'?s.s():s.s,e=q&&document.querySelector(q);if(!e)return null;const r=e.getBoundingClientRect();return r.width&&r.height&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth?e:null};
 function tgDraw(){const p=$('tgp');if(!p||!TG)return;p.classList.remove('ok');let v=TG.view;
- if(v==='step'){let s;for(;TG.i<TG.S.length;TG.i++){s=TG.S[TG.i];if(s.t&&tab!==s.t&&!s.nav){tab=s.go||s.t;render()}else if(s.go&&typeof teamSub!=='undefined'&&teamSub!==s.go&&!s.nav){tab=s.go;render()}if(!s.need||s.need())break}
+ if(v==='step'){let s;for(;TG.i<TG.S.length;TG.i++){s=TG.S[TG.i];if(s.t&&tab!==s.t&&!s.nav){tab=s.go||s.t;render()}else if(s.go&&typeof teamSub!=='undefined'&&teamSub!==s.go&&!s.nav){tab=s.go;render()}if(s.oc){const ce=$('cart');if(ce&&!cartOpen&&ce.getBoundingClientRect().top>=innerHeight-2){cartOpen=true;cartUI()}}if(!s.need||s.need())break}
   if(TG.i>=TG.S.length){TG.hide=true;TG.view=v='done'}}
  const n=TG.S.length,s=TG.S[TG.i],chk=`<label class="tgc"><input type="checkbox" ${TG.hide?'checked':''} onchange="TG.hide=this.checked"> Don't show this walkthrough next time</label>`;let h;
  if(v==='pick'){const nq=tgSteps(false).length,nf=tgSteps(true).length;h=`<h4>Welcome to JIA POS, ${esc(String(U.name||'').split(' ')[0])}!</h4><p>Learn by doing. We show an example, you try it yourself, and the next lesson pops up when you finish. Choose your path.</p><button class="tgo" onclick="tgPick(false)"><b>Quick setup guide</b><small>The essentials · ${nq} short lessons</small></button><button class="tgo" onclick="tgPick(true)"><b>Full coverage guide</b><small>Every section of the POS · ${nf} lessons</small></button>${chk}<div class="tga"><button class="ghost" onclick="tgAsk()">Skip for now</button></div>`}
  else if(v==='skip')h=`<h4>Skip the walkthrough?</h4><p>You can start it again any time from the <b>?</b> button at the top or from Settings.</p>${chk}<div class="tga"><button class="ghost" onclick="TG.view=TG.prev;tgDraw()">Keep going</button><button class="pri" onclick="tgEnd('skipped')">Yes, skip</button></div>`;
  else if(v==='done')h=`<h4>You're all set!</h4><p>You have been through every lesson. Reopen the guide any time from the <b>?</b> button.</p>${chk}<div class="tga"><span style="flex:1"></span><button class="pri" onclick="tgEnd('done')">Finish</button></div>`;
- else h=`<div class="tgt"><span>${esc(s.ch)}</span><span>Lesson ${TG.i+1} of ${n}</span></div><div class="tgbar"><i style="width:${(TG.i+1)/n*100}%"></i></div><div id="tgbody"><h4>${esc(s.ti)}</h4><p id="tgtip">${esc(tgTip(s))}</p>${s.info?'':'<div class="tgex">Watch the example, then try it yourself</div>'}</div><div class="tga"><button class="ghost" onclick="tgAsk()">Exit</button><span style="flex:1"></span>${s.info?'<button class="pri" onclick="tgNext()">Next</button>':'<button onclick="tgNext()">Skip step</button>'}</div>`;
+ else h=`<div class="tgt"><span>${esc(s.ch)}</span><span>Lesson ${TG.i+1} of ${n}</span></div><div class="tgbar"><i style="width:${(TG.i+1)/n*100}%"></i></div><div id="tgbody"><h4>${esc(s.ti)}</h4><p id="tgtip">${esc(tgTip(s))}</p>${s.info?'':'<div class="tgex">Watch the example, then try it yourself</div>'}</div><div class="tga"><button class="ghost" onclick="tgAsk()">Exit</button><span style="flex:1"></span>${s.info?'<button class="pri" onclick="tgNext()">Next</button>':'<button onclick="tgNext()">Skip step</button>'}${s.typed?'<button class="pri" id="tgdone" disabled onclick="tgDone()">Done</button>':''}</div>`;
  p.innerHTML=h;tgPlace()}
 function tgDone(){if(!TG||TG.busy)return;TG.busy=1;const s=TG.S[TG.i];setTimeout(()=>{if(!TG)return;const p=$('tgp');p.classList.add('ok');$('tgbody').innerHTML=`<h4>Nice work!</h4><p>${esc(s.ok||'Well done.')}</p>`;p.querySelector('.tga').innerHTML='';tgPlace();setTimeout(tgNext,s.ok&&s.ok.length>70?2400:1500)},350)}
 function tgTick(){if(!TG||TG.view!=='step'||TG.busy)return;const s=TG.S[TG.i];if(!s)return;
- if(s.when&&s.when())return tgDone();
+ if(s.when){const ok=!!s.when();if(s.typed){const b=$('tgdone');if(b)b.disabled=!ok}else if(ok)return tgDone()}
  const e=s.s?tgEl(s):null;if(e&&!TG.sc){TG.sc=1;if(e.scrollIntoView)e.scrollIntoView({block:'nearest',inline:'nearest'})}
  const t=tgTip(s);if(TG.tipC!==t){TG.tipC=t;const q=$('tgtip');if(q)q.textContent=t}
  tgPlace();if(s.s&&!e){if(++TG.miss>14){toast('Skipped a lesson that is not available on this screen.');tgNext()}}else TG.miss=0}
@@ -2556,7 +2556,7 @@ function tgPlace(){const p=$('tgp'),r=$('tgr'),bk=document.querySelectorAll('#to
  if(!c){x=(W-pw)/2;y=(H-ph)/2}
  else if(W>700&&c.width<260&&c.right+pw+20<W){x=c.right+14;y=Math.min(Math.max(m,c.top+c.height/2-ph/2),H-ph-m)}
  else{x=Math.min(Math.max(m,c.left+c.width/2-pw/2),W-pw-m);if(c.bottom+ph+20<H)y=c.bottom+14;else if(c.top-ph-20>0)y=c.top-ph-14;else{x=m;y=H-ph-m}}
- p.style.left=Math.max(m,x)+'px';p.style.top=Math.max(m,y)+'px'}
+ p.style.maxHeight=(H-2*m)+'px';p.style.overflowY='auto';p.style.left=Math.max(m,x)+'px';p.style.top=Math.max(m,Math.min(y,H-p.offsetHeight-m))+'px'}
 addEventListener('resize',()=>TG&&tgPlace());addEventListener('scroll',()=>TG&&tgPlace(),true);
 document.addEventListener('click',e=>{if(!TG||TG.view!=='step'||TG.busy||!e.target.closest||e.target.closest('#tour'))return;const s=TG.S[TG.i];if(!s||s.info||s.when||!s.s)return;const q=typeof s.s==='function'?s.s():s.s;if(q&&e.target.closest(q))tgDone()},true);
 addEventListener('keydown',e=>{if(!TG||e.key!=='Escape')return;e.preventDefault();if(TG.view==='skip'){TG.view=TG.prev;tgDraw()}else tgAsk()});
