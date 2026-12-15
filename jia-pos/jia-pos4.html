@@ -1551,9 +1551,9 @@ const R2_SIGN_URL='https://jia-pos-autoreply.angelitoabande.workers.dev';
 const R2_OK=()=>/^https:/.test(R2_SIGN_URL);
 async function r2Put(blob,name){if(!navigator.onLine)throw new Error('You are offline. Connect to the internet to upload.');
  const t=await auth.currentUser.getIdToken(),size=blob.size,
- r=await fetch(R2_SIGN_URL,{method:'POST',headers:{'Authorization':'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({filename:name,contentType:blob.type||'application/octet-stream',size})});
+ r=await fetch(R2_SIGN_URL,{method:'POST',headers:{'Authorization':'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({filename:name,contentType:blob.type||'application/octet-stream',size})}).catch(()=>{throw new Error('STEP 1: cannot reach the upload Worker (Worker CORS / ALLOWED_ORIGIN / wrong Worker)')});
  let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||('Upload failed ('+r.status+')'));
- const u=await fetch(j.uploadUrl,{method:'PUT',body:blob});if(!u.ok)throw new Error('Upload failed ('+u.status+'). Please try again.');
+ const u=await fetch(j.uploadUrl,{method:'PUT',body:blob}).catch(()=>{throw new Error('STEP 2: cannot send file to R2 (bucket CORS policy missing or origin not allowed)')});if(!u.ok)throw new Error('Upload failed ('+u.status+'). Please try again.');
  return{url:j.fileUrl,path:j.key}}
 async function upOne(f,bud){const img=isImgF(f);let b64,name=f.name;
  if(img){const d=await chatJpeg(f,bud);b64=d.split(',')[1];name=name.replace(/\.[^.]+$/,'')+'.jpg'}else b64=R2_OK()?'':await fileB64(f);
