@@ -1546,9 +1546,18 @@ function msgBase(){if(!myRooms().includes(chan))chan=isAd()?(BIZ||SUP):(U.busine
  return{senderEmail:U.email,senderName:U.name,sender:isAd()?'admin':'staff',business:chan,branch:U.branch||'',recipient:chan===SUP?'super-admin':chan===CEN?'central':'team',...(chan===CEN?{room:'central'}:{}),adminEmail:me(),createdAt:FV.serverTimestamp(),timestamp:Date.now(),...(prem()?{senderPremium:true}:{}),...(isAd()&&prem()&&OW.photoUrl&&String(OW.photoUrl).length<30000?{senderPhoto:OW.photoUrl}:{})}}
 async function postMsg(extra){const b=msgBase();if(!b){toast('No chat is available for your account.');return false}try{await db.collection('messages').add({...b,...extra});return true}catch(err){toast(fmsg(err));return false}}
 let SENDING=0;
+/* R2 presigned upload: ask the Worker for uploadUrl, PUT the file straight to R2, keep fileUrl on the message */
+const R2_SIGN_URL='https://jia-pos-autoreply.angelitoabande.workers.dev';
+const R2_OK=()=>/^https:/.test(R2_SIGN_URL);
+async function r2Put(blob,name){if(!navigator.onLine)throw new Error('You are offline. Connect to the internet to upload.');
+ const t=await auth.currentUser.getIdToken(),size=blob.size,
+ r=await fetch(R2_SIGN_URL,{method:'POST',headers:{'Authorization':'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({filename:name,contentType:blob.type||'application/octet-stream',size})});
+ let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||('Upload failed ('+r.status+')'));
+ const u=await fetch(j.uploadUrl,{method:'PUT',body:blob});if(!u.ok)throw new Error('Upload failed ('+u.status+'). Please try again.');
+ return{url:j.fileUrl,path:j.key}}
 async function upOne(f,bud){const img=isImgF(f);let b64,name=f.name;
- if(img){const d=await chatJpeg(f,bud);b64=d.split(',')[1];name=name.replace(/\.[^.]+$/,'')+'.jpg'}else b64=await fileB64(f);
- const r=WORKER()?await ghCall('chat',b64,name):(img?{url:'data:image/jpeg;base64,'+b64}:(()=>{throw new Error('Sending documents needs the upload service. Photos can be sent now.')})());
+ if(img){const d=await chatJpeg(f,bud);b64=d.split(',')[1];name=name.replace(/\.[^.]+$/,'')+'.jpg'}else b64=R2_OK()?'':await fileB64(f);
+ const r=R2_OK()?await r2Put(img?await (await fetch('data:image/jpeg;base64,'+b64)).blob():f,name):WORKER()?await ghCall('chat',b64,name):(img?{url:'data:image/jpeg;base64,'+b64}:(()=>{throw new Error('Sending documents needs the upload service. Photos can be sent now.')})());
  return{url:r.url,...(r.path?{path:r.path}:{}),name,type:img?'image':'file',...(img?{}:{size:f.size})}}
 async function sendMsg(e){if(e&&e.preventDefault)e.preventDefault();if(SENDING)return;const inp=$('mi');const x=(inp?inp.value:'').trim(),fs=CHATF.slice();if(!x&&!fs.length)return;if(!msgBase())return toast('No chat is available for your account.');
  if(fs.length&&chan!==SUP&&!prem())return premToast('Sending images and files');
