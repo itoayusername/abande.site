@@ -629,6 +629,14 @@ input.xd{display:none!important}
 #tour .tgk{position:absolute;display:none;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:3px solid #fff;pointer-events:none;opacity:0;animation:tgr 2.4s ease-out infinite}
 @keyframes tgr{0%,60%{opacity:0;transform:scale(.3)}65%{opacity:.95}100%{opacity:0;transform:scale(1.6)}}
 @media (prefers-reduced-motion:reduce){#tour .tr,#tour .tgm,#tour .tgk{animation:none;transition:none}#tour .tgm{opacity:1}}
+#xsh{z-index:130}
+#tour .tgt{align-items:center;gap:8px}
+#tour .tgb{padding:4px 12px;min-height:0!important;font-size:12px}
+#tour input[type=search]{width:100%}
+#tour .tgl{display:flex;flex-direction:column;gap:6px;max-height:min(40vh,300px);overflow:auto;margin:10px 0;overscroll-behavior:contain}
+#tour .tgl .tgo{margin:0}
+#tour .tgall{width:100%}
+#tour .low{color:var(--wn);font-weight:600;font-size:13px;margin:0 0 6px}
 </style>
 </head>
 <body>
@@ -837,7 +845,7 @@ function render(){
  if(tab==='staff'||tab==='biz'||tab==='clock'){teamSub=tab;tab='team'}
  if(tab==='sales'||tab==='rep'||tab==='exp'){finSub=tab;tab='fin'}
  if(!tabs().some(t=>t[0]===tab))tab='reg';nav();const T=tabs().find(t=>t[0]===tab)[2],_cs=animIn.last===tab?chipSave():null;
- $('main').innerHTML=`<div class="top"><h2>${T}</h2><div class="bzn" title="${esc(biz()||'All businesses')}">${esc(biz()||'All businesses')}</div><div class="mu who"><span class="wn">${esc(U.name)} (${esc(roleLabel(U.role||'Employee'))})</span>${planBadge()}</div><div class="tools"><button type="button" id="net" class="netb" onclick="netInfo()"></button>${lowBtn()}<button class="pill ghost ib" onclick="SET.mute=!SET.mute;saveLS();render()" aria-label="Sound" title="Sound">${ic(SET.mute?'bellOff':'bell',18)}</button>${bizSel()}${npBtn()}<button class="pill ghost ib" onclick="tgOpen()" aria-label="Setup guide" title="Setup guide">${ic('help',18)}</button><button class="pill ghost ib" onclick="setM()" aria-label="Settings" title="Settings">${ic('settings',18)}</button></div></div>`+({reg:vReg,ord:vOrd,sales:vSales,stock:vStock,clock:vClock,prod:vProd,rep:vRep,staff:vStaff,biz:vBiz,msg:vMsg,store:vStore,desk:vDesk,team:vTeam,fin:vFin}[tab])();
+ $('main').innerHTML=`<div class="top"><h2>${T}</h2><div class="bzn" title="${esc(biz()||'All businesses')}">${esc(biz()||'All businesses')}</div><div class="mu who"><span class="wn">${esc(U.name)} (${esc(roleLabel(U.role||'Employee'))})</span>${planBadge()}</div><div class="tools"><button type="button" id="net" class="netb" onclick="netInfo()"></button>${lowBtn()}${bizSel()}${npBtn()}<button class="pill ghost ib" onclick="tgOpen()" aria-label="Setup guide" title="Setup guide">${ic('help',18)}</button><button class="pill ghost ib" onclick="setM()" aria-label="Settings" title="Settings">${ic('settings',18)}</button></div></div>`+({reg:vReg,ord:vOrd,sales:vSales,stock:vStock,clock:vClock,prod:vProd,rep:vRep,staff:vStaff,biz:vBiz,msg:vMsg,store:vStore,desk:vDesk,team:vTeam,fin:vFin}[tab])();
  if(tab==='reg'){grid();cartUI()}else{$('fab').className='';if(tab==='msg')msgLog()}
  netUI();fitTables();hdr();animIn();chipDD();chipFocus(_cs);if(ctab()==='cc')ccSync();else if(ccUnsub){ccUnsub();ccUnsub=null}
 }
@@ -1082,8 +1090,8 @@ async function att(a){if(isAd())return;if(!devOK(U)){toast('This device is not a
 /* ---------- settings ---------- */
 function setM(){const m=isMgr(),g=ghCfg();setTimeout(prnPerm,0);openM(`<h3>Settings</h3>${m?`<div class="two"><div><label>Tax rate %</label><input id="s1" type="number" value="${SET.vat}"></div><div><label>VAT</label><input type="hidden" id="s2" value="${SET.inc?1:0}"><div class="seg"><button type="button" class="${SET.inc?'on':''}" onclick="vatSw(1)">Include VAT</button><button type="button" class="${SET.inc?'':'on'}" onclick="vatSw(0)">Do not include</button></div></div><div><label>Tagline (printed under the name)</label><input id="s3" maxlength="48" value="${esc(SET.tag||'')}"></div><div><label>Currency</label><input id="s4" value="${esc(SET.cur)}"></div></div><label>Address</label><input id="s5" value="${esc(SET.addr)}"><label>Receipt footer</label><input id="s6" value="${esc(SET.foot)}"><label>Receipt logo (prints at the top of the receipt)</label><div class="act" style="margin:0;align-items:center"><span id="slg">${SET.logo?`<img src="${esc(SET.logo)}" alt="" style="max-width:96px;max-height:56px;border-radius:8px;background:#fff;padding:2px">`:'<span class="mu">No logo</span>'}</span><input id="s7" type="file" accept="image/*" style="flex:1;min-width:0" onchange="setLogoPick(this)"><button type="button" class="ghost" onclick="setLogoClear()">Remove</button></div><p class="mu" style="margin:8px 0 0">Tax and receipt options are saved on this device.</p>`:''}
  ${isAd()?loyCfgHtml():''}
- <label>Appearance</label><select onchange="setTheme(this.value)"><option value="auto" ${(SET.theme||'auto')==='auto'?'selected':''}>Automatic (follow my device)</option><option value="light" ${SET.theme==='light'?'selected':''}>Light mode</option><option value="dark" ${SET.theme==='dark'?'selected':''}>Dark mode</option></select>
- <div class="card" style="margin-top:12px;padding:12px;display:flex;align-items:center;gap:10px"><div style="flex:1"><b>Setup guide</b><div class="mu" style="font-size:12px">Walk through what the POS offers.</div></div><button type="button" class="ghost" onclick="closeM();tgOpen()">Start</button></div><div class="card" id="prn" style="margin-top:12px;padding:12px">${prnHtml()}</div>${acctHtml()}
+ <label>Appearance</label><select onchange="setTheme(this.value)"><option value="auto" ${(SET.theme||'auto')==='auto'?'selected':''}>Automatic (follow my device)</option><option value="light" ${SET.theme==='light'?'selected':''}>Light mode</option><option value="dark" ${SET.theme==='dark'?'selected':''}>Dark mode</option></select><label>Alert sounds</label><select onchange="SET.mute=this.value==='off';saveLS()"><option value="on" ${SET.mute?'':'selected'}>On</option><option value="off" ${SET.mute?'selected':''}>Muted</option></select>
+ <div class="card" style="margin-top:12px;padding:12px;display:flex;align-items:center;gap:10px"><div style="flex:1"><b>Setup guide</b><div class="mu" style="font-size:12px">Pick a topic and learn step by step.</div></div><button type="button" class="ghost" onclick="closeM();tgOpen()">Start</button></div><div class="card" id="prn" style="margin-top:12px;padding:12px">${prnHtml()}</div>${acctHtml()}
  <div class="act"><button class="dg" onclick="closeM();logout()">${ic('logout',16)} Log out</button><button class="ghost" onclick="closeM()">${m?'Cancel':'Close'}</button>${m?'<button class="pri" onclick="saveSet()">Save</button>':''}</div>`)}
 let SLOGO=null;
 async function setLogoPick(inp){const f=inp.files&&inp.files[0];if(!f)return;try{const u=URL.createObjectURL(f),im=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>j(new Error('That file is not a readable image.'));i.src=u}),k=Math.min(1,360/Math.max(im.width,1)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*k));cv.height=Math.max(1,Math.round(im.height*k));const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);SLOGO=cv.toDataURL('image/jpeg',.82);$('slg').innerHTML=`<img src="${SLOGO}" alt="" style="max-width:96px;max-height:56px;border-radius:8px;background:#fff;padding:2px">`}catch(e){toast(fmsg(e))}inp.value=''}
@@ -2462,104 +2470,196 @@ function vCust(){const q=cuQ.toLowerCase(),L=LY.filter(x=>!q||(String(x.name)+' 
 function cuList(){const e=$('cul');if(!e)return;const q=cuQ.toLowerCase();e.innerHTML=cuRows(LY.filter(x=>!q||(String(x.name)+' '+(x.phone||'')+' '+(x.email||'')+' '+(x.barcode||'')).toLowerCase().includes(q)).slice(0,60))}
 function cuRows(L){return L.map(x=>`<div class="er"><button type="button" class="eh" data-i="${esc(x.id)}" onclick="custCard(this.dataset.i)"><span class="av2s" style="background:${hue(x.name||'?')}">${esc(String(x.name||'?')[0].toUpperCase())}</span><span class="en"><b>${esc(x.name)}${x.verified?' <span class="vbadge">Verified</span>':''}</b><small>${esc(x.phone||'')}${x.email?' · '+esc(x.email):''}</small></span><span class="hrs">${x.points||0}<small>points</small></span></button></div>`).join('')||'<p class="mu">No customers yet.</p>'}
 
-/* ---------- first-login walkthrough: learn by doing (example -> you try -> next lesson) ---------- */
+/* ---------- guides: pick a topic, learn by doing (screen-aware) ---------- */
 IC.help='<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>';
 const tgKey=()=>'jia-tour:'+(U&&U.email||''),tgPref=()=>{try{return JSON.parse(localStorage.getItem(tgKey())||'{}')}catch(e){return{}}},tgSave=o=>{try{localStorage.setItem(tgKey(),JSON.stringify({...tgPref(),...o}))}catch(e){}};
 let TG=null,tgAuto1='',tgIv=0;
-const tgN=k=>'#nav [data-t='+k+']',tgChip=(f,v)=>`.chips button[onclick*="${f}='${v}'"]`,tgRole=()=>isAd()?'a':isMgr()?'m':'c',tgMo=()=>{const o=$('ov');return !!o&&o.style.display==='flex'&&!o.classList.contains('out')};
-function tgSteps(full){
- const S=[],R=tgRole(),has=k=>tabs().some(t=>t[0]===k),qty=()=>cart.reduce((a,l)=>a+l.qty,0),Q=x=>document.querySelector(x),val=id=>{const e=$(id);return !!e&&String(e.value).trim()!==''};
- const A=(ch,o)=>{if(o.f&&o.f.indexOf(R)<0)return;if(o.t&&!has(o.t))return;if(!full&&!o.q)return;S.push({ch,...o})};
- const prod=`button[onclick="prodM('')"]`,addE=`button[onclick="staffM('')"]`,cartSel='#cart',mdCancel='#md .act .ghost';
- /* 1. products */
- A('Products',{q:1,f:'am',t:'prod',nav:1,s:tgN('prod'),ti:'Open Products',tip:'Your catalog lives here. Tap Products.',ok:'Every item you sell is managed here.'});
- A('Products',{q:1,f:'am',t:'prod',s:prod,ti:'Add a product',tip:'Tap New product.',ok:'The product form is open.'});
- A('Products',{q:1,f:'am',s:'#p1',typed:1,ti:'Name your product',tip:'Type a name, for example "Iced Coffee".',when:()=>val('p1'),ok:'Nice name.'});
- A('Products',{q:1,f:'am',s:'#p2',typed:1,ti:'Set the price',tip:'Enter the price customers pay.',when:()=>val('p2'),ok:'Price set.'});
- A('Products',{f:'am',s:'#p11',typed:1,need:()=>!!$('p11'),ti:'Add your cost',tip:'Enter what you paid for it. The POS uses this to show your profit on every item.',when:()=>val('p11'),ok:'Now your reports can show profit.'});
- A('Products',{f:'am',s:'#p3',typed:1,need:()=>!!$('p3')&&!!$('p3').offsetParent,ti:'Set the stock',tip:'How many do you have? The POS counts it down after every sale and warns you when it runs low.',when:()=>val('p3'),ok:'Stock is tracked automatically.'});
- A('Products',{q:1,f:'am',s:'#md button[onclick^="saveProd"]',ti:'Save it',tip:'Tap Save to add it to your catalog.',when:()=>P.length>TG.p0,ok:'Saved! It now shows on your Register.'});
- /* 2. register */
- A('Register',{q:1,t:'reg',nav:1,s:tgN('reg'),ti:'Open the Register',tip:'This is where you sell. Tap Register.',ok:'Products on the left, the current order on the right.'});
- A('Register',{q:1,t:'reg',s:'#grid .prod:not(:disabled)',need:()=>!!Q('#grid .prod:not(:disabled)'),ti:'Add an item',tip:'Tap a product to put it in the order.',when:()=>qty()>0,ok:'It is in the order. Totals update instantly.'});
- A('Register',{oc:1,t:'reg',s:'#cart .qty button:last-child',need:()=>qty()===1&&!!Q('#cart .qty button:last-child'),ti:'Change the quantity',tip:'Tap + to add one more of the same item.',when:()=>qty()>=2,ok:'Use − to remove one, or tap the amount for weighed items.'});
- A('Register',{oc:1,t:'reg',s:'#cart select[onchange^="dsel"]',need:()=>cart.length>0&&!!Q('#cart select[onchange^="dsel"]'),ti:'Apply a discount',tip:'Open Discount and choose Senior / PWD 20%.',when:()=>disc!=='none',ok:'The total drops automatically. Managers can also use promos and manual amounts.'});
- A('Register',{oc:1,t:'reg',s:()=>tgMo()?'#md .eh':'#cart [onclick^="custPick"]',need:()=>!!Q('#cart [onclick^="custPick"]')&&typeof LY!=='undefined'&&LY.length>0,ti:'Attach a customer',tip:()=>tgMo()?'Tap a customer to add them to this order.':'Tap Customer to link this sale to a loyalty member and earn them points.',when:()=>!!CUSID,ok:'Points are added when you charge the order.'});
- A('Register',{oc:1,t:'reg',s:'#cart [onclick="hold()"]',need:()=>cart.length>0,ti:'Hold an order',tip:'A customer stepped away? Tap Hold to park this order and serve the next one.',when:()=>held.length>0,ok:'Order held. It is safe until you resume it.'});
- A('Register',{oc:1,t:'reg',s:()=>tgMo()?'#md button[onclick^="resume"]':'#cart [onclick="heldM()"]',need:()=>held.length>0,ti:'Resume it',tip:()=>tgMo()?'Tap Resume.':'Tap Resume held orders.',when:()=>cart.length>0&&held.length===0,ok:'Back in the order, exactly as you left it.'});
- A('Register',{oc:1,q:1,t:'reg',s:()=>tgMo()?mdCancel:'#cart .act .pri',need:()=>cart.length>0,ti:'Charge the order',tip:()=>tgMo()?'This is the payment screen. Pick Cash, GCash, Maya or Card; cash shows the change. Tap Cancel, because this is only practice.':'Tap Charge.',when:()=>{if($('pm'))TG.saw=1;return !!TG.saw&&!tgMo()},ok:'That is how every sale ends: confirm payment and the receipt is ready.'});
- A('Register',{oc:1,q:1,t:'reg',s:'#cart .act .dg',need:()=>cart.length>0,ti:'Clear the practice order',tip:'Tap Clear to start fresh.',when:()=>cart.length===0,ok:'Clean slate, ready for real customers.'});
- A('Register',{t:'reg',s:'#q',typed:1,ti:'Search or scan',tip:'Type part of an item name to find it fast. Barcode scanners and the camera button next to it add items by barcode.',when:()=>val('q'),ok:'The grid filters as you type. Erase the box to see everything again.'});
- A('Register',{t:'reg',s:'#q',need:()=>val('q'),ti:'Clear the search',tip:'Erase the search box.',when:()=>!val('q'),ok:'All items are back.'});
- /* 3. customer desk */
- A('Customer desk',{q:1,t:'desk',nav:1,s:tgN('desk'),ti:'Open the Customer desk',tip:'Everything that needs a customer-facing reply lives here. Tap Customer desk.',ok:'A red number on a tab means something is waiting.'});
- [['ord','Online orders','Orders from your online store arrive here. Assign them, prepare them and charge them at the register.'],['tasks','Tasks','Save an order as a task to finish it later, or hand it to a teammate.'],['cc','Customer chats','Customers who message your online store reach you here.'],['res','Reservations','Bookings with a date and time, assigned to your team.'],['q','Queue','Give walk-in customers a ticket number and call them in turn.'],['cu','Customers','Add customers, scan their card barcode and manage loyalty points and ID verification.']].forEach(c=>A('Customer desk',{t:'desk',s:tgChip('deskSub',c[0]),ti:c[1],tip:'Tap '+c[1]+'.',ok:c[2]}));
- /* 4. sales & finance */
- A('Sales & finance',{q:1,t:'fin',nav:1,s:tgN('fin'),ti:'Open Sales & finance',tip:'Tap it to see how the business is doing.',ok:'Every completed sale is listed here. Tap one to see the receipt.'});
- A('Sales & finance',{t:'fin',s:tgChip('finSub','exp'),ti:'Expenses',tip:'Tap Expenses.',ok:'Record costs such as ice, gas or delivery fees.'});
- A('Sales & finance',{t:'fin',s:'#e1',typed:1,need:()=>!!$('e1'),ti:'Describe an expense',tip:'Type what it was for, for example "Ice". Nothing is saved until you press Save.',when:()=>val('e1'),ok:'Add an amount and Save to log it.'});
- A('Sales & finance',{f:'am',t:'fin',s:tgChip('finSub','rep'),ti:'Reports & profit',tip:'Tap Reports & profit.',ok:'Revenue, cost, profit, best sellers and payment methods by day, week or month.'});
- /* 5. stock (cashier) */
- A('Stock',{f:'c',q:1,t:'stock',nav:1,s:tgN('stock'),ti:'Open Stock',tip:'Tap Stock to check availability.',ok:'Stock updates live after every sale.'});
- /* 6. online store */
- A('Online store',{f:'a',t:'store',nav:1,s:tgN('store'),ti:'Open Online store',tip:'Tap Online store.',ok:'Turn on your public store page, add listings and photos, and receive online orders.'});
- /* 7. team */
- A('Team',{f:'a',q:1,t:'team',nav:1,s:tgN('team'),ti:'Open Team & time clock',tip:'Tap Team & time clock.',ok:'Staff, attendance and payroll in one place.'});
- A('Team',{f:'a',q:1,t:'team',go:'staff',s:tgChip('teamSub','staff'),ti:'Employees',tip:'Tap Employees.',ok:'Everyone who can sign in to your POS.'});
- A('Team',{f:'a',q:1,t:'team',s:addE,ti:'Add an employee',tip:'Tap Add employee.',when:()=>!!$('t1'),ok:'Create a login with a role (Cashier or Manager), branch and pay rate.'});
- A('Team',{f:'a',s:'#t4',need:()=>!!$('t4'),info:1,ti:'Roles',tip:'Cashiers sell and clock in. Managers can also manage products, discounts and reports.'});
- A('Team',{f:'a',s:'#t13',need:()=>!!$('t13'),info:1,ti:'Device lock',tip:'Turn this on so an employee can only sign in on devices you approve.'});
- A('Team',{f:'a',s:mdCancel,need:()=>tgMo(),ti:'Close the form',tip:'Tap Cancel. You can add real employees later.',when:()=>!tgMo(),ok:'Done.'});
- A('Team',{f:'a',q:1,t:'team',s:'#stl .eh',need:()=>ST.some(x=>x.email!==U.email),ti:'Open an employee',tip:'Tap an employee to see details and actions.',when:()=>!!Q('#stl .er.open'),ok:'Edit, deactivate, turn chat on or off, or reset the password.'});
- A('Team',{f:'a',q:1,t:'team',s:()=>tgMo()?mdCancel:'#stl .er.open [onclick^="pwM"]',need:()=>!!Q('#stl .er.open [onclick^="pwM"]'),ti:'Reset a password',tip:()=>tgMo()?'Type a new password or generate one, then Set password, or email a reset link. Tap Cancel for now.':'Forgot password? Tap Reset password.',when:()=>{if($('pw1'))TG.saw=1;return !!TG.saw&&!tgMo()},ok:'You can reset any employee password this way.'});
- A('Team',{f:'a',t:'team',go:'biz',s:tgChip('teamSub','biz'),ti:'Businesses & branches',tip:'Tap Businesses.',ok:'Run several businesses or branches from one account.'});
- A('Team',{f:'a',t:'team',go:'clock',s:tgChip('teamSub','clock'),ti:'Time clock & payroll',tip:'Tap Time clock & payroll.',ok:'See who is working, on break or on lunch, fix time entries and view payroll.'});
- A('Time clock',{f:'mc',q:1,t:'team',nav:1,s:tgN('team'),ti:'Open Time clock',tip:'Tap Time clock.',ok:'Clock in when your shift starts, take breaks, and clock out when you finish. Your hours are used for payroll.'});
- /* 8. chat */
- A('Messages',{q:0,s:'#cf',need:()=>!$('cf').classList.contains('hide'),ti:'Open messages',tip:'Tap the chat bubble.',when:()=>!$('cp').classList.contains('hide'),ok:'Chat with your team or support. Photos can be sent too; tap a photo to enlarge it.'});
- A('Messages',{s:'#cpx',need:()=>!$('cp').classList.contains('hide'),ti:'Close messages',tip:'Tap the X to close the chat.',when:()=>$('cp').classList.contains('hide'),ok:'Chat stays one tap away.'});
- /* 9. settings */
- A('Settings',{q:1,s:'button[onclick="setM()"]',ti:'Open Settings',tip:'Tap the gear.',when:()=>tgMo(),ok:'Tax, receipts, printer, theme, loyalty and your account.'});
- A('Settings',{q:1,s:mdCancel,need:()=>tgMo(),ti:'Look around, then close',tip:'Scroll through the options, then tap Close or Cancel.',when:()=>!tgMo(),ok:'You can change these any time.'});
- A('Settings',{q:1,s:'button[onclick="tgOpen()"]',info:1,ti:'Need a refresher?',tip:'Tap this ? button any time to restart the guide.'});
- return S}
-function tgOpen(){if(!U)return;closeM();TG={view:'pick',hide:!!tgPref().hide,i:0,S:[]};if(!$('tour')){const t=document.createElement('div');t.id='tour';t.innerHTML='<div class="tbk"></div><div class="tbk"></div><div class="tbk"></div><div class="tbk"></div><div class="tr" id="tgr"></div><div class="tp" id="tgp" role="dialog" aria-live="polite"></div><svg class="tgm" id="tgm" viewBox="0 0 24 24"><path d="M4 2l15 9-7 1.8L9.2 20z" fill="#fff" stroke="#241b14" stroke-width="1.5" stroke-linejoin="round"/></svg><div class="tgk" id="tgk"></div>';document.body.appendChild(t)}clearInterval(tgIv);tgIv=setInterval(tgTick,250);tgDraw()}
+const tgN=k=>'#nav [data-t='+k+']',tgChip=(f,v)=>`#main .chips button[onclick*="${f}='${v}'"]`,tgRole=()=>isAd()?'a':isMgr()?'m':'c',tgMo=()=>{const o=$('ov');return !!o&&o.style.display==='flex'&&!o.classList.contains('out')};
+/* screen checks: return true when the user is on the right screen, otherwise {s: what to highlight to get back, tip, to: step id to go back to} */
+const tgAtTab=(k,l)=>()=>tab===k?true:{s:tgN(k),tip:'You left that screen. Tap '+l+' to go back.'};
+const tgAtSub=(get,v,sel,l)=>()=>get()===v?true:{s:sel,tip:'Tap '+l+' to go back to that part.'};
+const tgAtModal=(sel,open,tip,to)=>()=>tgMo()&&document.querySelector(sel)?true:{s:open,tip,to};
+const tgChain=(...f)=>()=>{for(const g of f){const r=g();if(r!==true)return r}return true};
+const tgAt=s=>s.at?s.at():true,tgTip=s=>typeof s.tip==='function'?s.tip():s.tip;
+const tgIn=r=>r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;
+function tgFind(q){let x=typeof q==='function'?q():q;if(typeof x==='string')x=document.querySelector(x);if(!x)return null;
+ if(x.classList&&(x.classList.contains('xn')||x.classList.contains('xd'))&&x.nextElementSibling&&x.nextElementSibling.classList.contains('xsel'))x=x.nextElementSibling;
+ const r=x.getBoundingClientRect();if(!r.width||!r.height)return null;try{if(getComputedStyle(x).visibility==='hidden')return null}catch(e){}return x}
+function tgGuides(){
+ const qty=()=>cart.reduce((a,l)=>a+l.qty,0),val=id=>{const e=$(id);return !!e&&String(e.value).trim()!==''};
+ const mdc='#md>.act>.ghost',pt=isMgr()?'prod':'stock',ptl=isMgr()?'Products':'Stock',newP='button[onclick="prodM(\'\')"]',addE='button[onclick="staffM(\'\')"]',cartBtn='#cart [onclick^="custPick"]';
+ const atReg=tgAtTab('reg','Register'),atCart=()=>cart.length?true:{s:'#grid .prod:not(:disabled)',tip:'The order is empty. Tap an item to add it again.',to:'add'},regCart=tgChain(atReg,atCart);
+ const atFin=tgAtTab('fin','Sales & finance'),atDesk=tgAtTab('desk','Customer desk'),atTeam=tgAtTab('team',isAd()?'Team & time clock':'Time clock');
+ const prodAt=isMgr()?tgChain(tgAtTab('prod','Products'),tgAtSub(()=>prodSub,'items',tgChip('prodSub','items'),'Products')):tgAtTab('stock','Stock');
+ const formAt=tgChain(prodAt,tgAtModal('#p1',newP,'The form was closed. Tap New product to open it again.','newp'));
+ const expAt=tgChain(atFin,tgAtSub(()=>finSubNow(),'exp',tgChip('finSub','exp'),'Expenses'));
+ const empAt=tgChain(atTeam,tgAtSub(()=>teamSub,'staff',tgChip('teamSub','staff'),'Employees'));
+ const empForm=tgChain(empAt,tgAtModal('#t1',addE,'The form was closed. Tap Add employee to open it again.','adde'));
+ const openEmp=()=>document.querySelector('#stl .er.open')?true:{s:'#stl .eh',tip:'Tap an employee to open the details first.',to:'open'};
+ const pwBtn='#stl .er.open [onclick^="pwM"]',pwForm=tgChain(empAt,openEmp,tgAtModal('#pw1',pwBtn,'The window was closed. Tap Reset password to open it again.','rst'));
+ const setAt=tgAtModal('#prn','button[onclick="setM()"]','Settings was closed. Tap the gear to open it again.','set');
+ const hidden=id=>{const e=$(id);return !e||e.classList.contains('hide')};
+ const G=[],add=(id,t,d,k,ok,S)=>{if(!ok)return;S.forEach(s=>{s.gi=id;s.gt=t});G.push({id,t,d,k:(t+' '+d+' '+k).toLowerCase(),S})};
+ const navS=(k,l,x)=>({s:tgN(k),skip:()=>tab===k,ti:'Open '+l,tip:'Tap '+l+'.',...x});
+ const addS=()=>({id:'add',s:'#grid .prod:not(:disabled)',at:atReg,skip:()=>qty()>0,ti:'Add an item',tip:'Tap a product to put it in the order.',when:()=>qty()>0,ok:'It is in the current order and the totals update instantly.'});
+ const clearS=x=>({oc:1,s:'#cart .act .dg',at:atReg,ti:'Clear the practice order',tip:'Tap Clear to start fresh.',when:()=>cart.length===0,ok:'Clean and ready for real customers.',...x});
+ add('addprod','Add a product','Create an item you can sell and track its stock','new item product catalog inventory cost price barcode category stock',isMgr()||canAdd(),[
+  navS(pt,ptl),
+  {id:'newp',s:newP,at:prodAt,ti:'Tap New product',tip:'Tap New product.',when:()=>tgMo()&&!!$('p1')},
+  {s:'#p1',typed:1,at:formAt,ti:'Name your product',tip:'Type a name, for example "Iced Coffee", then tap Done.',when:()=>val('p1'),ok:'A short, clear name helps cashiers find it quickly.'},
+  {s:'#p2',typed:1,at:formAt,ti:'Set the price',tip:'Enter the price customers pay, then tap Done.',when:()=>val('p2'),ok:'This is the price shown on the Register and on your receipts.'},
+  {s:'#p11',typed:1,at:formAt,need:()=>!!$('p11'),ti:'Add your cost',tip:'Enter what you paid for one item, then tap Done.',when:()=>val('p11'),ok:'The POS uses your cost to show your profit on every sale and in reports. Only owners and managers can see it.'},
+  {s:'#p3',typed:1,at:formAt,need:()=>!!$('p3')&&!!$('p3').offsetParent&&!$('p3').readOnly,ti:'Set the stock',tip:'How many do you have? Enter it, then tap Done.',when:()=>val('p3'),ok:'Stock goes down by itself after every sale, and you get a low-stock warning when it is nearly gone.'},
+  {s:'#md button.pri[onclick^="saveProd"]',at:formAt,ti:'Save it',tip:'Tap Save to add it to your catalog.',when:()=>P.length>TG.p0,ok:'Saved! The product now appears on your Register.'}]);
+ add('sale','Make a sale','Add items, change quantities and charge the order','register sell cashier cart order pay payment checkout receipt cash gcash change',true,[
+  navS('reg','Register'),addS(),
+  {oc:1,s:'#cart .qty button:last-child',at:regCart,need:()=>qty()===1,ti:'Change the quantity',tip:'Tap + to add one more of the same item.',when:()=>qty()>=2,ok:'Tap − to remove one. For items sold by weight or volume, tap the amount to type it.'},
+  {oc:1,s:()=>tgMo()?mdc:'#cart .act .pri',at:regCart,ti:'Charge the order',tip:()=>tgMo()?'This is the payment screen. Choose Cash, GCash, Maya or Card; for cash it shows the change. Tap Cancel, because this is only practice.':'Tap Charge.',when:()=>{if($('pm'))TG.saw=1;return !!TG.saw&&(!tgMo()||cart.length===0)},ok:'That is how every sale ends: confirm the payment and the receipt is ready.'},
+  clearS()]);
+ add('discount','Apply a discount','Senior / PWD and promo discounts','discount senior pwd promo percent off price',true,[
+  navS('reg','Register'),addS(),
+  {oc:1,s:'#cart select[onchange^="dsel"]',at:regCart,ti:'Apply a discount',tip:'Open the Discount list and choose Senior / PWD 20%.',when:()=>disc!=='none',ok:'The total drops automatically. Managers can also use 5%, 10% or 15% promos and a manual amount.'},
+  clearS({when:()=>cart.length===0&&disc==='none'})]);
+ add('hold','Hold and resume an order','Park an order while you serve someone else','hold resume park wait pause order customer stepped away',true,[
+  navS('reg','Register'),addS(),
+  {oc:1,s:'#cart [onclick="hold()"]',at:regCart,ti:'Hold the order',tip:'A customer stepped away? Tap Hold to park this order and serve the next customer.',when:()=>held.length>0,ok:'The order is safe. You can hold several at once.'},
+  {oc:1,s:()=>tgMo()?'#md button[onclick^="resume"]':'#cart [onclick="heldM()"]',at:atReg,ti:'Resume it',tip:()=>tgMo()?'Tap Resume.':'Tap Resume held orders.',when:()=>cart.length>0&&held.length===0&&!tgMo(),ok:'Back in the order, exactly as you left it.'},
+  clearS()]);
+ add('customer','Attach a customer to a sale','Loyalty customers and points','customer loyalty points member card barcode rewards',LC.on===true,[
+  navS('reg','Register'),addS(),
+  {id:'cust',oc:1,s:cartBtn,at:regCart,ti:'Add a customer',tip:'Tap the people button to find or add a loyalty customer.',when:()=>tgMo()&&!!$('cps')},
+  {s:'#cps',info:1,at:tgChain(regCart,tgAtModal('#cps',cartBtn,'Tap the customer button to open it again.','cust')),ti:'Find or add a customer',tip:'Search by name, phone or email, or scan the customer card. Tap a customer to attach them, or New customer to register one. They earn points when you charge the order.'},
+  {s:mdc,at:tgChain(regCart,tgAtModal('#cps',cartBtn,'Tap the customer button to open it again.','cust')),ti:'Close this window',tip:'Tap Cancel for now.',when:()=>!tgMo()},
+  clearS()]);
+ add('search','Search and scan items','Find items fast by name or barcode','search find scan barcode camera item name filter',true,[
+  navS('reg','Register'),
+  {s:'#q',typed:1,at:atReg,ti:'Search for an item',tip:'Type part of an item name, then tap Done.',when:()=>val('q'),ok:'The grid filters as you type. Barcode scanners also work: scan and the item is added.'},
+  {s:'#q',at:atReg,ti:'Clear the search',tip:'Erase the search box.',when:()=>!val('q')},
+  {s:'button[onclick="scanOpen(\'cart\')"]',info:1,at:atReg,ti:'Camera scanner',tip:'Tap this button to scan barcodes with your phone camera. Each scan adds the item to the order.'}]);
+ add('desk','Customer desk','Online orders, chats, reservations, queue and customers','customer desk online orders tasks chats reservations queue customers',true,[
+  navS('desk','Customer desk'),
+  ...[['cc','Customer chats','Customers who message your online store reach you here. A red number means someone is waiting.'],['ord','Online orders','Orders from your online store arrive here. Open one in the register to charge it, or save it as a task.'],['tasks','Tasks','Save an order as a task to finish it later, or hand it to a teammate.'],['res','Reservations','Bookings with a date and time, assigned to your team.'],['q','Queue','Give walk-in customers a ticket number and call them in turn.'],['cu','Customers','Add customers, scan their card barcode, and manage loyalty points and ID verification.']].map(c=>({s:tgChip('deskSub',c[0]),at:atDesk,ti:c[1],tip:'Tap '+c[1]+'.',ok:c[2]}))]);
+ add('expense','Record an expense','Log costs like ice, gas or delivery','expense cost spend record ice gas delivery supplies',true,[
+  navS('fin','Sales & finance'),
+  {s:tgChip('finSub','exp'),at:atFin,skip:()=>tab==='fin'&&finSubNow()==='exp',ti:'Open Expenses',tip:'Tap Expenses.'},
+  {s:'#e1',typed:1,at:expAt,ti:'Describe the expense',tip:'Type what it was for, for example "Ice", then tap Done. Nothing is saved yet.',when:()=>val('e1'),ok:'Add the amount and category, then tap Add expense to log it.'},
+  {s:'#main form button.pri',info:1,at:expAt,ti:'Save the expense',tip:'Enter the amount, choose a category and tap Add expense to record it. Expenses are subtracted from your profit in reports.'}]);
+ add('sales','Sales history and Z-read','View receipts, void sales and print the daily summary','sales history receipt void z-read daily summary report today transactions',true,[
+  navS('fin','Sales & finance'),
+  {s:tgChip('finSub','sales'),at:atFin,skip:()=>tab==='fin'&&finSubNow()==='sales',ti:'Open Sales',tip:'Tap Sales.'},
+  {s:'#main .stats',info:1,at:tgChain(atFin,()=>finSubNow()==='sales'?true:{s:tgChip('finSub','sales'),tip:'Tap Sales to go back.'}),ti:'Today at a glance',tip:'Today\'s sales, number of transactions, average sale and VAT collected. Tap any sale in the list below to see its receipt.'},
+  {s:'#main .dbar .chips button:last-child',info:1,at:tgChain(atFin,()=>finSubNow()==='sales'?true:{s:tgChip('finSub','sales'),tip:'Tap Sales to go back.'}),ti:'Pick dates',tip:'Tap Pick dates to look at any day or date range.'},
+  {s:'button[onclick="zread()"]',info:1,at:tgChain(atFin,()=>finSubNow()==='sales'?true:{s:tgChip('finSub','sales'),tip:'Tap Sales to go back.'}),ti:'Z-read',tip:'Z-read prints the end-of-day summary: transactions, discounts, VAT and totals per payment method.'}]);
+ add('reports','Reports and profit','Sales, cost, profit and best sellers','report profit loss margin best sellers cost earnings analytics',isMgr(),[
+  navS('fin','Sales & finance'),
+  {s:tgChip('finSub','rep'),at:atFin,skip:()=>tab==='fin'&&finSubNow()==='rep',ti:'Open Reports & profit',tip:'Tap Reports & profit.'},
+  {s:'#main .dbar .chips',info:1,at:tgChain(atFin,tgAtSub(()=>finSubNow(),'rep',tgChip('finSub','rep'),'Reports & profit')),ti:'Choose the period',tip:'Pick Today, 7 days, 30 days, All time or your own dates.'},
+  {s:'#main .stats',info:1,at:tgChain(atFin,tgAtSub(()=>finSubNow(),'rep',tgChip('finSub','rep'),'Reports & profit')),ti:'Your numbers',tip:'Sales, cost of goods, gross profit, expenses and net profit for the period. Cost comes from the cost you set on each product.'}]);
+ add('stock','Check stock','See what is available and what is low','stock check availability inventory quantity low',!isMgr(),[
+  navS('stock','Stock'),
+  {s:'#main table',info:1,at:tgAtTab('stock','Stock'),ti:'Live stock',tip:'Stock updates after every sale. Items with 5 or fewer left are marked low.'}]);
+ add('lowstock','Low-stock and expiry alerts','Know what to restock or sell first','low stock alert expiry expiring restock warning',lowList().length+expList().length>0,[
+  {s:'#lowb',ti:'Open the alert',tip:'Tap the warning triangle at the top.',when:()=>tgMo(),ok:'It lists items that are low or close to expiry. Tap one to jump to it.'},
+  {s:mdc,at:tgAtModal('#md','#lowb','Tap the warning triangle again.','x'),ti:'Close the list',tip:'Tap Close.',when:()=>!tgMo()}]);
+ add('store','Online store','Your public store page and online orders','online store website premium link orders listings catalog',isAd(),[
+  navS('store','Online store'),
+  {s:'#main .card',info:1,at:tgAtTab('store','Online store'),ti:'Your online store',tip:'Your store link, store key and catalog live here. Customers order online and the orders arrive in your Customer desk.'}]);
+ add('addemp','Add an employee','Create a login with a role, branch and pay rate','employee staff add cashier manager login password role pay rate device lock team',isAd(),[
+  navS('team','Team & time clock'),
+  {s:tgChip('teamSub','staff'),at:atTeam,skip:()=>tab==='team'&&teamSub==='staff',ti:'Open Employees',tip:'Tap Employees.'},
+  {id:'adde',s:addE,at:empAt,ti:'Tap Add employee',tip:'Tap Add employee.',when:()=>tgMo()&&!!$('t1')},
+  {s:'#t4',info:1,at:empForm,ti:'Choose a role',tip:'Cashiers sell and clock in. Managers can also manage products, discounts and reports.'},
+  {s:'#t9',info:1,at:empForm,ti:'Pay rate',tip:'Set the hourly and overtime rate. Payroll is worked out from the time clock.'},
+  {s:'#t13',info:1,at:empForm,ti:'Device lock',tip:'Turn this on so the employee can only sign in on devices you approve, even if they know the password.'},
+  {s:mdc,at:empForm,ti:'Close the form',tip:'Tap Cancel. You can add real employees later.',when:()=>!tgMo()}]);
+ add('resetpw','Reset an employee password','Set a new password or email a reset link','password reset forgot employee login',isAd()&&ST.some(x=>x.email!==U.email),[
+  navS('team','Team & time clock'),
+  {s:tgChip('teamSub','staff'),at:atTeam,skip:()=>tab==='team'&&teamSub==='staff',ti:'Open Employees',tip:'Tap Employees.'},
+  {id:'open',s:'#stl .eh',at:empAt,need:()=>ST.some(x=>x.email!==U.email),ti:'Open an employee',tip:'Tap an employee to see their details and actions.',when:()=>!!document.querySelector('#stl .er.open')},
+  {id:'rst',s:pwBtn,at:tgChain(empAt,openEmp),ti:'Tap Reset password',tip:'Tap Reset password.',when:()=>tgMo()&&!!$('pw1')},
+  {s:'#pw1',info:1,at:pwForm,ti:'Set the new password',tip:'Type a new password or tap Generate, then Set password. You can also email a reset link instead.'},
+  {s:mdc,at:pwForm,ti:'Close this window',tip:'Tap Cancel for now.',when:()=>!tgMo()}]);
+ add('biz','Businesses and branches','Run several businesses or branches from one account','business branch multiple stores location',isAd(),[
+  navS('team','Team & time clock'),
+  {s:tgChip('teamSub','biz'),at:atTeam,skip:()=>tab==='team'&&teamSub==='biz',ti:'Open Businesses',tip:'Tap Businesses.'},
+  {s:'button[onclick="bizM()"]',info:1,at:tgChain(atTeam,tgAtSub(()=>teamSub,'biz',tgChip('teamSub','biz'),'Businesses')),ti:'New business',tip:'Add another business, then add branches to it. Products, staff and reports follow the business you choose at the top.'}]);
+ add('clock','Time clock','Clock in, take breaks and clock out','time clock clock in out lunch break attendance hours payroll shift',true,isAd()?[
+  navS('team','Team & time clock'),
+  {s:tgChip('teamSub','clock'),at:atTeam,skip:()=>tab==='team'&&teamSub==='clock',ti:'Open Time clock & payroll',tip:'Tap Time clock & payroll.'},
+  {s:'#main .card',info:1,at:tgChain(atTeam,tgAtSub(()=>teamSub,'clock',tgChip('teamSub','clock'),'Time clock & payroll')),ti:'Live attendance',tip:'See who is working, on lunch or on break, fix time entries, and check payroll that is due.'}]:[
+  navS('team','Time clock'),
+  {s:'button[onclick="att(\'in\')"]',info:1,at:atTeam,ti:'Your shift buttons',tip:'Tap Time in when your shift starts, Start lunch or Start break when you pause, and Time out when you finish. Your hours are used for payroll.'}]);
+ add('chat','Messages','Chat with your team or support','chat message team support photo send',!hidden('cf'),[
+  {id:'chat',s:'#cf',ti:'Open messages',tip:'Tap the chat bubble.',when:()=>!$('cp').classList.contains('hide'),ok:'Chat with your team or support. You can send photos too; tap a photo to enlarge it.'},
+  {s:'#cpx',at:()=>$('cp').classList.contains('hide')?{s:'#cf',tip:'Tap the chat bubble to open messages again.',to:'chat'}:true,ti:'Close messages',tip:'Tap the X to close the chat.',when:()=>$('cp').classList.contains('hide')}]);
+ add('notes','Notepad and reminders','Jot notes and get reminded at a set time','notepad note reminder remind alarm todo',true,[
+  {id:'note',s:'#npb',ti:'Open the notepad',tip:'Tap the note icon at the top.',when:()=>!$('np').classList.contains('hide')},
+  {s:'#npf',info:1,at:()=>$('np').classList.contains('hide')?{s:'#npb',tip:'Tap the notepad to open it again.',to:'note'}:true,ti:'Write a note',tip:'Write a note, choose who can see it, and optionally set a reminder time. You get an alert when it is due.'},
+  {s:'#npx',at:()=>$('np').classList.contains('hide')?{s:'#npb',tip:'Tap the notepad to open it again.',to:'note'}:true,ti:'Close the notepad',tip:'Tap the X.',when:()=>$('np').classList.contains('hide')}]);
+ add('settings','Settings','Tax, receipts, printer, theme and account','settings tax vat receipt printer bluetooth theme dark light logo account premium coupon',true,[
+  {id:'set',s:'button[onclick="setM()"]',ti:'Open Settings',tip:'Tap the gear.',when:()=>tgMo()&&!!document.querySelector('#md #prn')},
+  {s:'#prn',info:1,at:setAt,ti:'Receipt printer',tip:'Connect a Bluetooth receipt printer here. It works in Chrome or Edge on Android or a computer.'},
+  {s:'#md select[onchange^="setTheme"]',info:1,at:setAt,ti:'Appearance',tip:'Choose light mode, dark mode or follow your device.'},
+  {s:mdc,at:setAt,ti:'Close Settings',tip:'Tap Close.',when:()=>!tgMo()}]);
+ return G}
+const finSubNow=()=>finSub;
+const tgListHtml=q=>{const t=String(q||'').toLowerCase().split(/\s+/).filter(Boolean),L=tgGuides().filter(g=>t.every(w=>g.k.includes(w)));
+ return L.map(g=>`<button type="button" class="tgo" data-g="${esc(g.id)}" onclick="tgPick(this.dataset.g)"><b>${esc(g.t)}</b><small>${esc(g.d)}</small></button>`).join('')||'<p class="mu" style="margin:6px 0">No guide matches that. Try words like product, discount, employee or customer.</p>'};
+function tgFilter(v){if(!TG)return;TG.q=v;const l=$('tgl');if(l)l.innerHTML=tgListHtml(v);tgPlace()}
+function tgOpen(){if(!U)return;closeM();TG={view:'pick',hide:!!tgPref().hide,i:0,S:[],q:''};
+ if(!$('tour')){const t=document.createElement('div');t.id='tour';t.innerHTML='<div class="tbk"></div><div class="tbk"></div><div class="tbk"></div><div class="tbk"></div><div class="tr" id="tgr"></div><div class="tp" id="tgp" role="dialog" aria-live="polite"></div><svg class="tgm" id="tgm" viewBox="0 0 24 24"><path d="M4 2l15 9-7 1.8L9.2 20z" fill="#fff" stroke="#241b14" stroke-width="1.5" stroke-linejoin="round"/></svg><div class="tgk" id="tgk"></div>';document.body.appendChild(t)}
+ clearInterval(tgIv);tgIv=setInterval(tgTick,250);tgDraw()}
 function tgAuto(){if(tgAuto1===U.email)return;tgAuto1=U.email;if(tgPref().hide)return;setTimeout(()=>{if(U&&!TG)tgOpen()},1500)}
-function tgPick(f){TG.full=f;TG.S=tgSteps(f);TG.i=0;TG.p0=P.length;TG.saw=0;TG.miss=0;TG.view='step';tgDraw()}
-function tgNext(){if(!TG)return;TG.i++;tgReset();if(TG.i>=TG.S.length){TG.hide=true;TG.view='done'}tgDraw()}
-function tgReset(){TG.busy=0;TG.saw=0;TG.miss=0;TG.sc=0;TG.tipC=null}
-function tgAsk(){TG.prev=TG.view;TG.view='skip';tgDraw()}
-function tgEnd(k){tgSave({hide:!!TG.hide,[k]:Date.now()});clearInterval(tgIv);const t=$('tour');if(t)t.remove();TG=null}
-const tgTip=s=>typeof s.tip==='function'?s.tip():s.tip,tgEl=s=>{const q=typeof s.s==='function'?s.s():s.s,e=q&&document.querySelector(q);if(!e)return null;const r=e.getBoundingClientRect();return r.width&&r.height&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth?e:null};
-function tgDraw(){const p=$('tgp');if(!p||!TG)return;p.classList.remove('ok');let v=TG.view;
- if(v==='step'){let s;for(;TG.i<TG.S.length;TG.i++){s=TG.S[TG.i];if(s.t&&tab!==s.t&&!s.nav){tab=s.go||s.t;render()}else if(s.go&&typeof teamSub!=='undefined'&&teamSub!==s.go&&!s.nav){tab=s.go;render()}if(s.oc){const ce=$('cart');if(ce&&!cartOpen&&ce.getBoundingClientRect().top>=innerHeight-2){cartOpen=true;cartUI()}}if(!s.need||s.need())break}
-  if(TG.i>=TG.S.length){TG.hide=true;TG.view=v='done'}}
- const n=TG.S.length,s=TG.S[TG.i],chk=`<label class="tgc"><input type="checkbox" ${TG.hide?'checked':''} onchange="TG.hide=this.checked"> Don't show this walkthrough next time</label>`;let h;
- if(v==='pick'){const nq=tgSteps(false).length,nf=tgSteps(true).length;h=`<h4>Welcome to JIA POS, ${esc(String(U.name||'').split(' ')[0])}!</h4><p>Learn by doing. We show an example, you try it yourself, and the next lesson pops up when you finish. Choose your path.</p><button class="tgo" onclick="tgPick(false)"><b>Quick setup guide</b><small>The essentials · ${nq} short lessons</small></button><button class="tgo" onclick="tgPick(true)"><b>Full coverage guide</b><small>Every section of the POS · ${nf} lessons</small></button>${chk}<div class="tga"><button class="ghost" onclick="tgAsk()">Skip for now</button></div>`}
- else if(v==='skip')h=`<h4>Skip the walkthrough?</h4><p>You can start it again any time from the <b>?</b> button at the top or from Settings.</p>${chk}<div class="tga"><button class="ghost" onclick="TG.view=TG.prev;tgDraw()">Keep going</button><button class="pri" onclick="tgEnd('skipped')">Yes, skip</button></div>`;
- else if(v==='done')h=`<h4>You're all set!</h4><p>You have been through every lesson. Reopen the guide any time from the <b>?</b> button.</p>${chk}<div class="tga"><span style="flex:1"></span><button class="pri" onclick="tgEnd('done')">Finish</button></div>`;
- else h=`<div class="tgt"><span>${esc(s.ch)}</span><span>Lesson ${TG.i+1} of ${n}</span></div><div class="tgbar"><i style="width:${(TG.i+1)/n*100}%"></i></div><div id="tgbody"><h4>${esc(s.ti)}</h4><p id="tgtip">${esc(tgTip(s))}</p>${s.info?'':'<div class="tgex">Watch the example, then try it yourself</div>'}</div><div class="tga"><button class="ghost" onclick="tgAsk()">Exit</button><span style="flex:1"></span>${s.info?'<button class="pri" onclick="tgNext()">Next</button>':'<button onclick="tgNext()">Skip step</button>'}${s.typed?'<button class="pri" id="tgdone" disabled onclick="tgDone()">Done</button>':''}</div>`;
- p.innerHTML=h;tgPlace()}
-function tgDone(){if(!TG||TG.busy)return;TG.busy=1;const s=TG.S[TG.i];setTimeout(()=>{if(!TG)return;const p=$('tgp');p.classList.add('ok');$('tgbody').innerHTML=`<h4>Nice work!</h4><p>${esc(s.ok||'Well done.')}</p>`;p.querySelector('.tga').innerHTML='';tgPlace();setTimeout(tgNext,s.ok&&s.ok.length>70?2400:1500)},350)}
+function tgReset(){TG.busy=0;TG.saw=0;TG.nc=0;TG.ocd=0;TG.miss=0;TG.scE=null;TG.tipC=null;TG.note=''}
+function tgStart(t){TG.title=t;TG.i=0;TG.p0=P.length;tgReset();TG.view='step';tgAdvance();tgDraw()}
+function tgPick(id){const g=tgGuides().find(x=>x.id===id);if(!g||!TG)return;TG.S=g.S;tgStart(g.t)}
+function tgPickAll(){if(!TG)return;TG.S=tgGuides().flatMap(g=>g.S);tgStart('all')}
+function tgTopics(){if(!TG)return;TG.view='pick';TG.busy=0;tgDraw()}
+function tgAdvance(){while(TG.i<TG.S.length){const s=TG.S[TG.i];if(s.skip&&s.skip()){TG.i++;continue}if(s.need&&tgAt(s)===true){TG.nc=1;if(!s.need()){TG.i++;TG.nc=0;continue}}break}if(TG.i>=TG.S.length)TG.view='done'}
+function tgNext(){if(!TG)return;TG.i++;tgReset();tgAdvance();tgDraw()}
+function tgEnd(k){if(!TG)return;tgSave({hide:!!TG.hide,[k]:Date.now()});clearInterval(tgIv);const t=$('tour');if(t)t.remove();TG=null}
+function tgDone(){if(!TG||TG.busy)return;const s=TG.S[TG.i];if(!s)return;TG.busy=1;
+ if(!s.ok){setTimeout(()=>{if(TG&&TG.S[TG.i]===s)tgNext()},250);return}
+ setTimeout(()=>{if(!TG||TG.S[TG.i]!==s)return;const p=$('tgp');if(!p)return;p.classList.add('ok');const last=TG.i>=TG.S.length-1;
+  $('tgbody').innerHTML=`<h4>Nice work!</h4><p>${esc(s.ok)}</p>`;p.querySelector('.tga').innerHTML=`<span style="flex:1"></span><button class="pri" onclick="tgNext()">${last?'Finish':'OK'}</button>`;tgPlace()},300)}
+function tgDraw(){const p=$('tgp');if(!p||!TG)return;p.classList.remove('ok');
+ if(TG.view==='step'&&!TG.S[TG.i])TG.view='done';
+ const v=TG.view,chk=`<label class="tgc"><input type="checkbox" ${TG.hide?'checked':''} onchange="TG.hide=this.checked"> Don't open this guide automatically next time</label>`;let h;
+ if(v==='pick')h=`<h4>What do you want to learn, ${esc(String(U.name||'').split(' ')[0])}?</h4><p>Pick a topic and we will show you step by step. You can also search.</p><input id="tgq" type="search" placeholder="Search guides, e.g. discount" autocomplete="off" oninput="tgFilter(this.value)"><div class="tgl" id="tgl">${tgListHtml(TG.q)}</div><button class="ghost tgall" onclick="tgPickAll()">Play every guide in order</button>${chk}<div class="tga"><span style="flex:1"></span><button class="pri" onclick="tgEnd('closed')">Close</button></div>`;
+ else if(v==='done')h=`<h4>Guide complete!</h4><p>${TG.title==='all'?'You have been through every guide.':'You finished <b>'+esc(TG.title)+'</b>.'} Open the <b>?</b> button any time to learn something else.</p><div class="tga"><button class="ghost" onclick="tgTopics()">More guides</button><span style="flex:1"></span><button class="pri" onclick="tgEnd('done')">Close</button></div>`;
+ else{const s=TG.S[TG.i],n=TG.S.length,last=TG.i>=n-1;
+  h=`<div class="tgt"><button type="button" class="ghost pill tgb" onclick="tgTopics()">‹ Topics</button><span>${esc(TG.title==='all'?s.gt:TG.title)} · ${TG.i+1} of ${n}</span></div><div class="tgbar"><i style="width:${(TG.i+1)/n*100}%"></i></div><div id="tgbody"><h4>${esc(s.ti)}</h4>${TG.note?`<p class="low">${esc(TG.note)}</p>`:''}<p id="tgtip">${esc(tgTip(s))}</p></div><div class="tga"><button class="ghost" onclick="tgEnd('closed')">Exit</button><span style="flex:1"></span>${s.info?`<button class="pri" onclick="tgNext()">${last?'Finish':'Next'}</button>`:'<button onclick="tgNext()">Skip step</button>'}${s.typed?'<button class="pri" id="tgdone" disabled onclick="tgDone()">Done</button>':''}</div>`}
+ p.innerHTML=h;TG.tipC=null;tgPlace()}
 function tgTick(){if(!TG||TG.view!=='step'||TG.busy)return;const s=TG.S[TG.i];if(!s)return;
- if(s.when){const ok=!!s.when();if(s.typed){const b=$('tgdone');if(b)b.disabled=!ok}else if(ok)return tgDone()}
- const e=s.s?tgEl(s):null;if(e&&!TG.sc){TG.sc=1;if(e.scrollIntoView)e.scrollIntoView({block:'nearest',inline:'nearest'})}
- const t=tgTip(s);if(TG.tipC!==t){TG.tipC=t;const q=$('tgtip');if(q)q.textContent=t}
- tgPlace();if(s.s&&!e){if(++TG.miss>14){toast('Skipped a lesson that is not available on this screen.');tgNext()}}else TG.miss=0}
+ let ok=false;if(s.when){try{ok=!!s.when()}catch(e){}}
+ if(ok&&!s.typed)return tgDone();
+ const a=tgAt(s),good=a===true;
+ if(s.typed){const b=$('tgdone');if(b)b.disabled=!(ok&&good)}
+ if(!good){if(a.to){const j=TG.S.findIndex(x=>x.id===a.to&&x.gi===s.gi);if(j>=0&&j<TG.i){TG.i=j;tgReset();TG.note='That window was closed, so we went back a step.';tgAdvance();tgDraw();return}}}
+ else{if(!TG.nc){TG.nc=1;if(s.need&&!s.need())return tgNext()}
+  if(s.oc&&!TG.ocd){TG.ocd=1;const ce=$('cart');if(ce&&!cartOpen&&ce.getBoundingClientRect().top>=innerHeight-2){cartOpen=true;cartUI()}}}
+ const tgt=good?s.s:a.s,e=tgt?tgFind(tgt):null;
+ if(e&&TG.scE!==e){TG.scE=e;if(!tgIn(e.getBoundingClientRect())&&e.scrollIntoView)e.scrollIntoView({block:'center',inline:'nearest'})}
+ TG.miss=tgt&&!e?TG.miss+1:0;
+ let t=good?tgTip(s):a.tip;if(good&&TG.miss>8)t+=' (This is not on screen right now. You can tap Skip step.)';
+ if(TG.tipC!==t){TG.tipC=t;const q=$('tgtip');if(q)q.textContent=t}
+ tgPlace()}
 function tgPlace(){const p=$('tgp'),r=$('tgr'),bk=document.querySelectorAll('#tour .tbk'),M=$('tgm'),K=$('tgk');if(!p||!TG)return;
- const s=TG.view==='step'?TG.S[TG.i]:null,el=s&&s.s&&!TG.busy?tgEl(s):null,c=el&&el.getBoundingClientRect(),W=innerWidth,H=innerHeight,m=12,pw=p.offsetWidth,ph=p.offsetHeight;let x,y;
+ const s=TG.view==='step'?TG.S[TG.i]:null,W=innerWidth,H=innerHeight,m=12,pw=p.offsetWidth,ph=p.offsetHeight;let x,y,el=null;
+ if(s&&!TG.busy){const a=tgAt(s),t=a===true?s.s:a.s;el=t?tgFind(t):null}
+ let c=el&&el.getBoundingClientRect();if(c&&!tgIn(c))c=null;
  const set=(e,l,t,w,h)=>e.style.cssText=`left:${l}px;top:${t}px;width:${Math.max(0,w)}px;height:${Math.max(0,h)}px`;
  if(c){const l=Math.max(0,c.left-6),t=Math.max(0,c.top-6),rr=Math.min(W,c.right+6),b=Math.min(H,c.bottom+6);set(bk[0],0,0,W,t);set(bk[1],0,b,W,H-b);set(bk[2],0,t,l,b-t);set(bk[3],rr,t,W-rr,b-t);r.style.cssText=`display:block;left:${l}px;top:${t}px;width:${rr-l}px;height:${b-t}px`}
  else{set(bk[0],0,0,W,H);for(let i=1;i<4;i++)set(bk[i],0,0,0,0);r.style.display='none'}
- const demo=c&&s&&!s.info;[M,K].forEach(e=>e.style.display=demo?'block':'none');
+ const demo=c&&s&&!s.info&&!TG.busy;[M,K].forEach(e=>e.style.display=demo?'block':'none');
  if(demo){const cx=c.left+c.width/2,cy=c.top+c.height/2;M.style.left=(cx-4)+'px';M.style.top=(cy-3)+'px';K.style.left=cx+'px';K.style.top=cy+'px'}
  if(!c){x=(W-pw)/2;y=(H-ph)/2}
  else if(W>700&&c.width<260&&c.right+pw+20<W){x=c.right+14;y=Math.min(Math.max(m,c.top+c.height/2-ph/2),H-ph-m)}
  else{x=Math.min(Math.max(m,c.left+c.width/2-pw/2),W-pw-m);if(c.bottom+ph+20<H)y=c.bottom+14;else if(c.top-ph-20>0)y=c.top-ph-14;else{x=m;y=H-ph-m}}
  p.style.maxHeight=(H-2*m)+'px';p.style.overflowY='auto';p.style.left=Math.max(m,x)+'px';p.style.top=Math.max(m,Math.min(y,H-p.offsetHeight-m))+'px'}
 addEventListener('resize',()=>TG&&tgPlace());addEventListener('scroll',()=>TG&&tgPlace(),true);
-document.addEventListener('click',e=>{if(!TG||TG.view!=='step'||TG.busy||!e.target.closest||e.target.closest('#tour'))return;const s=TG.S[TG.i];if(!s||s.info||s.when||!s.s)return;const q=typeof s.s==='function'?s.s():s.s;if(q&&e.target.closest(q))tgDone()},true);
-addEventListener('keydown',e=>{if(!TG||e.key!=='Escape')return;e.preventDefault();if(TG.view==='skip'){TG.view=TG.prev;tgDraw()}else tgAsk()});
+document.addEventListener('click',e=>{if(!TG||TG.view!=='step'||TG.busy||!e.target.closest||e.target.closest('#tour'))return;const s=TG.S[TG.i];if(!s||s.info||s.when||!s.s||tgAt(s)!==true)return;const el=tgFind(s.s);if(el&&el.contains(e.target))tgDone()},true);
+addEventListener('keydown',e=>{if(!TG||e.key!=='Escape')return;e.preventDefault();if(TG.view==='pick')tgEnd('closed');else tgTopics()});
 
 /* ---------- owner: reset an employee's password ---------- */
 function pwM(id){const s=ST.find(x=>x.id===id);if(!s||!isAd())return;
