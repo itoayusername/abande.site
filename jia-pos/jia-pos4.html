@@ -1547,7 +1547,7 @@ function msgBase(){if(!myRooms().includes(chan))chan=isAd()?(BIZ||SUP):(U.busine
 async function postMsg(extra){const b=msgBase();if(!b){toast('No chat is available for your account.');return false}try{await db.collection('messages').add({...b,...extra});return true}catch(err){toast(fmsg(err));return false}}
 let SENDING=0;
 /* R2 presigned upload: ask the Worker for uploadUrl, PUT the file straight to R2, keep fileUrl on the message */
-const R2_SIGN_URL='https://jia-pos-autoreply.angelitoabande.workers.dev';
+const R2_SIGN_URL='https://jia-pos-upload.angelitoabande.workers.dev';
 const R2_OK=()=>/^https:/.test(R2_SIGN_URL);
 async function r2Put(blob,name){if(!navigator.onLine)throw new Error('You are offline. Connect to the internet to upload.');
  const t=await auth.currentUser.getIdToken(),size=blob.size,
