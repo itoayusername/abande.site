@@ -644,6 +644,15 @@ input.xd{display:none!important}
 #main .top .who .plb{grid-area:3/1;justify-self:start;margin:3px 0 0!important}
 #main .top .bzn{grid-area:3/2;align-self:end;max-width:50vw}
 }
+.hcal .cal-h{display:flex;align-items:center;justify-content:space-between;padding:4px 8px 8px}
+.hcal .cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:0 8px}
+.hcal .cal-g span{text-align:center;font-size:11px;color:var(--mu);font-weight:700;padding:4px 0}
+.hcal .cal-g button{min-height:44px!important;padding:0;border-radius:12px;border:0;background:none;color:var(--tx);font-weight:600;line-height:1.1}
+.hcal .cal-g button:hover{background:var(--soft)}
+.hcal .cal-g button.td{box-shadow:inset 0 0 0 1.5px var(--ac)}
+.hcal .cal-g button.hl{background:var(--grad);color:#fff;font-weight:800}
+.hcal .cal-g button small{display:block;font-size:9px;font-weight:700;opacity:.95}
+.hcal .cal-f{display:flex;gap:8px;padding:10px 8px 2px}
 </style>
 </head>
 <body>
@@ -784,7 +793,7 @@ auth.onAuthStateChanged(async user=>{
 });
 function start(){
  $('login').classList.add('hide');$('shell').classList.remove('hide');stop();
- boot=false;AD={};OW={};PREMLAST=null;M0=[];MC=[];M=[];QU=[];NTS=[];PQC=null;SEEN.o=0;SEEN.n=0;SEEN.m=0;SEEN.mc=0;
+ boot=false;AD={};OW={};PREMLAST=null;M0=[];MC=[];M=[];QU=[];NTS=[];PQC=null;SEEN.o=0;SEEN.n=0;SEEN.m=0;SEEN.mc=0;HOL=[];SL=[];PAYOUTS=[];MYPO=null;PAYSET=null;PAYDED=null;HM=-1;
  try{const sv=JSON.parse(localStorage.getItem('jia-cart')||'null');if(sv&&sv.u===U.email){cart=sv.cart||[];disc=sv.disc||'none';cust=sv.cust||'';held=sv.held||[];curTask=sv.ct||'';curOrder=sv.co||'';CUSID=sv.cu||''}}catch(e){}
  const er=e=>toast(fmsg(e)),col=n=>db.collection(n),ad=isAd(),mk=s=>s.docs.map(d=>({id:d.id,...d.data()}));
  unsub.push(col('products').where('adminEmail','==',me()).onSnapshot(s=>{PR=mk(s);refilter();lowCheck();upd('reg','stock','prod','store','rep')},er));
@@ -806,7 +815,7 @@ function start(){
   chatRefresh();sweepMsgs()};
  if(mq)unsub.push(mq.onSnapshot(s=>msgSnap(s,0),er));
  unsub.push(col('rentpre').where('adminEmail','==',me()).onSnapshot(s=>{RP=mk(s).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));upd('prod','store')},er));
- if(ad){unsub.push(col('payRates').where('adminEmail','==',me()).onSnapshot(s=>{PRA=mk(s);upd('staff','clock')},er));unsub.push(col('payrolls').where('adminEmail','==',me()).onSnapshot(s=>{PAYH=mk(s).sort((a,b)=>(b.receivedAt||0)-(a.receivedAt||0));upd('clock')},er))}
+ if(ad){unsub.push(col('payRates').where('adminEmail','==',me()).onSnapshot(s=>{PRA=mk(s);upd('staff','clock','pay')},er));unsub.push(col('payrolls').where('adminEmail','==',me()).onSnapshot(s=>{PAYH=mk(s).sort((a,b)=>(b.receivedAt||0)-(a.receivedAt||0));upd('clock')},er))}
  else{unsub.push(db.collection('payRates').doc(U.email).onSnapshot(s=>{PRM=s.exists?s.data():null;upd('clock')},e=>console.warn('payRates',e.code)));unsub.push(col('payrolls').where('email','==',U.email).onSnapshot(s=>{PAYH=mk(s).sort((a,b)=>(b.receivedAt||0)-(a.receivedAt||0));upd('clock')},e=>console.warn('payrolls',e.code)))}
  unsub.push(col('custChats').where('adminEmail','==',me()).onSnapshot(s=>{const old=Object.fromEntries(CC.map(c=>[c.id,c.assignee+'|'+c.lastAt]));CC=mk(s).sort((a,b)=>(b.lastAt||0)-(a.lastAt||0));
   if(CCL)CC.filter(c=>c.unreadStaff&&c.assignee===U.email&&old[c.id]!==c.assignee+'|'+c.lastAt).forEach(c=>notify('msg','Customer · '+(c.customerName||'Customer'),c.lastText||'New message',()=>{tab='desk';deskSub='cc';ccOpen=c.id;render()}));
@@ -825,7 +834,12 @@ function start(){
  unsub.push(db.collection('loyaltyCfg').doc(me()).onSnapshot(s=>{LC=s.data()||{};cuRefresh()},()=>{}));
  unsub.push(col('loyalty').where('adminEmail','==',me()).onSnapshot(s=>{LY=mk(s);cuRefresh()},()=>{}));
  if(isMgr())unsub.push(col('custVerify').where('adminEmail','==',me()).onSnapshot(s=>{CV=mk(s);cuRefresh()},()=>{}));
- if(!ad&&isMgr())unsub.push(col('attendance').where('adminEmail','==',me()).onSnapshot(s=>attSnap(mk(s)),er));
+ if(!ad&&(isMgr()||isPay()))unsub.push(col('attendance').where('adminEmail','==',me()).onSnapshot(s=>attSnap(mk(s)),er));
+ unsub.push(col('holidays').where('adminEmail','==',me()).onSnapshot(s=>{HOL=mk(s);upd('biz','pay','clock')},e=>console.warn('holidays',e.code)));
+ unsub.push((isPay()?col('payslips').where('adminEmail','==',me()):col('payslips').where('email','==',U.email)).onSnapshot(slipSnap,e=>console.warn('payslips',e.code)));
+ if(!ad)unsub.push(db.collection('payouts').doc(U.email).onSnapshot(s=>{MYPO=s.exists?{id:s.id,...s.data()}:null;upd('clock','pay')},e=>console.warn('payouts',e.code)));
+ if(isPay())unsub.push(col('payouts').where('adminEmail','==',me()).onSnapshot(s=>{PAYOUTS=mk(s);upd('pay','clock')},e=>console.warn('payouts',e.code)));
+ if(isPay()&&!ad)unsub.push(col('payRates').where('adminEmail','==',me()).onSnapshot(s=>{PRA=mk(s);upd('pay','clock')},e=>console.warn('payRates',e.code)));
  unsub.push(col('notices').where('to','==',U.email).onSnapshot(s=>{const old=new Set(NTC.map(x=>x.id)),first=!SEEN.n;SEEN.n=1;NTC=mk(s).sort((a,b)=>(b.timestamp||0)-(a.timestamp||0));
   if(!first)NTC.filter(x=>!old.has(x.id)).forEach(x=>notify('task',x.title||'Update from your manager',x.text,()=>{tab=tabs().some(z=>z[0]==='team')?'team':'clock';render()}));upd('clock','team')},()=>{}));
  if(!ad)unsub.push(db.collection('staff').doc(U.email).onSnapshot(s=>{if(!s.exists)return;const d=s.data();
@@ -843,7 +857,7 @@ function start(){
 function tabs(){const t=[['reg','cart','Register'],['desk','bell','Customer desk'],['fin','receipt',isMgr()?'Sales & finance':'Sales & expenses']];
  if(isMgr())t.push(['prod','box','Products']);else t.push(['stock','box','Stock']);
  if(isAd())t.push(['store','store','Online store']);
- t.push(['team','users',isAd()?'Team & time clock':'Time clock']);return t}
+ t.push(['team','users',isAd()?'Team & time clock':isPay()?'Time clock & payroll':'Time clock']);return t}
 const pend=()=>O.filter(o=>!['Completed','Task created'].includes(o.status));
 function nav(){nav0();try{const n=pend().length+myOpen().length+unreadN();document.title=(n?'('+n+') ':'')+'JIA Workspace'}catch(e){}}
 function nav0(){const b=k=>k==='desk'?ccUnread()+pend().length+myOpen().length+resOpen().length+qWait().length:k==='res'?resOpen().length:0;$('nav').innerHTML=tabs().map(t=>`<button class="nv ${tab===t[0]?'on':''}" data-t="${t[0]}" onclick="tab='${t[0]}';render()" title="${t[2]}" aria-label="${t[2]}"><span>${ic(t[1],22)}</span>${b(t[0])?`<span class="bd">${b(t[0])}</span>`:''}</button>`).join('')}
@@ -1084,12 +1098,12 @@ function zread(){const d0=new Date();d0.setHours(0,0,0,0);const a=S.filter(s=>s.
 /* ---------- stock ---------- */
 function vStock(){return`<div class="card wrap">${canAdd()?`<div class="act" style="margin:0 0 12px;flex-wrap:wrap"><button class="pri" style="flex:none" onclick="prodM('')">${ic('plus',15)} New product</button><button class="ghost ib" onclick="scanNew()" aria-label="Scan to add" title="Scan to add">${ic('scan',20)}</button></div>`:''}<p class="mu" style="margin-top:0">Products are managed by your manager or owner. Stock here updates live after every sale.</p><table><tr><th>Item</th><th>Category</th><th>Price</th><th>Stock</th></tr>${P.map(p=>`<tr data-pid="${p.id}"><td><b>${esc(p.name)}</b>${pmeta(p)}</td><td>${esc(pcat(p))}</td><td>${fmt(p.price)}${unitOf(p)?' / '+esc(unitOf(p)):''}</td><td class="${trk(p)&&p.stock<=lowAt(p)?'low':''}">${trk(p)?qf(p.stock,unitOf(p))+(p.stock<=lowAt(p)?' ⚠ low':''):(SVC(p)?'Service':'—')}</td></tr>`).join('')||'<tr><td colspan="4" class="mu">No products yet.</td></tr>'}</table></div>`}
 /* ---------- time clock ---------- */
-function vClock(){if(isAd())return teamClock()+payTeam();const c=A.find(x=>x.id===U.email+'_'+day())||{};
+function vClock(){if(isAd())return teamClock();const c=A.find(x=>x.id===U.email+'_'+day())||{};
  const st=!c.timeIn?'Not clocked in':c.timeOut?'Clocked out':c.lunchStart&&!c.lunchEnd?'On lunch':c.breakStart&&!c.breakEnd?'On break':'Working';
  const b=(a,l,on,cls)=>`<button class="${cls||'ghost'}" ${on?'':'disabled'} onclick="att('${a}')">${l}</button>`,w=st==='Working';
  return`${noticeCard()}<div class="card"><h3 style="margin:0 0 4px">${st}</h3><div class="mu">${new Date().toLocaleDateString('en-PH',{weekday:'long',month:'long',day:'numeric'})}</div>
  <div class="act" style="flex-wrap:wrap">${b('in','Time in',!c.timeIn,'pri')}${b('lunchS','Start lunch',w&&!c.lunchStart)}${b('lunchE','End lunch',st==='On lunch')}${b('breakS','Start break',w&&!c.breakStart)}${b('breakE','End break',st==='On break')}${b('out','Time out',w,'dg')}</div></div>
- <div class="card wrap" style="margin-top:14px"><table><tr><th>Date</th><th>In</th><th>Lunch</th><th>Break</th><th>Out</th><th>Hours</th></tr>${A.slice(0,14).map(x=>`<tr><td>${esc(x.date)}</td><td>${tm(x.timeIn)}</td><td>${tm(x.lunchStart)}–${tm(x.lunchEnd)}</td><td>${tm(x.breakStart)}–${tm(x.breakEnd)}</td><td>${tm(x.timeOut)}</td><td>${x.totalMs?(x.totalMs/36e5).toFixed(2):'—'}${x.editedBy?` <span class="st cx" title="${esc((x.editedByName||'')+': '+(x.editNote||''))}">edited</span>`:''}</td></tr>`).join('')||'<tr><td colspan="6" class="mu">No records yet.</td></tr>'}</table></div>`+payMine()+teamClock()+payTeam()}
+ <div class="card wrap" style="margin-top:14px"><table><tr><th>Date</th><th>In</th><th>Lunch</th><th>Break</th><th>Out</th><th>Hours</th></tr>${A.slice(0,14).map(x=>`<tr><td>${esc(x.date)}</td><td>${tm(x.timeIn)}</td><td>${tm(x.lunchStart)}–${tm(x.lunchEnd)}</td><td>${tm(x.breakStart)}–${tm(x.breakEnd)}</td><td>${tm(x.timeOut)}</td><td>${x.totalMs?(x.totalMs/36e5).toFixed(2):'—'}${x.editedBy?` <span class="st cx" title="${esc((x.editedByName||'')+': '+(x.editNote||''))}">edited</span>`:''}</td></tr>`).join('')||'<tr><td colspan="6" class="mu">No records yet.</td></tr>'}</table></div>`+payMine()+teamClock()}
 async function att(a){if(isAd())return;if(!devOK(U)){toast('This device is not approved for your account.');auth.signOut();return}const c=A.find(x=>x.id===U.email+'_'+day())||{},n=Date.now(),u={email:U.email,name:U.name,adminEmail:me(),date:day()};
  if(a==='in')u.timeIn=n;if(a==='lunchS')u.lunchStart=n;if(a==='lunchE')u.lunchEnd=n;if(a==='breakS')u.breakStart=n;if(a==='breakE')u.breakEnd=n;
  if(a==='out'){u.timeOut=n;u.totalMs=Math.max(0,n-c.timeIn-(c.lunchEnd&&c.lunchStart?c.lunchEnd-c.lunchStart:0)-(c.breakEnd&&c.breakStart?c.breakEnd-c.breakStart:0))}
@@ -1365,7 +1379,7 @@ function delProd(id){ask('Delete this product?',null,async()=>{try{await db.coll
 const brOpts=(bz,sel)=>((B.find(b=>b.name===bz)||{}).branches||[U.branch||'Main Branch']).map(b=>`<option ${b===sel?'selected':''}>${esc(b)}</option>`).join('');
 function vStaff(){return`<div class="card wrap"><div class="act" style="margin:0 0 12px"><button class="pri" style="flex:none" onclick="staffM('')">${ic('plus',15)} Add employee</button></div><table><tr><th>Name</th><th>Email</th><th>Role</th><th>Business</th><th>Branch</th><th>Status</th><th>Access</th><th></th></tr>${ST.map(s=>{const on=String(s.status||'Active').toLowerCase()==='active';return`<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.email)}</td><td>${esc(roleLabel(s.role))}</td><td>${esc(s.business)}</td><td>${esc(s.branch)}</td><td class="${on?'ok':'low'}">${esc(s.status||'Active')}</td><td>${s.chatEnabled===false?'<span class="st cx">Chat off</span> ':''}${s.canAddProducts===true?'<span class="st ip">Adds products</span>':''}</td><td>${s.email===U.email?'':`<button class="ghost" onclick="staffM('${s.id}')">Edit</button> <button onclick="togStaff('${s.id}')">${on?'Deactivate':'Activate'}</button> <button onclick="togChat('${s.id}')">${s.chatEnabled===false?'Enable chat':'Disable chat'}</button>`}</td></tr>`}).join('')||'<tr><td colspan="8" class="mu">No employees yet.</td></tr>'}</table></div>`}
 function staffM(id){if(!B.length)return toast('Create a business first (Businesses tab).');const s=id?ST.find(x=>x.id===id):{name:'',role:'Cashier',business:BIZ,branch:''};TDV=(s.devices||[]).map(d=>({...d}));
- openM(`<h3>${id?'Edit':'Add'} employee</h3><label>Full name</label><input id="t1" value="${esc(s.name)}"><label>Job title (optional)</label><input id="t12" maxlength="40" placeholder="e.g. Head cashier, Barista" value="${esc(s.title||'')}">${id?'':'<label>Login email</label><input id="t2" type="email"><label>Password (6+ characters)</label><input id="t3" type="password">'}<label>Role</label><select id="t4">${['Cashier','Manager'].map(r=>`<option ${r===s.role?'selected':''}>${r}</option>`).join('')}</select><label>Business</label><select id="t5" onchange="$('t6').innerHTML=brOpts(this.value)">${B.map(b=>`<option ${b.name===s.business?'selected':''}>${esc(b.name)}</option>`).join('')}</select><label>Branch</label><select id="t6">${brOpts(s.business||B[0].name,s.branch)}</select><div class="two"><div><label>Hourly rate</label><input id="t9" type="number" inputmode="decimal" min="0" step="0.01" value="${esc((PRA.find(x=>x.id===s.email)||{}).rate||'')}"></div><div><label>Hourly OT rate</label><input id="t10" type="number" inputmode="decimal" min="0" step="0.01" value="${esc((PRA.find(x=>x.id===s.email)||{}).otRate||'')}"></div></div><label>OT starts after (hours per day)</label><input id="t11" type="number" min="1" max="24" step="0.5" value="${esc((PRA.find(x=>x.id===s.email)||{}).otAfter||8)}"><label style="display:flex;gap:8px;align-items:center;color:var(--tx)"><input id="t7" type="checkbox" style="width:auto;min-height:0" ${s.chatEnabled!==false?'checked':''}> Can use chat</label><label style="display:flex;gap:8px;align-items:center;color:var(--tx)"><input id="t8" type="checkbox" style="width:auto;min-height:0" ${s.canAddProducts===true?'checked':''}> Can add new products</label><div class="card" style="margin:10px 0;padding:12px"><label style="display:flex;gap:8px;align-items:center;color:var(--tx);margin-top:0"><input id="t13" type="checkbox" style="width:auto;min-height:0" ${s.deviceLock===true?'checked':''}> Lock login to approved devices</label><p class="mu" style="margin:4px 0 8px;font-size:12px">When on, this employee can only sign in and clock in on devices you approve, even if they know the password. This device: ${esc(devName())}.</p><div id="t14"></div></div>
+ openM(`<h3>${id?'Edit':'Add'} employee</h3><label>Full name</label><input id="t1" value="${esc(s.name)}"><label>Job title (optional)</label><input id="t12" maxlength="40" placeholder="e.g. Head cashier, Barista" value="${esc(s.title||'')}">${id?'':'<label>Login email</label><input id="t2" type="email"><label>Password (6+ characters)</label><input id="t3" type="password">'}<label>Role</label><select id="t4">${['Cashier','Manager','Payroll'].map(r=>`<option ${r===s.role?'selected':''}>${r}</option>`).join('')}</select><label>Business</label><select id="t5" onchange="$('t6').innerHTML=brOpts(this.value)">${B.map(b=>`<option ${b.name===s.business?'selected':''}>${esc(b.name)}</option>`).join('')}</select><label>Branch</label><select id="t6">${brOpts(s.business||B[0].name,s.branch)}</select><div class="two"><div><label>Hourly rate</label><input id="t9" type="number" inputmode="decimal" min="0" step="0.01" value="${esc((PRA.find(x=>x.id===s.email)||{}).rate||'')}"></div><div><label>Hourly OT rate</label><input id="t10" type="number" inputmode="decimal" min="0" step="0.01" value="${esc((PRA.find(x=>x.id===s.email)||{}).otRate||'')}"></div></div><label>OT starts after (hours per day)</label><input id="t11" type="number" min="1" max="24" step="0.5" value="${esc((PRA.find(x=>x.id===s.email)||{}).otAfter||8)}"><label style="display:flex;gap:8px;align-items:center;color:var(--tx)"><input id="t7" type="checkbox" style="width:auto;min-height:0" ${s.chatEnabled!==false?'checked':''}> Can use chat</label><label style="display:flex;gap:8px;align-items:center;color:var(--tx)"><input id="t8" type="checkbox" style="width:auto;min-height:0" ${s.canAddProducts===true?'checked':''}> Can add new products</label><div class="card" style="margin:10px 0;padding:12px"><label style="display:flex;gap:8px;align-items:center;color:var(--tx);margin-top:0"><input id="t13" type="checkbox" style="width:auto;min-height:0" ${s.deviceLock===true?'checked':''}> Lock login to approved devices</label><p class="mu" style="margin:4px 0 8px;font-size:12px">When on, this employee can only sign in and clock in on devices you approve, even if they know the password. This device: ${esc(devName())}.</p><div id="t14"></div></div>
  <div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="saveStaff('${id}')">Save</button></div>`);devUI()}
 async function saveStaff(id){const n=$('t1').value.trim(),role=$('t4').value,bz=$('t5').value,br=$('t6').value;if(!n)return toast('Name is required');
  const rt=Number($('t9').value)||0,ot=Number($('t10').value)||0,oa=Number($('t11').value)||8;if(rt<0||ot<0)return toast('Rates cannot be negative');
@@ -1378,7 +1392,7 @@ async function saveStaff(id){const n=$('t1').value.trim(),role=$('t4').value,bz=
   closeM()}catch(e){toast(fmsg(e))}}
 async function togStaff(id){const s=ST.find(x=>x.id===id),on=String(s.status||'Active').toLowerCase()==='active';try{await db.collection('staff').doc(id).update({status:on?'Inactive':'Active'})}catch(e){toast(fmsg(e))}}
 /* businesses */
-function vBiz(){return`<div class="act" style="margin:0 0 12px"><button class="pri" style="flex:none" onclick="bizM()">${ic('plus',15)} New business</button></div><div class="cols">${B.map(b=>`<div class="card"><h3>${esc(b.name)}</h3><p class="mu">${esc(b.description||'')}</p><div class="chips" style="flex-wrap:wrap">${(b.branches||[]).map(x=>`<span class="pill ghost">${esc(x)}</span>`).join('')}</div><div class="act"><button class="ghost" onclick="brM('${b.id}')">${ic('plus',15)} Branch</button><button class="dg" onclick="delBiz('${b.id}')">Delete</button></div></div>`).join('')||'<p class="mu">No businesses yet.</p>'}</div>`}
+function vBiz(){return`<div class="act" style="margin:0 0 12px"><button class="pri" style="flex:none" onclick="bizM()">${ic('plus',15)} New business</button></div><div class="cols">${B.map(b=>`<div class="card"><h3>${esc(b.name)}</h3><p class="mu">${esc(b.description||'')}</p><div class="chips" style="flex-wrap:wrap">${(b.branches||[]).map(x=>`<span class="pill ghost">${esc(x)}</span>`).join('')}</div><div class="act"><button class="ghost" onclick="brM('${b.id}')">${ic('plus',15)} Branch</button><button class="dg" onclick="delBiz('${b.id}')">Delete</button></div></div>`).join('')||'<p class="mu">No businesses yet.</p>'}</div>`+holCal()}
 function bizM(){openM(`<h3>New business</h3><label>Business name</label><input id="b1"><label>Description</label><input id="b2"><label>First branch</label><input id="b3" placeholder="Main Branch"><div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="saveBiz()">Create</button></div>`)}
 async function saveBiz(){const n=$('b1').value.trim();if(!n)return toast('Name is required');if(B.some(b=>b.name.toLowerCase()===n.toLowerCase()))return toast('That business already exists');
  try{await db.collection('businesses').add({name:n,description:$('b2').value.trim(),branches:[$('b3').value.trim()||'Main Branch'],adminEmail:U.email,createdAt:FV.serverTimestamp()});closeM()}catch(e){toast(fmsg(e))}}
@@ -1867,35 +1881,9 @@ async function ccReassignGo(){const c=CC.find(x=>x.id===ccOpen),em=$('ccr').valu
 let PRA=[],PRM=null,PAYH=[];
 /* sale price: saleType 'amt' (price off) or 'pct' (% off) + saleVal, set in the Store catalog; used by the register and the online store */
 const ep=x=>{const p=Number(x.price)||0,v=Number(x.saleVal)||0;if(!v||!x.saleType)return p;return Math.max(0,Math.round((x.saleType==='pct'?p*(1-Math.min(100,v)/100):p-v)*100)/100)};
-function vTeam(){const subs=isAd()?[['clock','Time clock & payroll'],['staff','Employees'],['biz','Businesses']]:[];
+function vTeam(){const subs=isAd()?[['clock','Time clock'],['pay','Payroll'],['staff','Employees'],['biz','Businesses']]:isPay()?[['clock','My time clock'],['pay','Payroll']]:[];
  if(!subs.some(x=>x[0]===teamSub))teamSub='clock';
- return(subs.length?`<div class="chips" style="margin:0 0 12px">${subs.map(x=>`<button class="${teamSub===x[0]?'on':''}" onclick="teamSub='${x[0]}';render()">${x[1]}</button>`).join('')}</div>`:'')+({clock:vClock,staff:vStaff,biz:vBiz}[teamSub])()}
-const payOf=(email,pr)=>{const rate=Number(pr.rate)||0,ot=Number(pr.otRate)||0,lim=Number(pr.otAfter)||8,from=Number(pr.payStart)||0;
- const R=(email===U.email&&!isAd()?A:AA).filter(x=>x.email===email&&x.timeOut&&Number(x.totalMs)>0&&(x.timeIn||0)>=from);let reg=0,o=0;
- R.forEach(x=>{const h=x.totalMs/36e5;reg+=Math.min(h,lim);o+=Math.max(0,h-lim)});
- return{rate,otRate:ot,lim,from,days:R.length,reg,ot:o,regPay:reg*rate,otPay:o*ot,total:reg*rate+o*ot}};
-const fdt=ms=>ms?new Date(ms).toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'}):'—';
-function payMine(){if(isAd())return'';
- if(!PRM)return`<div class="card" style="margin-top:14px"><h3 style="margin:0 0 4px">Payroll</h3><p class="mu" style="margin:0">Your hourly rate has not been set yet. Ask your owner to add it.</p></div>`;
- const p=payOf(U.email,PRM);
- return`<div class="card" style="margin-top:14px"><h3 style="margin:0 0 4px">Payroll</h3><div class="mu">Pay period started ${fdt(p.from)} · counts until you mark your payroll as received</div>
- <div class="row" style="margin-top:8px"><span>Regular hours (${p.days} day${p.days===1?'':'s'})</span><b>${p.reg.toFixed(2)} h × ${fmt(p.rate)} = ${fmt(p.regPay)}</b></div>
- <div class="row"><span>Overtime (over ${p.lim} h a day)</span><b>${p.ot.toFixed(2)} h × ${fmt(p.otRate)} = ${fmt(p.otPay)}</b></div>
- <div class="row" style="margin-top:6px"><b>Total to receive</b><span class="tot">${fmt(p.total)}</span></div>
- <div class="act"><button class="pri" ${p.total>0?'':'disabled'} onclick="recvM()">Received payroll</button></div>
- ${PAYH.length?`<h4 style="margin:14px 0 6px">Past payrolls</h4><table><tr><th>Received</th><th>Period</th><th>Hours</th><th>Amount</th></tr>${PAYH.slice(0,12).map(x=>`<tr><td>${fdt(x.receivedAt)}</td><td>${fdt(x.from)} – ${fdt(x.to)}</td><td>${(x.regHours||0).toFixed(2)} + ${(x.otHours||0).toFixed(2)} OT</td><td>${fmt(x.total)}</td></tr>`).join('')}</table>`:''}</div>`}
-function recvM(){if(!PRM)return;const p=payOf(U.email,PRM);if(!(p.total>0))return toast('Nothing to receive yet.');
- openM(`<h3>Did you receive your payroll?</h3><p class="mu">Period ${fdt(p.from)} to today</p><div class="row"><span>Regular ${p.reg.toFixed(2)} h</span><b>${fmt(p.regPay)}</b></div><div class="row"><span>Overtime ${p.ot.toFixed(2)} h</span><b>${fmt(p.otPay)}</b></div><div class="row"><b>Total</b><span class="tot">${fmt(p.total)}</span></div><p class="mu" style="margin-top:8px">Tap <b>Yes</b> only if you were already paid this amount. Your next pay period will start right now.</p><div class="act"><button class="ghost" onclick="closeM()">No</button><button class="pri" id="rcy" onclick="recvGo()">Yes, I received it</button></div>`,1)}
-async function recvGo(){const b=$('rcy');if(b){if(b.disabled)return;b.disabled=true}if(!PRM)return;const p=payOf(U.email,PRM);if(!(p.total>0)){closeM();return}const now=Date.now();
- try{if(!navigator.onLine)throw Error('Reconnect to the internet to confirm your payroll.');const bt=db.batch();
-  bt.set(db.collection('payrolls').doc(),{adminEmail:me(),email:U.email,name:U.name||U.email,from:p.from,to:now,days:p.days,regHours:p.reg,otHours:p.ot,rate:p.rate,otRate:p.otRate,regPay:p.regPay,otPay:p.otPay,total:p.total,receivedAt:now});
-  bt.update(db.collection('payRates').doc(U.email),{payStart:now});await bt.commit();closeM();toast('Payroll marked as received')}catch(e){if(b)b.disabled=false;toast(fmsg(e))}}
-function payTeam(){if(!isAd())return'';
- const rows=ST.map(s=>{const pr=PRA.find(x=>x.id===s.email);if(!pr)return`<tr><td><b>${esc(s.name)}</b></td><td colspan="6" class="mu">No rate set. Tap Edit on the Employees tab.</td></tr>`;const p=payOf(s.email,pr);
-  return`<tr><td><b>${esc(s.name)}</b></td><td>${fmt(p.rate)} / ${fmt(p.otRate)}</td><td>${fdt(p.from)}</td><td>${p.reg.toFixed(2)}</td><td>${p.ot.toFixed(2)}</td><td><b>${fmt(p.total)}</b></td><td></td></tr>`}).join('');
- return`<h3 style="margin:18px 0 8px">Payroll (accrued, not yet received)</h3><div class="card wrap"><p class="mu" style="margin:0 0 8px">Calculated from time-clock hours since each employee's last confirmed payroll (or their start). Employees confirm receipt on their own Time clock tab.</p><table><tr><th>Employee</th><th>Rate / OT rate per hour</th><th>Period start</th><th>Reg h</th><th>OT h</th><th>Due</th><th></th></tr>${rows||'<tr><td colspan="7" class="mu">No employees yet.</td></tr>'}</table></div>
- <h3 style="margin:18px 0 8px">Payroll received</h3><div class="card wrap"><table><tr><th>Received</th><th>Employee</th><th>Period</th><th>Hours</th><th>Amount</th></tr>${PAYH.slice(0,40).map(x=>`<tr><td>${fdt(x.receivedAt)}</td><td>${esc(x.name||x.email)}</td><td>${fdt(x.from)} – ${fdt(x.to)}</td><td>${(x.regHours||0).toFixed(2)} + ${(x.otHours||0).toFixed(2)} OT</td><td>${fmt(x.total)}</td></tr>`).join('')||'<tr><td colspan="5" class="mu">Nothing received yet.</td></tr>'}</table></div>`}
-
+ return(subs.length?`<div class="chips" style="margin:0 0 12px">${subs.map(x=>`<button class="${teamSub===x[0]?'on':''}" onclick="teamSub='${x[0]}';render()">${x[1]}</button>`).join('')}</div>`:'')+({clock:vClock,staff:vStaff,biz:vBiz,pay:vPay}[teamSub])()}
 /* ================= sales + expenses + reports (with employee salaries) ================= */
 function vFin(){const subs=[['sales','Sales'],['exp','Expenses']].concat(isMgr()?[['rep','Reports & profit']]:[]);if(!subs.some(x=>x[0]===finSub))finSub='sales';
  return`<div class="chips" style="margin:0 0 12px">${subs.map(x=>`<button class="${finSub===x[0]?'on':''}" onclick="finSub='${x[0]}';render()">${x[1]}</button>`).join('')}</div>`+({sales:vSales,exp:vExp,rep:vRep}[finSub])()}
@@ -2324,7 +2312,7 @@ function startPresence(){clearInterval(BEAT);PRS={};ATTSIG='';
  beat(true)}
 function attSnap(L){PRS={};L.filter(x=>x.kind==='presence').forEach(x=>PRS[x.email]=x);
  const R=L.filter(x=>x.kind!=='presence'),sig=JSON.stringify(R);AA=R;
- if(sig!==ATTSIG){ATTSIG=sig;upd('clock','staff')}else liveUI()}
+ if(sig!==ATTSIG){ATTSIG=sig;upd('clock','staff','pay')}else liveUI()}
 function liveUI(){if($('tcl'))tcList();if($('stl'))stList()}
 const isOnline=em=>{const p=PRS[em];return!!p&&p.online!==false&&Date.now()-p.lastSeen<ONLINE_MS};
 function liveTxt(em){const p=PRS[em],on=isOnline(em);return`<span class="dot ${on?'ok':'off'}"></span> ${on?'<span class="ok">Online</span>':p?'Last seen '+esc(tmd(p.lastSeen)):'Offline'}`}
@@ -2599,10 +2587,26 @@ function tgGuides(){
   {s:'#b1',info:1,at:bizForm,ti:'Name your business',tip:'Type the business name. Products, staff and reports follow the business you pick at the top of the screen.'},
   {s:'#b3',info:1,at:bizForm,ti:'First branch',tip:'Every business starts with a branch, for example Main Branch. You can add more branches later.'},
   {s:mdc,at:bizForm,ti:'Close the form',tip:'Tap Cancel. You can create your real business whenever you are ready.',when:()=>!tgMo()}]);
+ add('holiday','Holiday pay calendar','Set holidays and how much extra employees earn','holiday calendar pay double extra premium special regular triple percent',isAd(),[
+  navS('team','Team & time clock'),
+  {s:tgChip('teamSub','biz'),go:tgGo(tgChip('teamSub','biz')),at:atTeam,skip:()=>tab==='team'&&teamSub==='biz',ti:'Open Businesses',tip:'Tap Businesses.'},
+  {s:'#hcal .cal-g',info:1,at:bizAt,ti:'Pick the holiday',tip:'Tap a date on the calendar. Holidays you set are highlighted and show the extra pay.'},
+  {s:'#hcal .cal-f',info:1,at:bizAt,ti:'Quick add',tip:'Tap Add Philippine holidays to add the fixed-date holidays for the year. Add moving holidays yourself.'},
+  {s:'#hcal',info:1,at:bizAt,ti:'Extra pay',tip:'When you tap a date you choose the extra pay: +30%, +100% (double), +200% (triple) or your own percent. It applies to every hour worked that day, overtime too.'}]);
+ const payAt=tgChain(atTeam,tgAtSub(()=>teamSub,'pay',tgChip('teamSub','pay'),'Payroll'));
+ add('payroll','Run payroll','Pick days or weeks, check hours, add deductions and send payslips','payroll salary pay period weeks days deductions payslip send overtime holiday sss philhealth',isPay(),[
+  navS('team',isAd()?'Team & time clock':'Time clock & payroll'),
+  {s:tgChip('teamSub','pay'),go:tgGo(tgChip('teamSub','pay')),at:atTeam,skip:()=>tab==='team'&&teamSub==='pay',ti:'Open Payroll',tip:'Tap Payroll.'},
+  {s:'#ppd',info:1,at:payAt,ti:'Choose the pay period',tip:'Set the start date and how many days or weeks you are paying. Quick buttons set common lengths.'},
+  {s:'#pbd',info:1,at:payAt,ti:'Hours are automatic',tip:'Each employee shows regular hours, overtime and holiday pay worked out from their time clock. Tap Deductions to add SSS, PhilHealth, cash advance and more, then Send payslip.'},
+  {s:'#psl',info:1,at:payAt,ti:'Send the salary',tip:'Sent payslips appear here. Employees enroll a payout method; once you really send the money, tap Salary sent and they are notified.'}]);
+ add('payout','Enroll a payout method','Choose how you receive your salary','payout salary cash gcash maya bank e-wallet payslip enroll',!isAd(),[
+  navS('team',isPay()?'Time clock & payroll':'Time clock'),
+  {s:'#pomc',info:1,at:isPay()?tgChain(atTeam,tgAtSub(()=>teamSub,'clock',tgChip('teamSub','clock'),'My time clock')):atTeam,ti:'Payout method',tip:'Tap Enroll payout method and choose Cash, E-wallet or Bank. Payroll sends your salary here and you get a notification when it is sent.'}]);
  add('clock','Time clock','Clock in, take breaks and clock out','time clock clock in out lunch break attendance hours payroll shift',true,isAd()?[
   navS('team','Team & time clock'),
-  {s:tgChip('teamSub','clock'),go:tgGo(tgChip('teamSub','clock')),at:atTeam,skip:()=>tab==='team'&&teamSub==='clock',ti:'Open Time clock & payroll',tip:'Tap Time clock & payroll.'},
-  {s:'#main .card',info:1,at:tgChain(atTeam,tgAtSub(()=>teamSub,'clock',tgChip('teamSub','clock'),'Time clock & payroll')),ti:'Live attendance',tip:'See who is working, on lunch or on break, fix time entries, and check payroll that is due.'}]:[
+  {s:tgChip('teamSub','clock'),go:tgGo(tgChip('teamSub','clock')),at:atTeam,skip:()=>tab==='team'&&teamSub==='clock',ti:'Open Time clock',tip:'Tap Time clock.'},
+  {s:'#main .card',info:1,at:tgChain(atTeam,tgAtSub(()=>teamSub,'clock',tgChip('teamSub','clock'),'Time clock')),ti:'Live attendance',tip:'See who is working, on lunch or on break, fix time entries, and check payroll that is due.'}]:[
   navS('team','Time clock'),
   {s:'button[onclick="att(\'in\')"]',info:1,at:atTeam,ti:'Your shift buttons',tip:'Tap Time in when your shift starts, Start lunch or Start break when you pause, and Time out when you finish. Your hours are used for payroll.'}]);
  add('chat','Messages','Chat with your team or support','chat message team support photo send',!hidden('cf'),[
@@ -2689,6 +2693,174 @@ function tgPlace(){const p=$('tgp'),r=$('tgr'),bk=document.querySelectorAll('#to
 addEventListener('resize',()=>TG&&tgPlace());addEventListener('scroll',()=>TG&&tgPlace(),true);
 document.addEventListener('click',e=>{if(!TG||TG.mv||TG.view!=='step'||TG.busy||!e.target.closest||e.target.closest('#tour'))return;const s=TG.S[TG.i];if(!s||s.info||s.when||!s.s||tgAt(s)!==true)return;const el=tgFind(s.s);if(el&&el.contains(e.target))tgDone()},true);
 addEventListener('keydown',e=>{if(!TG||e.key!=='Escape')return;e.preventDefault();if(TG.view==='pick')tgEnd('closed');else tgTopics()});
+
+/* ================= v15: holiday calendar, payroll runs, payout methods ================= */
+let HOL=[],SL=[],PAYOUTS=[],MYPO=null,PAYSET=null,PAYDED=null,HY=0,HM=-1,dedDraft=[],dedFor=null,POD={method:'cash'};
+const isPay=()=>!!U&&(isAd()||/payroll/i.test(U.role||''));
+const r2=n=>Math.round((Number(n)||0)*100+(Number(n)<0?-1e-9:1e-9))/100;
+const z2=n=>String(n).padStart(2,'0');
+const pD=s=>new Date(s+'T00:00:00'),addDays=(s,n)=>{const d=pD(s);d.setDate(d.getDate()+n);return dstr(d)};
+const fD=s=>s?pD(s).toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'}):'—';
+const fx=n=>String(Math.round((Number(n)||0)*100)/100);
+const MNAMES=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const holMap=()=>{const m={};HOL.forEach(h=>{if(h.date)m[h.date]=h});return m};
+const holMult=h=>1+Math.max(0,Number(h&&h.extra)||0)/100;
+
+/* ---- the pay maths: hours come from the time clock, overtime is over the daily limit, holidays add extra pay on every hour worked that day ---- */
+function payCalc(email,fromD,toD,pr,recs){
+ const rate=Number(pr&&pr.rate)||0,otRate=Number(pr&&pr.otRate)||0,lim=Number(pr&&pr.otAfter)||8,hm=holMap();
+ const R=recs.filter(x=>x.email===email&&x.date&&x.date>=fromD&&x.date<=toD&&x.timeOut&&Number(x.totalMs)>0).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+ const days=[];let reg=0,ot=0,holH=0,holRaw=0;
+ R.forEach(x=>{const h=r2(x.totalMs/36e5),rg=r2(Math.min(h,lim)),o=r2(h-rg),hd=hm[x.date],m=hd?holMult(hd):1;
+  days.push({date:x.date,h,reg:rg,ot:o,hol:hd?String(hd.name||'Holiday'):'',extra:hd?Number(hd.extra)||0:0});
+  reg+=rg;ot+=o;if(hd){holH+=h;holRaw+=(rg*rate+o*otRate)*(m-1)}});
+ reg=r2(reg);ot=r2(ot);const regPay=r2(reg*rate),otPay=r2(ot*otRate),holPay=r2(holRaw);
+ return{rate,otRate,lim,days,nDays:days.length,reg,ot,holH:r2(holH),regPay,otPay,holPay,gross:r2(regPay+otPay+holPay)}}
+
+/* ---- holiday calendar (Businesses tab) ---- */
+function holCal(){if(!isAd())return'';const t=new Date();if(HM<0){HY=t.getFullYear();HM=t.getMonth()}
+ const hm=holMap(),first=new Date(HY,HM,1).getDay(),dim=new Date(HY,HM+1,0).getDate(),today=dstr(t);
+ let g=['S','M','T','W','T','F','S'].map(x=>`<span>${x}</span>`).join('');for(let k=0;k<first;k++)g+='<span></span>';
+ for(let d=1;d<=dim;d++){const v=HY+'-'+z2(HM+1)+'-'+z2(d),h=hm[v];g+=`<button type="button" class="${h?'hl':''} ${v===today?'td':''}" onclick="holM('${v}')" ${h?`title="${esc(h.name||'Holiday')}"`:''}>${d}${h?`<small>+${fx(h.extra)}%</small>`:''}</button>`}
+ const pre=HY+'-'+z2(HM+1),L=HOL.filter(h=>h.date&&h.date.startsWith(pre)).sort((a,b)=>a.date<b.date?-1:1);
+ return`<div class="card hcal" id="hcal" style="margin-top:14px"><h3 style="margin:0 0 4px">Holiday calendar</h3><p class="mu" style="margin:0 0 10px">Tap a date to make it a holiday and choose the extra pay. Every hour an employee works that day, overtime too, earns the extra.</p>
+ <div class="cal-h"><button type="button" class="ghost ib" onclick="holNav(-1)" aria-label="Previous month">${ic('left',20)}</button><b>${MNAMES[HM]} ${HY}</b><button type="button" class="ghost ib" onclick="holNav(1)" aria-label="Next month" style="transform:scaleX(-1)">${ic('left',20)}</button></div><div class="cal-g">${g}</div>
+ <div class="cal-f"><button type="button" class="ghost" style="flex:1" onclick="holNav(0)">Today</button><button type="button" class="ghost" style="flex:1" onclick="holPH()">Add Philippine holidays ${HY}</button></div>
+ <div style="margin-top:10px">${L.map(h=>`<div class="row"><span><b>${esc(h.name||'Holiday')}</b><br><small class="mu">${fD(h.date)} · pay ×${fx(holMult(h))} (+${fx(h.extra)}%)</small></span><button type="button" class="ghost pill" onclick="holM('${h.date}')">Edit</button></div>`).join('')||'<p class="mu" style="margin:0">No holidays in '+MNAMES[HM]+'.</p>'}</div></div>`}
+function holNav(n){const t=new Date();if(n===0){HY=t.getFullYear();HM=t.getMonth()}else{HM+=n;if(HM<0){HM=11;HY--}if(HM>11){HM=0;HY++}}render()}
+function holM(date){if(!isAd())return;const h=holMap()[date],ex=h?Number(h.extra)||0:100;
+ openM(`<h3>${fD(date)}</h3><label>Holiday name</label><input id="h1" maxlength="40" placeholder="e.g. Christmas Day" value="${esc(h?h.name:'')}">
+ <label>Extra pay for every hour worked that day</label><div class="seg"><button type="button" onclick="$('h2').value=30;holPrev()">+30%</button><button type="button" onclick="$('h2').value=100;holPrev()">+100% double</button><button type="button" onclick="$('h2').value=200;holPrev()">+200% triple</button></div>
+ <label>Or type the extra percent</label><input id="h2" type="number" inputmode="decimal" min="0" max="500" step="1" value="${ex}" oninput="holPrev()"><p class="mu" id="h3" style="margin:6px 0 0"></p>
+ <div class="act">${h?`<button class="dg" onclick="holDel('${date}')">Remove</button>`:''}<button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="holSave('${date}')">Save</button></div>`);holPrev()}
+function holPrev(){const e=$('h3'),v=Number($('h2').value);if(!e)return;if(!(v>=0)){e.textContent='Enter 0 or more.';return}e.textContent='Pay is ×'+fx(1+v/100)+'. Example: '+fmt(100)+' an hour becomes '+fmt(r2(100*(1+v/100)))+' an hour.'}
+async function holSave(date){const n=$('h1').value.trim(),v=Number($('h2').value);if(!n)return toast('Enter the holiday name.');if(!(v>=0&&v<=500))return toast('Extra pay must be between 0 and 500%.');
+ try{await db.collection('holidays').doc(me()+'__'+date).set({adminEmail:me(),date,name:n,extra:Math.round(v*100)/100,updatedAt:Date.now()});closeM();toast('Holiday saved')}catch(e){toast(fmsg(e))}}
+function holDel(date){ask('Remove this holiday?',null,async()=>{try{await db.collection('holidays').doc(me()+'__'+date).delete();toast('Holiday removed')}catch(e){toast(fmsg(e))}},null,'Remove')}
+function holPH(){const y=HY,last=(()=>{const d=new Date(y,7,31);while(d.getDay()!==1)d.setDate(d.getDate()-1);return dstr(d)})();
+ const L=[['01-01',"New Year's Day",100],['04-09','Araw ng Kagitingan',100],['05-01','Labor Day',100],['06-12','Independence Day',100],[last.slice(5),'National Heroes Day',100],['11-30','Bonifacio Day',100],['12-25','Christmas Day',100],['12-30','Rizal Day',100],['08-21','Ninoy Aquino Day',30],['11-01',"All Saints' Day",30],['12-08','Feast of the Immaculate Conception',30],['12-24','Christmas Eve',30],['12-31',"New Year's Eve",30]].map(x=>({date:y+'-'+x[0],name:x[1],extra:x[2]})).filter(x=>!holMap()[x.date]);
+ if(!L.length)return toast('Those holidays are already on your calendar.');
+ ask('Add '+L.length+' fixed-date holidays for '+y+'? Regular holidays get +100% and special days +30%. Holy Week and other moving holidays are not included, so add them yourself and check the yearly government list.',null,async()=>{try{const b=db.batch();L.forEach(x=>b.set(db.collection('holidays').doc(me()+'__'+x.date),{adminEmail:me(),date:x.date,name:x.name,extra:x.extra,updatedAt:Date.now()}));await b.commit();toast('Holidays added')}catch(e){toast(fmsg(e))}},null,'Add')}
+
+/* ---- payout method (employee enrolls, payroll sends) ---- */
+const poOf=em=>isPay()?PAYOUTS.find(x=>x.id===em||x.email===em):(em===U.email?MYPO:null);
+const mask=s=>{s=String(s||'');return s.length>4?'••••'+s.slice(-4):s};
+const poLabel=p=>!p?'':p.method==='cash'?'Cash':p.method==='ewallet'?(p.provider||'E-wallet')+' '+mask(p.accNo):(p.bank||'Bank')+' '+mask(p.accNo);
+const poDetail=p=>p.method==='cash'?'<b>Cash</b><div class="mu">Hand the salary to the employee in person.</div>':p.method==='ewallet'?`<b>${esc(p.provider||'E-wallet')}</b><div>${esc(p.accName||'')}</div><div class="mu">${esc(p.accNo||'')}</div>`:`<b>${esc(p.bank||'Bank')}</b><div>${esc(p.accName||'')}</div><div class="mu">${esc(p.accNo||'')}</div>`;
+function poM(){const p=MYPO||{};POD={method:p.method||'cash',provider:p.provider||'GCash'};
+ openM(`<h3>How do you want your salary?</h3><p class="mu" style="margin:0 0 8px">Enroll once. Payroll sends your salary here and you get a notification when it is sent.</p><div class="seg" id="pos"></div><div id="pof"></div><div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="poSave()">Save</button></div>`);poFields()}
+function poSel(m){poKeep();POD.method=m;poFields()}
+function poKeep(){const g=k=>{const e=$(k);return e?e.value:''};POD.provider=g('po1')||POD.provider;POD.bank=g('po4')||POD.bank;POD.accName=g('po2')||POD.accName;POD.accNo=g('po3')||POD.accNo}
+function poFields(){const p=MYPO||{},m=POD.method,n=POD.accName??p.accName??U.name??'',no=POD.accNo??p.accNo??'';
+ $('pos').innerHTML=[['cash','Cash'],['ewallet','E-wallet'],['bank','Bank']].map(x=>`<button type="button" class="${m===x[0]?'on':''}" onclick="poSel('${x[0]}')">${x[1]}</button>`).join('');
+ $('pof').innerHTML=m==='cash'?'<p class="mu">You will receive your salary in cash from payroll.</p>':
+ (m==='ewallet'?`<label>E-wallet</label><select id="po1">${['GCash','Maya','Other'].map(x=>`<option ${x===(POD.provider||p.provider)?'selected':''}>${x}</option>`).join('')}</select>`:`<label>Bank name</label><input id="po4" maxlength="40" placeholder="e.g. BDO, BPI, UnionBank" value="${esc(POD.bank??p.bank??'')}">`)+
+ `<label>Account name</label><input id="po2" maxlength="60" value="${esc(n)}"><label>${m==='ewallet'?'Mobile number':'Account number'}</label><input id="po3" type="tel" inputmode="numeric" maxlength="24" value="${esc(no)}">`}
+async function poSave(){poKeep();const m=POD.method,d={adminEmail:me(),email:U.email,name:U.name||U.email,method:m,updatedAt:Date.now()};
+ if(m!=='cash'){const nm=(POD.accName||'').trim(),no=String(POD.accNo||'').replace(/[^\d]/g,'');if(!nm)return toast('Enter the account name.');
+  if(m==='ewallet'){if(no.length<10)return toast('Enter a valid mobile number.');d.provider=POD.provider||'GCash'}else{const bk=(POD.bank||'').trim();if(!bk)return toast('Enter the bank name.');if(no.length<6)return toast('Enter a valid account number.');d.bank=bk}
+  d.accName=nm;d.accNo=no}
+ try{await db.collection('payouts').doc(U.email).set(d);closeM();toast('Payout method saved')}catch(e){toast(fmsg(e))}}
+
+/* ---- employee: Time clock tab ---- */
+const fdt=ms=>ms?new Date(ms).toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'}):'—';
+const slChip=s=>s.status==='paid'?'<span class="chip ok">Paid</span>':'<span class="chip wn">Waiting for payment</span>';
+function payMine(){if(isAd())return'';const po=MYPO;
+ const mine=SL.filter(x=>x.email===U.email),last=mine.reduce((m,x)=>x.toD>m?x.toD:m,''),t=day();
+ let from=last?addDays(last,1):(PRM&&PRM.payStart?dstr(new Date(PRM.payStart)):t);if(from>t)from=t;
+ const c=PRM?payCalc(U.email,from,t,PRM,A):null,up=HOL.filter(h=>h.date>=t).sort((a,b)=>a.date<b.date?-1:1).slice(0,3);
+ return`<div class="card" id="pomc" style="margin-top:14px"><h3 style="margin:0 0 4px">Salary payout method</h3>${po?`<div class="row"><span>${esc(poLabel(po))}</span><button class="ghost pill" onclick="poM()">Change</button></div><p class="mu" style="margin:6px 0 0">Payroll sends your salary here and you will be notified.</p>`:`<p class="low" style="margin:0 0 8px">Not enrolled yet. Choose how you want to receive your salary.</p><button class="pri" onclick="poM()">Enroll payout method</button>`}</div>
+ <div class="card" style="margin-top:14px"><h3 style="margin:0 0 4px">Earned so far</h3>${c?`<div class="mu">${fD(from)} to today · calculated from your time clock</div>
+ <div class="row" style="margin-top:8px"><span>Regular (${c.nDays} day${c.nDays===1?'':'s'})</span><b>${c.reg.toFixed(2)} h × ${fmt(c.rate)} = ${fmt(c.regPay)}</b></div>
+ <div class="row"><span>Overtime (over ${c.lim} h a day)</span><b>${c.ot.toFixed(2)} h × ${fmt(c.otRate)} = ${fmt(c.otPay)}</b></div>
+ ${c.holPay>0?`<div class="row"><span>Holiday pay (${c.holH.toFixed(2)} h on holidays)</span><b>${fmt(c.holPay)}</b></div>`:''}
+ <div class="row" style="margin-top:6px"><b>Earned before deductions</b><span class="tot">${fmt(c.gross)}</span></div><p class="mu" style="margin:6px 0 0">Payroll adds any deductions when they send your payslip.</p>`:'<p class="mu" style="margin:0">Your hourly rate has not been set yet. Ask your owner to add it.</p>'}
+ ${up.length?`<h4 style="margin:12px 0 6px">Upcoming holidays</h4>${up.map(h=>`<div class="row"><span>${esc(h.name||'Holiday')}<br><small class="mu">${fD(h.date)}</small></span><b>+${fx(h.extra)}% pay</b></div>`).join('')}`:''}</div>
+ <div class="card" style="margin-top:14px"><h3 style="margin:0 0 4px">My payslips</h3>${mine.length?mine.slice(0,12).map(x=>`<div class="row"><span><b>${fD(x.fromD)} – ${fD(x.toD)}</b><br><small class="mu">Net ${fmt(x.net)}</small></span><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end">${slChip(x)}<button class="ghost pill" data-i="${esc(x.id)}" onclick="slipM(this.dataset.i)">View</button></span></div>`).join(''):'<p class="mu" style="margin:0">No payslips yet. Payroll sends one at the end of every pay period.</p>'}</div>`}
+
+/* ---- payslip view (saved or preview) ---- */
+function slipHtml(d){const dd=d.deductions||[];
+ return`<div class="mu" style="margin-bottom:6px">${esc(d.name||'')} · ${fD(d.fromD)} – ${fD(d.toD)}</div>
+ <div class="card wrap" style="padding:8px"><table><tr><th>Date</th><th>Hours</th><th>Reg</th><th>OT</th><th>Holiday</th></tr>${(d.days||[]).map(x=>`<tr><td>${fD(x.date)}</td><td>${x.h.toFixed(2)}</td><td>${x.reg.toFixed(2)}</td><td>${x.ot.toFixed(2)}</td><td>${x.hol?esc(x.hol)+' +'+fx(x.extra)+'%':''}</td></tr>`).join('')||'<tr><td colspan="5" class="mu">No hours in this period.</td></tr>'}</table></div>
+ <div class="row" style="margin-top:8px"><span>Regular ${d.regH.toFixed(2)} h × ${fmt(d.rate)}</span><b>${fmt(d.regPay)}</b></div>
+ <div class="row"><span>Overtime ${d.otH.toFixed(2)} h × ${fmt(d.otRate)}</span><b>${fmt(d.otPay)}</b></div>
+ ${d.holPay>0?`<div class="row"><span>Holiday pay (${d.holH.toFixed(2)} h)</span><b>${fmt(d.holPay)}</b></div>`:''}
+ <div class="row"><b>Gross pay</b><b>${fmt(d.gross)}</b></div>
+ ${dd.map(x=>`<div class="row"><span>${esc(x.label)}</span><b>−${fmt(x.amount)}</b></div>`).join('')}
+ ${dd.length?`<div class="row"><span>Total deductions</span><b>−${fmt(d.dedTotal)}</b></div>`:''}
+ <div class="row" style="margin-top:6px"><b>Net pay</b><span class="tot">${fmt(d.net)}</span></div>`}
+function slipM(id){const x=SL.find(y=>y.id===id);if(!x)return;
+ openM(`<h3>Payslip</h3>${slipHtml(x)}<p class="mu" style="margin:8px 0 0">${x.status==='paid'?'Salary sent '+fdt(x.paidAt)+(x.paidMethod?' via '+esc(x.paidMethod):'')+(x.ref?' · Ref '+esc(x.ref):''):'Waiting for payment from payroll.'}</p><div class="act"><button class="pri" onclick="closeM()">Close</button></div>`)}
+
+/* ---- payroll (owner and payroll role) ---- */
+function payDef(){const last=SL.reduce((m,x)=>x.toD>m?x.toD:m,'');PAYSET={from:last?addDays(last,1):addDays(day(),-13),len:2,unit:'weeks'}}
+const payTo=()=>addDays(PAYSET.from,Math.max(1,Number(PAYSET.len)||1)*(PAYSET.unit==='weeks'?7:1)-1);
+function payFrom(v){if(v){PAYSET.from=v;render()}}
+function payLen(v){const n=Math.round(Number(v));PAYSET.len=n>=1&&n<=90?n:1;render()}
+function payUnit(v){PAYSET.unit=v==='days'?'days':'weeks';render()}
+function payPreset(n,u){PAYSET.len=n;PAYSET.unit=u;render()}
+function payNext(){const last=SL.reduce((m,x)=>x.toD>m?x.toD:m,'');if(!last)return toast('No payslips yet, so there is no earlier period.');PAYSET.from=addDays(last,1);render()}
+const dedKey=(em,f,t)=>em+'|'+f+'|'+t;
+function dedLoad(){if(PAYDED)return;try{PAYDED=JSON.parse(localStorage.getItem('jia-pded:'+me())||'{}')}catch(e){PAYDED={}}}
+function dedOf(em,f,t){dedLoad();return(PAYDED[dedKey(em,f,t)]||[]).filter(x=>x&&x.label&&Number(x.amount)>0).map(x=>({label:String(x.label),amount:r2(x.amount)}))}
+function dedSave(){try{localStorage.setItem('jia-pded:'+me(),JSON.stringify(PAYDED))}catch(e){}}
+function payDraft(s,from,to){const pr=PRA.find(x=>x.id===s.email),c=payCalc(s.email,from,to,pr,AA),ded=dedOf(s.email,from,to),dt=r2(ded.reduce((a,x)=>a+x.amount,0)),
+ sl=SL.find(x=>x.email===s.email&&x.fromD<=to&&x.toD>=from);
+ return{pr,c,ded,dt,net:r2(c.gross-dt),sl,doc:{adminEmail:me(),email:s.email,name:s.name||s.email,fromD:from,toD:to,rate:c.rate,otRate:c.otRate,otAfter:c.lim,days:c.days,regH:c.reg,otH:c.ot,holH:c.holH,regPay:c.regPay,otPay:c.otPay,holPay:c.holPay,gross:c.gross,deductions:ded,dedTotal:dt,net:r2(c.gross-dt),status:'sent',createdAt:Date.now(),createdBy:U.email,createdByName:U.name||U.email}}}
+function payRow(s,from,to){const d=payDraft(s,from,to),c=d.c,po=poOf(s.email);
+ const st=d.sl?(d.sl.status==='paid'?'<span class="chip ok">Paid</span>':'<span class="chip wn">Sent</span>'):'<span class="chip off">Not sent</span>';
+ const pc=po?`<span class="chip ok">${esc(poLabel(po))}</span>`:'<span class="chip wn">No payout method</span>';
+ if(!d.pr)return`<div class="card" style="margin-top:10px"><b>${esc(s.name)}</b><p class="mu" style="margin:4px 0 0">No pay rate set yet. The owner can set it in Employees.</p></div>`;
+ return`<div class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b>${esc(s.name)}</b><div class="mu" style="font-size:12px">${esc(roleLabel(s.role))} · ${fmt(c.rate)}/h · OT ${fmt(c.otRate)}/h</div></div>${st}</div>
+ <div class="mu" style="margin:6px 0">${c.nDays} day${c.nDays===1?'':'s'} · ${c.reg.toFixed(2)} h regular · ${c.ot.toFixed(2)} h OT${c.holH?' · '+c.holH.toFixed(2)+' h on holidays':''}</div>
+ <div class="row"><span>Regular</span><b>${fmt(c.regPay)}</b></div><div class="row"><span>Overtime</span><b>${fmt(c.otPay)}</b></div>${c.holPay>0?`<div class="row"><span>Holiday pay</span><b>${fmt(c.holPay)}</b></div>`:''}
+ <div class="row"><span>Gross</span><b>${fmt(c.gross)}</b></div><div class="row"><span>Deductions</span><b>${d.dt?'−'+fmt(d.dt):fmt(0)}</b></div><div class="row"><b>Net pay</b><span class="tot" ${d.net<0?'style="color:var(--dg)"':''}>${fmt(d.net)}</span></div>
+ <div style="margin:8px 0 0">${pc}</div>
+ <div class="act" style="flex-wrap:wrap"><button class="ghost" data-e="${esc(s.email)}" onclick="payPrev(this.dataset.e)">Details</button>${d.sl?'':`<button class="ghost" data-e="${esc(s.email)}" onclick="dedM(this.dataset.e)">Deductions</button><button class="pri" data-e="${esc(s.email)}" onclick="paySend(this.dataset.e)">Send payslip</button>`}</div></div>`}
+function vPay(){if(!isPay())return'';if(!PAYSET)payDef();const from=PAYSET.from,to=payTo(),L=ST.filter(s=>String(s.status||'Active').toLowerCase()==='active'||SL.some(x=>x.email===s.email));
+ const D=L.map(s=>({s,d:payDraft(s,from,to)})).filter(x=>x.d.pr),open=D.filter(x=>!x.d.sl&&x.d.c.gross>0),tg=r2(open.reduce((a,x)=>a+x.d.c.gross,0)),td=r2(open.reduce((a,x)=>a+x.d.dt,0)),tn=r2(open.reduce((a,x)=>a+x.d.net,0));
+ const sl=SL.slice(0,40);
+ return`<div class="card" id="ppd"><h3 style="margin:0 0 4px">Pay period</h3><p class="mu" style="margin:0 0 8px">Choose the start date and how many days or weeks to pay. Hours, overtime and holiday pay are worked out from the time clock.</p>
+ <div class="two"><div><label>Start date</label><input id="pp1" type="date" value="${esc(from)}" onchange="payFrom(this.value)"></div><div><label>Length</label><div style="display:flex;gap:6px"><input id="pp2" type="number" min="1" max="90" inputmode="numeric" value="${esc(PAYSET.len)}" onchange="payLen(this.value)" style="flex:1;min-width:0"><select id="pp3" onchange="payUnit(this.value)" style="flex:1"><option value="days" ${PAYSET.unit==='days'?'selected':''}>Days</option><option value="weeks" ${PAYSET.unit==='weeks'?'selected':''}>Weeks</option></select></div></div></div>
+ <div class="chips" style="margin:10px 0 0;flex-wrap:wrap"><button onclick="payPreset(1,'weeks')">1 week</button><button onclick="payPreset(2,'weeks')">2 weeks</button><button onclick="payPreset(15,'days')">15 days</button><button onclick="payPreset(30,'days')">30 days</button><button onclick="payNext()">After last payslip</button></div>
+ <div class="row" style="margin-top:10px"><b>${fD(from)} – ${fD(to)}</b><span class="mu">${Math.round((pD(to)-pD(from))/864e5)+1} days</span></div></div>
+ <div id="pbd"><h3 style="margin:18px 0 8px">Employees</h3>${open.length?`<div class="card"><div class="row"><span>Gross</span><b>${fmt(tg)}</b></div><div class="row"><span>Deductions</span><b>−${fmt(td)}</b></div><div class="row"><b>Net to send</b><span class="tot">${fmt(tn)}</span></div><div class="act"><button class="pri" onclick="paySendAll()">Send ${open.length} payslip${open.length===1?'':'s'}</button></div></div>`:''}
+ ${L.map(s=>payRow(s,from,to)).join('')||'<p class="mu">No employees yet.</p>'}</div>
+ <div id="psl"><h3 style="margin:18px 0 8px">Payslips sent</h3>${sl.length?sl.map(x=>{const po=poOf(x.email);return`<div class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b>${esc(x.name||x.email)}</b><div class="mu" style="font-size:12px">${fD(x.fromD)} – ${fD(x.toD)}</div></div>${slChip(x)}</div>
+ <div class="row" style="margin-top:6px"><span>Net pay</span><b>${fmt(x.net)}</b></div><div class="mu" style="font-size:12px">${x.status==='paid'?'Sent '+fdt(x.paidAt)+' via '+esc(x.paidMethod||'')+(x.ref?' · Ref '+esc(x.ref):''):po?'Pay to: '+esc(poLabel(po)):'Waiting for the employee to enroll a payout method'}</div>
+ <div class="act" style="flex-wrap:wrap"><button class="ghost" data-i="${esc(x.id)}" onclick="slipM(this.dataset.i)">View</button>${x.status==='paid'?'':`<button class="pri" data-i="${esc(x.id)}" onclick="paidM(this.dataset.i)">Salary sent</button><button class="dg" data-i="${esc(x.id)}" onclick="unsend(this.dataset.i)">Unsend</button>`}</div></div>`}).join(''):'<p class="mu">Nothing sent yet.</p>'}</div>
+ ${isAd()&&PAYH.length?`<h3 style="margin:18px 0 8px">Earlier confirmed payrolls</h3><div class="card wrap"><table><tr><th>Received</th><th>Employee</th><th>Period</th><th>Amount</th></tr>${PAYH.slice(0,20).map(x=>`<tr><td>${fdt(x.receivedAt)}</td><td>${esc(x.name||x.email)}</td><td>${fdt(x.from)} – ${fdt(x.to)}</td><td>${fmt(x.total)}</td></tr>`).join('')}</table></div>`:''}`}
+function payPrev(em){const s=ST.find(x=>x.email===em);if(!s||!PAYSET)return;const d=payDraft(s,PAYSET.from,payTo());openM(`<h3>Payslip preview</h3>${slipHtml(d.doc)}<div class="act"><button class="pri" onclick="closeM()">Close</button></div>`)}
+function dedM(em){const s=ST.find(x=>x.email===em);if(!s)return;dedLoad();dedFor={em,f:PAYSET.from,t:payTo()};dedDraft=dedOf(em,dedFor.f,dedFor.t).map(x=>({...x}));dedUI(s)}
+function dedSync(){dedDraft=dedDraft.map((x,i)=>{const a=$('dl'+i),b=$('da'+i);return a?{label:a.value,amount:b.value}:x})}
+function dedUI(s){s=s||ST.find(x=>x.email===dedFor.em)||{};const d=payDraft(s,dedFor.f,dedFor.t);
+ openM(`<h3>Deductions for ${esc(s.name||'')}</h3><div class="mu" style="margin-bottom:6px">Gross pay ${fmt(d.c.gross)} · ${fD(dedFor.f)} – ${fD(dedFor.t)}</div>
+ <div class="chips" style="flex-wrap:wrap;margin-bottom:8px">${['SSS','PhilHealth','Pag-IBIG','Withholding tax','Cash advance','Late / absent','Other'].map(x=>`<button type="button" data-l="${esc(x)}" onclick="dedAdd(this.dataset.l)">+ ${esc(x)}</button>`).join('')}</div>
+ ${dedDraft.map((x,i)=>`<div style="display:flex;gap:6px;margin-bottom:6px"><input id="dl${i}" placeholder="What for" maxlength="40" value="${esc(x.label)}" style="flex:2;min-width:0"><input id="da${i}" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" value="${esc(x.amount)}" style="flex:1;min-width:0"><button type="button" class="ghost ib" onclick="dedRm(${i})" aria-label="Remove">✕</button></div>`).join('')||'<p class="mu">No deductions. Tap one above to add it.</p>'}
+ <div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="dedGo()">Save</button></div>`)}
+function dedAdd(l){dedSync();dedDraft.push({label:l==='Other'?'':l,amount:''});dedUI()}
+function dedRm(i){dedSync();dedDraft.splice(i,1);dedUI()}
+function dedGo(){dedSync();const bad=dedDraft.find(x=>(String(x.label).trim()||Number(x.amount)>0)&&(!String(x.label).trim()||!(Number(x.amount)>0)));if(bad)return toast('Give every deduction a name and an amount above 0.');
+ const L=dedDraft.filter(x=>String(x.label).trim()&&Number(x.amount)>0).map(x=>({label:String(x.label).trim(),amount:r2(x.amount)}));dedLoad();PAYDED[dedKey(dedFor.em,dedFor.f,dedFor.t)]=L;dedSave();closeM();render()}
+async function paySend(em){const s=ST.find(x=>x.email===em);if(!s||!PAYSET)return;const d=payDraft(s,PAYSET.from,payTo());
+ if(d.sl)return toast('A payslip already covers these dates.');if(!(d.c.gross>0))return toast('No hours worked in this period.');if(d.net<0)return toast('Deductions are more than the gross pay.');
+ ask('Send the payslip to '+esc(s.name)+'? Net pay '+fmt(d.net)+'.',null,async()=>{try{if(!navigator.onLine)throw Error('Reconnect to the internet to send payslips.');await db.collection('payslips').add(d.doc);toast('Payslip sent to '+(s.name||'employee'))}catch(e){toast(fmsg(e))}},null,'Send')}
+function paySendAll(){if(!PAYSET)return;const from=PAYSET.from,to=payTo(),L=ST.map(s=>payDraft(s,from,to)).filter(d=>d.pr&&!d.sl&&d.c.gross>0);
+ if(!L.length)return toast('Nothing to send.');const neg=L.find(d=>d.net<0);if(neg)return toast('Deductions are more than the gross pay for '+neg.doc.name+'.');
+ ask('Send '+L.length+' payslip'+(L.length===1?'':'s')+' for '+fD(from)+' – '+fD(to)+'? Total net pay '+fmt(r2(L.reduce((a,d)=>a+d.net,0)))+'.',null,async()=>{try{if(!navigator.onLine)throw Error('Reconnect to the internet to send payslips.');const b=db.batch();L.forEach(d=>b.set(db.collection('payslips').doc(),d.doc));await b.commit();toast('Payslips sent')}catch(e){toast(fmsg(e))}},null,'Send all')}
+function unsend(id){const x=SL.find(y=>y.id===id);if(!x||x.status==='paid')return;ask('Unsend this payslip so you can change it?',null,async()=>{try{await db.collection('payslips').doc(id).delete();toast('Payslip removed')}catch(e){toast(fmsg(e))}},null,'Unsend')}
+function paidM(id){const x=SL.find(y=>y.id===id);if(!x||x.status==='paid')return;const po=poOf(x.email);if(!po)return toast((x.name||'This employee')+' has not enrolled a payout method yet.');
+ openM(`<h3>Salary for ${esc(x.name||'')}</h3><div class="row"><span>Net pay</span><b>${fmt(x.net)}</b></div><div class="card" style="margin:10px 0;padding:12px">${poDetail(po)}</div><label>Reference number (optional)</label><input id="pr1" maxlength="40"><p class="mu" style="margin:8px 0 0">Tap Yes only after you really sent the money. ${esc(x.name||'The employee')} gets a notification.</p><div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" id="prb" data-i="${esc(x.id)}" onclick="paidGo(this.dataset.i)">Yes, salary sent</button></div>`,1)}
+async function paidGo(id){const b=$('prb');if(b){if(b.disabled)return;b.disabled=true}const x=SL.find(y=>y.id===id),po=x&&poOf(x.email);if(!x||!po){closeM();return}
+ try{if(!navigator.onLine)throw Error('Reconnect to the internet to confirm.');await db.collection('payslips').doc(id).update({status:'paid',paidAt:Date.now(),paidBy:U.email,paidByName:U.name||U.email,paidMethod:poLabel(po),ref:($('pr1').value||'').trim()});closeM();toast('Marked as sent. '+(x.name||'The employee')+' was notified.')}catch(e){if(b)b.disabled=false;toast(fmsg(e))}}
+
+/* ---- payslip updates: notify the employee (also catches what they missed while offline) ---- */
+function slipSnap(s){SL=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+ try{const k='jia-slips:'+U.email;let seen={};try{seen=JSON.parse(localStorage.getItem(k)||'{}')}catch(e){}
+  SL.filter(x=>x.email===U.email).forEach(x=>{if(seen[x.id]===x.status)return;const go=()=>{tab='team';teamSub='clock';render()};
+   if(x.status==='paid')notify('order','Salary sent',fmt(x.net)+' for '+fD(x.fromD)+' – '+fD(x.toD)+(x.paidMethod?' via '+x.paidMethod:''),go);else notify('task','Payslip ready',fD(x.fromD)+' – '+fD(x.toD)+' · Net '+fmt(x.net),go);seen[x.id]=x.status});
+  localStorage.setItem(k,JSON.stringify(seen))}catch(e){}
+ upd('clock','pay')}
 
 /* ---------- owner: reset an employee's password ---------- */
 function pwM(id){const s=ST.find(x=>x.id===id);if(!s||!isAd())return;
