@@ -5,6 +5,9 @@ rules_version = '2';
 //
 // Prerequisites: admins/{email}.approved == true for each owner, staff docs keyed by the staff
 // member's email, and a document superadmins/{your login email} created by hand in the console.
+//
+// v2 additions: usernames, holidays, payslips, payouts, Payroll role, file sharing limits in chat,
+// loyalty / loyaltyCfg / barcodes / custVerify / storeDir (these were already used by the app but had no rules).
 
 service cloud.firestore {
   match /databases/{db}/documents {
@@ -33,6 +36,9 @@ service cloud.firestore {
     function tenant() { return isAdmin() ? me() : (isStaff() ? staffData().adminEmail : ''); }
     function mine(d) { return isTeam() && d.adminEmail == tenant(); }
     function isMgr() { return isAdmin() || (isStaff() && staffData().role in ['Manager', 'Administrator']); }
+    // Payroll role: an employee whose role is "Payroll". The owner can do everything payroll can.
+    function isPayroll() { return isStaff() && staffData().get('role', '') == 'Payroll'; }
+    function canPay() { return isAdmin() || isPayroll(); }
     // Chat rooms: owners see every room of their own business group; staff only their own business's
     // team room (never the owner's support channel).
     function roomOk(d) {
@@ -40,7 +46,7 @@ service cloud.firestore {
         && d.get('recipient', 'team') == 'team');
     }
 
-    // Premium = the owner's premiumUntil (ms) is in the future. Set only by a super admin or the redeemCoupon function.
+    // Premium = the owner's premiumUntil (ms) is in the future. Set only by a super admin or a coupon redeemed from the owner's app.
     function premiumOf(e) {
       return e is string && exists(/databases/$(db)/documents/admins/$(e))
         && get(/databases/$(db)/documents/admins/$(e)).data.get('premiumUntil', 0) > request.time.toMillis();
@@ -75,6 +81,20 @@ service cloud.firestore {
       allow list, write: if false;
     }
 
+    // Usernames (sign in with a username instead of an email). usernames/{name} = { email, uid }.
+    // Anyone can look up one exact name (sign-in happens before login); nobody can list them.
+    // A name can be claimed once, by the account that owns the email, and never changed.
+    match /usernames/{name} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if signedIn() && name.matches('^[a-z0-9._-]{3,24}$')
+        && request.resource.data.email == me()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['email', 'uid', 'createdAt']);
+      allow update: if false;
+      allow delete: if isSuper();
+    }
+
     // Owners. Self-registration must be unapproved and carry no store fields; owners can only
     // add a premium request to their own record. Approval and store grants are super-admin only.
     match /admins/{id} {
@@ -107,6 +127,14 @@ service cloud.firestore {
       allow list, write: if isSuper();
     }
 
+    // Public store directory: lets customers open the plain store link or search by name/tagline.
+    // It must never hold emails or other private data. Only the owner of that activated store writes it.
+    match /storeDir/{key} {
+      allow read: if true;
+      allow create, update: if storeOwned(key);
+      allow delete: if isSuper() || storeOwned(key);
+    }
+
     // Premium coupons: managed by super admins; redeemed through the redeemCoupon Cloud Function.
     match /coupons/{id} {
       allow read, write: if isSuper();
@@ -130,17 +158,19 @@ service cloud.firestore {
       allow list: if isSuper()
         || (isTeam() && resource.data.adminEmail == tenant())
         || (signedIn() && resource.data.email == me());
+      // role can be Cashier, Manager or Payroll (Administrator is also accepted for older accounts).
       allow create: if isSuper() || (isAdmin() && request.resource.data.adminEmail == me());
       allow update: if isSuper()
         || (isAdmin() && resource.data.adminEmail == me() && request.resource.data.adminEmail == me());
       allow delete: if isSuper() || (isAdmin() && resource.data.adminEmail == me());
     }
 
-    // Payroll. Rates are private to the owner and that employee (they are NOT stored on the staff document,
-    // which every colleague can read). `payStart` is when the current pay period began; the employee moves it
-    // forward when they confirm they received their pay.
+    // Pay rates. Private to the owner, the Payroll role of that business, and that employee (they are NOT stored on
+    // the staff document, which every colleague can read). `payStart` is when the old-style pay period began.
     match /payRates/{id} {
-      allow read: if isSuper() || (isAdmin() && resource.data.adminEmail == me()) || (signedIn() && me() == id);
+      allow read: if isSuper() || (signedIn() && me() == id)
+        || (isAdmin() && resource.data.adminEmail == me())
+        || (isPayroll() && resource.data.adminEmail == tenant());
       allow create: if isAdmin() && request.resource.data.adminEmail == me() && request.resource.data.email == id;
       allow update: if (isAdmin() && resource.data.adminEmail == me() && request.resource.data.adminEmail == me())
         || (isStaff() && me() == id
@@ -149,11 +179,60 @@ service cloud.firestore {
             && request.resource.data.payStart <= request.time.toMillis() + 120000);
       allow delete: if isSuper() || (isAdmin() && resource.data.adminEmail == me());
     }
-    // One record per confirmed payroll receipt.
+    // Earlier confirmed payrolls (old "I received my pay" records). Kept so the history still shows.
     match /payrolls/{id} {
       allow read: if isSuper() || (isAdmin() && resource.data.adminEmail == me()) || (signedIn() && resource.data.email == me());
       allow create: if isStaff() && request.resource.data.email == me() && request.resource.data.adminEmail == tenant();
       allow delete: if isSuper() || (isAdmin() && resource.data.adminEmail == me());
+    }
+
+    // Holiday calendar with holiday pay. One document per date: holidays/{ownerEmail__YYYY-MM-DD}.
+    // `extra` is the extra pay in percent (100 = double pay). The owner edits; the team can read (employees see
+    // upcoming holidays, Payroll uses them in the pay maths).
+    match /holidays/{id} {
+      allow read: if isSuper() || mine(resource.data);
+      allow create: if isAdmin() && request.resource.data.adminEmail == me()
+        && id == me() + '__' + request.resource.data.date
+        && request.resource.data.date is string && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+        && request.resource.data.extra is number && request.resource.data.extra >= 0 && request.resource.data.extra <= 1000;
+      allow update: if isAdmin() && resource.data.adminEmail == me() && request.resource.data.adminEmail == me()
+        && id == me() + '__' + request.resource.data.date
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+        && request.resource.data.extra is number && request.resource.data.extra >= 0 && request.resource.data.extra <= 1000;
+      allow delete: if isSuper() || (isAdmin() && resource.data.adminEmail == me());
+    }
+
+    // Payslips. Created by the owner or the Payroll role (status "sent"). Each employee reads only their own.
+    // Payroll can mark a payslip paid (status, paidAt, paidBy, paidByName, paidMethod, ref only) and can remove
+    // a payslip that is not paid yet. A paid payslip can never be changed or deleted by the business.
+    match /payslips/{id} {
+      allow read: if isSuper() || (signedIn() && resource.data.email == me())
+        || (canPay() && resource.data.adminEmail == tenant());
+      allow create: if canPay() && request.resource.data.adminEmail == tenant()
+        && request.resource.data.status == 'sent'
+        && request.resource.data.email is string
+        && request.resource.data.createdBy == me()
+        && request.resource.data.net is number && request.resource.data.gross is number;
+      allow update: if canPay() && resource.data.adminEmail == tenant()
+        && resource.data.status == 'sent' && request.resource.data.status == 'paid'
+        && request.resource.data.paidBy == me()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'paidAt', 'paidBy', 'paidByName', 'paidMethod', 'ref']);
+      allow delete: if isSuper() || (canPay() && resource.data.adminEmail == tenant() && resource.data.status != 'paid');
+    }
+
+    // Payout method (cash, e-wallet or bank) that each employee enrolls: payouts/{employeeEmail}.
+    // Only that employee writes it; the owner and Payroll of the business can read it to send the salary.
+    match /payouts/{id} {
+      allow read: if isSuper() || (signedIn() && me() == id)
+        || (canPay() && resource.data.adminEmail == tenant());
+      allow create, update: if isStaff() && me() == id
+        && request.resource.data.email == me()
+        && request.resource.data.adminEmail == tenant()
+        && request.resource.data.method in ['cash', 'ewallet', 'bank']
+        && request.resource.data.keys().hasOnly(['adminEmail', 'email', 'name', 'method', 'provider', 'bank', 'accName', 'accNo', 'updatedAt']);
+      allow delete: if isSuper() || (signedIn() && me() == id);
     }
 
     match /businesses/{id} {
@@ -190,9 +269,57 @@ service cloud.firestore {
       allow delete: if isSuper() || (isMgr() && resource.data.adminEmail == tenant());
     }
 
+    // Customers of the online store sign up here (their own record).
     match /customers/{id} {
       allow get, create, update: if signedIn() && me() == id;
       allow list: if isSuper();
+    }
+
+    // Loyalty points: the owner's customer list, loyalty/{ownerEmail__customerEmail or generated id}.
+    // The team creates customers and every sale adds points / spent / visits; a manager can correct
+    // anything (adjust points, void a sale, verify, delete). A customer can read their own record.
+    match /loyalty/{id} {
+      allow read: if isSuper() || mine(resource.data)
+        || (signedIn() && resource.data.get('customerEmail', '') == me());
+      allow create: if isTeam() && request.resource.data.adminEmail == tenant();
+      allow update: if (isMgr() && mine(resource.data) && request.resource.data.adminEmail == resource.data.adminEmail)
+        || (mine(resource.data) && request.resource.data.adminEmail == resource.data.adminEmail
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['points', 'spent', 'visits', 'lastAt', 'name', 'phone', 'phoneKey']));
+      allow delete: if isSuper() || (isMgr() && mine(resource.data));
+    }
+    // Loyalty settings per owner: loyaltyCfg/{ownerEmail} = { on, spendPerPoint }. Only the owner changes it.
+    match /loyaltyCfg/{id} {
+      allow read: if signedIn();
+      allow create, update: if isAdmin() && me() == id;
+      allow delete: if isSuper();
+    }
+    // Customer cards (EAN-13 starting with 29). Created once by a business for its customers, or by a customer
+    // for their own card (no adminEmail). Never changed afterwards. Signed-in users can look a card up by its code.
+    match /barcodes/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if code.matches('^29[0-9]{11}$')
+        && ((isTeam() && request.resource.data.adminEmail == tenant())
+            || (signedIn() && !('adminEmail' in request.resource.data) && request.resource.data.get('email', '') == me()));
+      allow update: if false;
+      allow delete: if isSuper();
+    }
+    // Online-store customer verification (selfie + ID). The customer submits it; owner and managers review it.
+    match /custVerify/{id} {
+      allow read: if isSuper() || (signedIn() && resource.data.get('customerEmail', '') == me())
+        || (isMgr() && mine(resource.data));
+      allow create: if signedIn() && request.resource.data.customerEmail == me()
+        && request.resource.data.get('status', 'pending') == 'pending';
+      allow update: if (signedIn() && resource.data.get('customerEmail', '') == me()
+            && request.resource.data.customerEmail == me()
+            && resource.data.get('status', '') != 'verified'
+            && request.resource.data.get('status', 'pending') == 'pending')
+        || (isMgr() && mine(resource.data)
+            && request.resource.data.status in ['verified', 'rejected']
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['status', 'reviewedBy', 'reviewedByName', 'reviewedAt']));
+      allow delete: if isSuper() || (isMgr() && mine(resource.data));
     }
 
     // Customer chat. One conversation per customer per store (custChats/{storeKey__email}); the POS app of any
@@ -301,6 +428,8 @@ service cloud.firestore {
         && (resource == null || resource.data.adminEmail == tenant());
     }
 
+    // Time clock. Employees write their own records. The owner and managers read everyone's and can correct
+    // other people's records. The Payroll role reads the whole business's records to work out hours and overtime.
     match /attendance/{id} {
       allow delete: if isSuper();
       allow create, update: if (isTeam() && request.resource.data.email == me()
@@ -312,7 +441,8 @@ service cloud.firestore {
       allow read: if isSuper()
         || (signedIn() && resource.data.email == me())
         || (isAdmin() && resource.data.adminEmail == me())
-        || (isMgr() && resource.data.adminEmail == tenant());
+        || (isMgr() && resource.data.adminEmail == tenant())
+        || (isPayroll() && resource.data.adminEmail == tenant());
     }
 
     // Packages: several items sold together at one price.
@@ -373,8 +503,9 @@ service cloud.firestore {
     }
 
     match /messages/{id} {
-      // Images/files and polls are Premium features (except the Support channel, where everyone may attach bug screenshots).
-      // Staff can never post to Business Owners Central.
+      // Photos in the Support channel are free for everyone. Everywhere else photos, several photos at once, files
+      // (PDF, Word, Excel, Photoshop...) and polls are Premium. A file is at most 25 MB. Staff can never post to
+      // Business Owners Central.
       allow create: if isSuper()
         // Support auto-reply posted by the owner's own app (fallback for the supportAutoReply Cloud Function).
         || (isAdmin() && request.resource.data.adminEmail == me()
@@ -384,6 +515,13 @@ service cloud.firestore {
             && request.resource.data.text is string && request.resource.data.text.size() < 600)
         || (isTeam() && request.resource.data.adminEmail == tenant() && request.resource.data.senderEmail == me()
             && (!('att' in request.resource.data) || request.resource.data.get('recipient', 'team') == 'super-admin' || premiumOf(tenant()))
+            // non-image files (PDF, Word, Excel, Photoshop...) are Premium in every channel
+            && (!('att' in request.resource.data)
+                || (request.resource.data.att is map
+                    && (request.resource.data.att.get('type', 'image') == 'image' || premiumOf(tenant()))
+                    && request.resource.data.att.get('size', 0) <= 26214400))
+            // several photos in one message are Premium
+            && (!('atts' in request.resource.data) || premiumOf(tenant()))
             && (!('poll' in request.resource.data) || premiumOf(tenant()))
             && (isAdmin() || (staffData().get('chatEnabled', true) != false
                               && request.resource.data.get('recipient', 'team') == 'team'
