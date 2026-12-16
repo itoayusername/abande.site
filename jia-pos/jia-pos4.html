@@ -754,7 +754,7 @@ function clockOutLogout(){openM(`<h3>You clocked out</h3><p class="mu">Thank you
   if(n-last<2000){last=0;openM(`<h3>Close the app?</h3><p class="mu">Do you really want to close the app?</p><div class="act"><button class="ghost" onclick="closeM()">Stay</button><button class="pri" onclick="exitGo()">Yes, close</button></div>`)}
   else{last=n;toast('Press back again to exit the app')}})})();
 /* ---------- auth ---------- */
-$('lf').onsubmit=async e=>{e.preventDefault();$('lerr').textContent='';if(!navigator.onLine){$('lerr').textContent='You are offline. Sign in once while online first.';return}try{let em=$('le').value.trim().toLowerCase();if(!em.includes('@')){try{em=(await FN('resolveLogin')({identifier:em})).data.email}catch(x0){$('lerr').textContent='Incorrect username or password.';return}}await auth.signInWithEmailAndPassword(em,$('lp').value)}catch(x){const c=(x&&x.code)||'';console.error('Sign-in error',c,x&&x.message);
+$('lf').onsubmit=async e=>{e.preventDefault();$('lerr').textContent='';if(!navigator.onLine){$('lerr').textContent='You are offline. Sign in once while online first.';return}try{let em=$('le').value.trim().toLowerCase();if(!em.includes('@')){try{em=await unEmail(em)}catch(x0){$('lerr').textContent='Incorrect username or password.';return}}await auth.signInWithEmailAndPassword(em,$('lp').value)}catch(x){const c=(x&&x.code)||'';console.error('Sign-in error',c,x&&x.message);
  $('lerr').textContent=c==='auth/unauthorized-domain'?'This website address is not authorized for sign-in. In Firebase Console > Authentication > Settings > Authorized domains, add: '+location.hostname+' ('+c+')'
  :c==='auth/network-request-failed'?'Could not reach the sign-in server. Check your internet, VPN, firewall or ad blocker. ('+c+')'
  :c==='auth/too-many-requests'?'Too many attempts. Wait a few minutes and try again. ('+c+')'
@@ -762,16 +762,17 @@ $('lf').onsubmit=async e=>{e.preventDefault();$('lerr').textContent='';if(!navig
  :c==='auth/invalid-api-key'||c==='auth/operation-not-allowed'||c==='auth/app-not-authorized'?'Sign-in is not configured for this site. ('+c+')'
  :'Sign-in failed. Check your email and password.'+(c?' ('+c+')':'')}};
 const FN=n=>APP.functions().httpsCallable(n);
+/* Usernames live in Firestore (usernames/<name> = {email}); no Cloud Functions are needed. */
+async function unTaken(un){try{return (await db.collection('usernames').doc(un).get()).exists}catch(e){console.warn('username check',e&&e.code);return false}}
+async function unEmail(un){const d=await db.collection('usernames').doc(un).get();if(!d.exists||!d.data().email)throw new Error('no such username');return d.data().email}
 const ferr=e=>String((e&&e.code)||'').startsWith('functions/')&&e.message&&e.message!=='internal'?e.message:fmsg(e);
 let FQ=null;
-function forgot(){openM(`<h3>Reset your password</h3><p class="mu">Enter your email or username. Owners answer their 3 security questions; employees receive an email link.</p><label>Email or username</label><input id="f1" value="${esc($('le').value.trim())}" autocapitalize="off"><div class="err" id="ferr"></div><div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="forgotNext()">Next</button></div>`,1)}
-async function forgotNext(){const id=$('f1').value.trim().toLowerCase();if(!id)return;if(!navigator.onLine){$('ferr').textContent='You are offline.';return}
- try{const r=await FN('getRecoveryQuestions')({identifier:id});FQ={id,qs:r.data.questions};
-  openM(`<h3>Security questions</h3><p class="mu">Answer all 3 correctly, then choose a new password.</p>${FQ.qs.map((q,i)=>`<label>${esc(q)}</label><input id="fa${i}" autocomplete="off">`).join('')}<div class="two"><div><label>New password</label><input id="fn1" type="password" autocomplete="new-password"></div><div><label>Confirm new password</label><input id="fn2" type="password" autocomplete="new-password"></div></div><div class="err" id="ferr"></div><div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="forgotGo()">Set new password</button></div>`,1)}
- catch(e){if(id.includes('@')&&/not-found/.test(String((e&&e.code)||''))){try{await auth.sendPasswordResetEmail(id)}catch(x){}closeM();$('lerr').textContent='If an account exists, a reset link has been sent.';return}$('ferr').textContent=ferr(e)}}
-async function forgotGo(){const a=[0,1,2].map(i=>$('fa'+i).value.trim()),n=$('fn1').value,c=$('fn2').value,er=$('ferr');
- if(a.some(x=>!x)){er.textContent='Answer all 3 questions.';return}if(n.length<6){er.textContent='Password must be at least 6 characters.';return}if(n!==c){er.textContent='The two passwords do not match.';return}
- try{await FN('resetPasswordWithAnswers')({identifier:FQ.id,answers:a,newPassword:n});FQ=null;closeM();$('le').value='';$('lerr').textContent='Password changed. Sign in with your new password.'}catch(e){er.textContent=ferr(e)}}
+function forgot(){openM(`<h3>Reset your password</h3><p class="mu">Enter your email or username. We will email you a link to set a new password.</p><label>Email or username</label><input id="f1" value="${esc($('le').value.trim())}" autocapitalize="off"><div class="err" id="ferr"></div><div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="forgotNext()">Send link</button></div>`,1)}
+async function forgotNext(){let id=$('f1').value.trim().toLowerCase();if(!id)return;if(!navigator.onLine){$('ferr').textContent='You are offline.';return}
+ try{if(!id.includes('@')){try{id=await unEmail(id)}catch(x){id=''}}
+  if(id){try{await auth.sendPasswordResetEmail(id)}catch(x){if(x&&x.code==='auth/network-request-failed'){$('ferr').textContent='No internet connection. Please try again.';return}}}
+  closeM();$('lerr').textContent='If an account exists, a reset link has been sent. Check your email (and spam).'}
+ catch(e){$('ferr').textContent=fmsg(e)}}
 function stop(){unsub.forEach(f=>f());unsub=[]}
 auth.onAuthStateChanged(async user=>{
  if(user&&SIGNUP)return;
@@ -1150,7 +1151,7 @@ async function planSend(){if(!isAd())return;if(!navigator.onLine)return toast('R
  closeM();toast(cancel?'Cancellation sent to the administrator.':'Your '+want+' plan request was sent to Support.')}
 const SECQ=["What was the name of your first pet?","What is your mother's maiden name?","What city were you born in?","What was the name of your elementary school?","What was your childhood nickname?","What is the name of your favorite teacher?","What was the make of your first car or motorbike?","What is your favorite food?","What street did you grow up on?","What is the name of your best childhood friend?"];
 function regM(){const qs=i=>`<label>Security question ${i+1}</label><select id="rq${i}">${SECQ.map((q,k)=>`<option value="${k}" ${k===i?'selected':''}>${esc(q)}</option>`).join('')}</select><input id="ra${i}" placeholder="Your answer" maxlength="60" autocomplete="off" style="margin-top:6px">`;
- openM(`<h3>Register as business owner</h3><p class="mu">Your account is activated right away, and we will send you a welcome gift.</p><div class="two"><div><label>First name</label><input id="r1" autocomplete="given-name"></div><div><label>Last name</label><input id="r2" autocomplete="family-name"></div></div><label>Personal email</label><input id="r3" type="email" autocomplete="email" autocapitalize="off"><label>Phone number</label><input id="r4" type="tel" autocomplete="tel"><label>Username (optional; leave blank to sign in with your email)</label><input id="r5" maxlength="24" autocomplete="off" autocapitalize="off" placeholder="e.g. juan.store"><div class="two"><div><label>Password (6+ characters)</label><input id="r6" type="password" autocomplete="new-password"></div><div><label>Confirm password</label><input id="r7" type="password" autocomplete="new-password"></div></div><h4 style="margin:16px 0 0">Account recovery</h4><p class="mu" style="margin:2px 0 0">If you forget your password, answering all 3 correctly lets you set a new one.</p>${[0,1,2].map(qs).join('')}<div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="regGo()">Submit</button></div>`)}
+ openM(`<h3>Register as business owner</h3><p class="mu">Your account is activated right away, and we will send you a welcome gift.</p><div class="two"><div><label>First name</label><input id="r1" autocomplete="given-name"></div><div><label>Last name</label><input id="r2" autocomplete="family-name"></div></div><label>Personal email</label><input id="r3" type="email" autocomplete="email" autocapitalize="off"><label>Phone number</label><input id="r4" type="tel" autocomplete="tel"><label>Username (optional; leave blank to sign in with your email)</label><input id="r5" maxlength="24" autocomplete="off" autocapitalize="off" placeholder="e.g. juan.store"><div class="two"><div><label>Password (6+ characters)</label><input id="r6" type="password" autocomplete="new-password"></div><div><label>Confirm password</label><input id="r7" type="password" autocomplete="new-password"></div></div><p class="mu" style="margin:12px 0 0">If you forget your password, we email you a reset link, so use an email you can open.</p><div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="regGo()">Submit</button></div>`)}
 const WELCOME_TXT='Welcome to JIA-POS! 🎉 Ready to streamline your sales and manage your business effortlessly? Get a head start by unlocking all our advanced features on the house. Enter your promo code below to activate your Free Premium Trial and explore everything JIA-POS has to offer! WELCOMEGIFT30D - Put this code in the settings to redeem';
 async function regGo(){const f=$('r1').value.trim(),l=$('r2').value.trim(),em=$('r3').value.trim().toLowerCase(),ph=$('r4').value.trim(),un=$('r5').value.trim().toLowerCase(),pw=$('r6').value,pc=$('r7').value;
  const qi=[0,1,2].map(i=>$('rq'+i).value),as=[0,1,2].map(i=>$('ra'+i).value.trim());
@@ -1162,7 +1163,7 @@ async function regGo(){const f=$('r1').value.trim(),l=$('r2').value.trim(),em=$(
  if(pw.length<6)return toast('Password needs 6+ characters');if(pw!==pc)return toast('The two passwords do not match');
  if(new Set(qi).size<3)return toast('Choose 3 different security questions');if(as.some(x=>x.length<2))return toast('Answer all 3 security questions');
  SIGNUP=true;let made=false;
- try{if(un){const r=await FN('checkUsername')({username:un});if(!r.data.available)throw new Error('That username is already taken.')}
+ try{if(un){if(await unTaken(un))throw new Error('That username is already taken.')}
   await auth.createUserWithEmailAndPassword(em,pw);made=true;
   await db.collection('admins').doc(em).set({firstName:f,lastName:l,email:em,phone:ph,approved:true,status:'Active',createdAt:FV.serverTimestamp()});
   await FN('setupRecovery')({username:un,questions:qi.map(k=>SECQ[k]),answers:as});
@@ -1225,6 +1226,10 @@ async function ghPost(body){if(!/^https:/.test(UPLOAD_URL))throw new Error('Uplo
  const t=await auth.currentUser.getIdToken(),r=await fetch(UPLOAD_URL,{method:'POST',headers:{'Authorization':'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(body)});
  let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||('Upload failed ('+r.status+')'));return j}
 const ghCall=(kind,b64,name)=>ghPost({action:'upload',kind,b64,name});
+/* big files (up to 25 MB) are sent as the raw file, not as text, so they upload faster and use less memory */
+async function ghRaw(kind,f,name){if(!/^https:/.test(UPLOAD_URL))throw new Error('Upload is not set up yet. Please contact the administrator.');if(!navigator.onLine)throw new Error('You are offline. Connect to the internet to upload.');
+ const t=await auth.currentUser.getIdToken(),r=await fetch(UPLOAD_URL.replace(/\/+$/,'')+'/?action=upload&kind='+encodeURIComponent(kind)+'&name='+encodeURIComponent(name),{method:'POST',headers:{'Authorization':'Bearer '+t,'Content-Type':f.type||'application/octet-stream'},body:f});
+ let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||('Upload failed ('+r.status+')'));return j}
 function imgToJpeg(file,M0,q0){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
  im.onload=()=>{const M=M0||900,k=Math.min(1,M/Math.max(im.width,im.height)),W=Math.max(1,Math.round(im.width*k)),H=Math.max(1,Math.round(im.height*k));let src=im,sw=im.width,sh=im.height;
   while(sw/2>=W&&sh/2>=H){const c=document.createElement('canvas');c.width=sw=Math.round(sw/2);c.height=sh=Math.round(sh/2);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(src,0,0,sw,sh);src=c}
@@ -1546,17 +1551,9 @@ function msgBase(){if(!myRooms().includes(chan))chan=isAd()?(BIZ||SUP):(U.busine
  return{senderEmail:U.email,senderName:U.name,sender:isAd()?'admin':'staff',business:chan,branch:U.branch||'',recipient:chan===SUP?'super-admin':chan===CEN?'central':'team',...(chan===CEN?{room:'central'}:{}),adminEmail:me(),createdAt:FV.serverTimestamp(),timestamp:Date.now(),...(prem()?{senderPremium:true}:{}),...(isAd()&&prem()&&OW.photoUrl&&String(OW.photoUrl).length<30000?{senderPhoto:OW.photoUrl}:{})}}
 async function postMsg(extra){const b=msgBase();if(!b){toast('No chat is available for your account.');return false}try{await db.collection('messages').add({...b,...extra});return true}catch(err){toast(fmsg(err));return false}}
 let SENDING=0;
-/* R2 presigned upload: ask the Worker for uploadUrl, PUT the file straight to R2, keep fileUrl on the message */
-const R2_SIGN_URL='https://jia-pos-upload.angelitoabande.workers.dev';
-const R2_OK=()=>/^https:/.test(R2_SIGN_URL);
-async function r2Put(blob,name){if(!navigator.onLine)throw new Error('You are offline. Connect to the internet to upload.');
- const t=await auth.currentUser.getIdToken(),
- r=await fetch(R2_SIGN_URL+'?filename='+encodeURIComponent(name),{method:'POST',headers:{'Authorization':'Bearer '+t,'Content-Type':blob.type||'application/octet-stream'},body:blob}).catch(()=>{throw new Error('Cannot reach the upload Worker. Check your connection.')});
- let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||('Upload failed ('+r.status+')'));
- return{url:j.fileUrl,path:j.key}}
 async function upOne(f,bud){const img=isImgF(f);let b64,name=f.name;
- if(img){const d=await chatJpeg(f,bud);b64=d.split(',')[1];name=name.replace(/\.[^.]+$/,'')+'.jpg'}else b64=R2_OK()?'':await fileB64(f);
- const r=R2_OK()?await r2Put(img?await (await fetch('data:image/jpeg;base64,'+b64)).blob():f,name):WORKER()?await ghCall('chat',b64,name):(img?{url:'data:image/jpeg;base64,'+b64}:(()=>{throw new Error('Sending documents needs the upload service. Photos can be sent now.')})());
+ if(img){const d=await chatJpeg(f,bud);b64=d.split(',')[1];name=name.replace(/\.[^.]+$/,'')+'.jpg'}else if(WORKER()){const r0=await ghRaw('chat',f,name);return{url:r0.url,...(r0.path?{path:r0.path}:{}),name,type:'file',size:f.size}}else b64=await fileB64(f);
+ const r=WORKER()?await ghCall('chat',b64,name):(img?{url:'data:image/jpeg;base64,'+b64}:(()=>{throw new Error('Sending documents needs the upload service. Photos can be sent now.')})());
  return{url:r.url,...(r.path?{path:r.path}:{}),name,type:img?'image':'file',...(img?{}:{size:f.size})}}
 async function sendMsg(e){if(e&&e.preventDefault)e.preventDefault();if(SENDING)return;const inp=$('mi');const x=(inp?inp.value:'').trim(),fs=CHATF.slice();if(!x&&!fs.length)return;if(!msgBase())return toast('No chat is available for your account.');
  if(fs.length&&chan!==SUP&&!prem())return premToast('Sending images and files');
@@ -2372,29 +2369,27 @@ function noticeCard(){if(!NTC.length)return'';return`<div class="card" style="ma
 function noticeDel(id){db.collection('notices').doc(id).delete().catch(()=>{})}
 /* ---- owner registration: step by step, never leaves a half-made account ---- */
 async function regGo(){const f=$('r1').value.trim(),l=$('r2').value.trim(),em=$('r3').value.trim().toLowerCase(),ph=$('r4').value.trim(),un=$('r5').value.trim().toLowerCase(),pw=$('r6').value,pc=$('r7').value;
- const qi=[0,1,2].map(i=>$('rq'+i).value),as=[0,1,2].map(i=>$('ra'+i).value.trim());
  if(!navigator.onLine)return toast('Reconnect to the internet to register.');
  if(!f||!l||!em||!ph)return toast('Fill in your name, email and phone number');
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return toast('Enter a valid email address');
  if(ph.replace(/\D/g,'').length<7)return toast('Enter a valid phone number');
  if(un&&!/^[a-z0-9._-]{3,24}$/.test(un))return toast('Username: 3-24 letters, numbers, dot, dash or underscore');
  if(pw.length<6)return toast('Password needs 6+ characters');if(pw!==pc)return toast('The two passwords do not match');
- if(new Set(qi).size<3)return toast('Choose 3 different security questions');if(as.some(x=>x.length<2))return toast('Answer all 3 security questions');
  SIGNUP=true;let stage='checking your details',made=false,profile=false;
  const why=e=>ferr(e)+(e&&e.code?' ('+String(e.code).replace('functions/','')+')':'');
  try{
-  if(un){const r=await FN('checkUsername')({username:un});if(!r.data.available)throw new Error('That username is already taken.')}
+  if(un){if(await unTaken(un))throw new Error('That username is already taken.')}
   stage='creating your login';
   try{await auth.createUserWithEmailAndPassword(em,pw)}
   catch(e){if(e&&e.code==='auth/email-already-in-use'){await auth.signInWithEmailAndPassword(em,pw);const ex=await db.collection('admins').doc(em).get();if(ex.exists)throw new Error('That email is already taken by another user.');}else throw e}
   made=true;
   stage='saving your profile';
-  await db.collection('admins').doc(em).set({firstName:f,lastName:l,email:em,phone:ph,approved:true,status:'Active',createdAt:FV.serverTimestamp()});profile=true;
-  let recoveryOk=true;
-  try{await FN('setupRecovery')({username:un,questions:qi.map(k=>SECQ[k]),answers:as})}catch(e){recoveryOk=false;console.error('setupRecovery failed',e)}
+  await db.collection('admins').doc(em).set({firstName:f,lastName:l,email:em,phone:ph,approved:true,status:'Active',...(un?{username:un}:{}),createdAt:FV.serverTimestamp()});profile=true;
+  let unOk=true;
+  if(un){try{await db.collection('usernames').doc(un).set({email:em,uid:auth.currentUser.uid,createdAt:Date.now()})}catch(e){unOk=false;console.error('username not saved',e)}}
   try{await db.collection('messages').add({adminEmail:em,sender:'super',senderName:'System',recipient:'super-admin',auto:true,timestamp:Date.now(),text:WELCOME_TXT})}catch(_){}
   await auth.signOut();closeM();SIGNUP=false;$('lerr').textContent='';
-  toast(recoveryOk?'Account ready. Signing you in...':'Account ready. Your security questions were not saved: add them later in Settings. Signing you in...');
+  toast(unOk?'Account ready. Signing you in...':'Account ready, but the username could not be saved. Sign in with your email. Signing you in...');
   try{await auth.signInWithEmailAndPassword(em,pw)}catch(_){$('lerr').textContent='Account created. Sign in with '+(un?un+' or ':'')+em}}
  catch(e){console.error('Registration failed at: '+stage,e);
   if(made&&!profile){try{await auth.currentUser.delete()}catch(_){try{await auth.signOut()}catch(__){}}}else{try{await auth.signOut()}catch(_){}}
