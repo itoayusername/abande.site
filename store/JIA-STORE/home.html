@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://unpkg.com https://www.gstatic.com https://static.cloudflareinsights.com; object-src 'none'; base-uri 'none'">
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://unpkg.com https://www.gstatic.com https://static.cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#2D5BE8">
 <meta name="color-scheme" content="light">
@@ -68,6 +68,11 @@ button:active:not(:disabled),a:active{transform:scale(.97);transition-duration:0
 .fade-in{animation:fadein var(--t-fast) ease-out both}.fade-out{animation:fadeout var(--t-exit) ease-in both}
 .sheet-in{animation:slidein var(--t-pop) var(--ease-out) both}
 .pulse-once{animation:pulse1 300ms var(--ease-out)}
+.fly-dot{position:fixed;z-index:9999;pointer-events:none;border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.28);background:rgb(var(--b600));display:flex;align-items:center;justify-content:center;color:#fff;will-change:transform,opacity}
+.fly-dot img{width:100%;height:100%;object-fit:cover;display:block}
+@keyframes cartbump{0%{transform:scale(1)}35%{transform:scale(1.22)}65%{transform:scale(.94)}100%{transform:scale(1)}}
+.cart-bump{animation:cartbump 420ms var(--ease-out)}
+@media (prefers-reduced-motion:reduce){.fly-dot{display:none}.cart-bump{animation:none}}
 .xf-in{animation:xf var(--t-pop) var(--ease-out) both}
 .reveal{animation:reveal 320ms var(--ease-out) both}
 .flash-ring{box-shadow:0 0 0 3px rgb(var(--b600)),0 18px 40px -12px rgba(36,27,20,.35)!important;transition:box-shadow .3s var(--ease-out)}
@@ -103,7 +108,7 @@ const auth = fbApp.auth();
 const db = fbApp.firestore();
 const fmsg = (e) => {
   const c = String(e && e.code || ""), m = String(e && e.message || "");
-  const map = { "auth/email-already-in-use": "That email is already taken by another user.", "auth/invalid-email": "That email address is not valid.", "auth/weak-password": "Password is too weak. Use at least 6 characters.", "auth/network-request-failed": "No internet connection. Please try again.", "auth/too-many-requests": "Too many attempts. Please wait a moment and try again.", "auth/user-not-found": "Incorrect email or password.", "auth/wrong-password": "Incorrect email or password.", "auth/invalid-credential": "Incorrect email or password.", "permission-denied": "You don't have permission to do that.", "unavailable": "Connection problem. Please try again.", "failed-precondition": "Please refresh the page and try again." };
+  const map = { "auth/email-already-in-use": "That email is already taken by another user.", "auth/invalid-email": "That email address is not valid.", "auth/weak-password": "Password is too weak. Use at least 6 characters.", "auth/network-request-failed": "No internet connection. Please try again.", "auth/too-many-requests": "Too many attempts. Please wait a moment and try again.", "auth/user-not-found": "Incorrect email or password.", "auth/wrong-password": "Incorrect email or password.", "auth/invalid-credential": "Incorrect email or password.", "permission-denied": "You don't have permission to do that.", "unavailable": "Connection problem. Please try again.", "failed-precondition": "Please refresh the page and try again.", "auth/requires-recent-login": "For your security, please sign in again and retry.", "auth/user-disabled": "This account has been disabled." };
   if (map[c]) return map[c];
   if (c || /firebase|firestore|auth\//i.test(m)) return "Something went wrong. Please try again.";
   return m || "Something went wrong. Please try again.";
@@ -280,7 +285,7 @@ function App() {
   const [pfSelfie, setPfSelfie] = useState("");
   const [pfId, setPfId] = useState("");
   const ensuring = useRef(false);
-  const verified = !!(myVer && myVer.status === "verified");
+  const verified = !!((myVer && myVer.status === "verified") || (myLoy && myLoy.verified === true && !(myVer && myVer.status === "rejected")));
   const [authView, setAuthView] = useState("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -303,6 +308,7 @@ function App() {
   const [keyTry, setKeyTry] = useState(0);
   const [keyMsg, setKeyMsg] = useState("");
   const [storeInfo, setStoreInfo] = useState(storeKey ? null : false);
+  const [offStore, setOffStore] = useState(null);
   useEffect(() => {
     if (!storeKey) {
       setStoreInfo(false);
@@ -348,6 +354,11 @@ function App() {
         } else {
           setStoreInfo(false);
           setKeyMsg(s ? "This store is currently unavailable." : "That store key is not valid.");
+          // The store exists but is switched off or expired: keep its own name and logo for the notice.
+          if (s) {
+            setOffStore({ name: s.name || s.storeName || "", logo: "" });
+            db.collection("storeSettings").doc(found).get().then((sd) => { const c = sd.exists ? sd.data() : {}; setOffStore({ name: s.name || s.storeName || "", logo: /^(https:\/\/|data:image\/)/i.test(c.logo || "") ? c.logo : "" }); }).catch(() => {});
+          } else setOffStore(null);
           try { localStorage.removeItem(LSK); } catch (e) {}
         }
       }, (e) => {
@@ -403,6 +414,10 @@ function App() {
   const [showAuth, setShowAuth] = useState(false);
   const signupBusy = useRef(false);
   const [authMsg, setAuthMsg] = useState("");
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
+  const [delPw, setDelPw] = useState("");
+  const [delOpen, setDelOpen] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [listings, setListings] = useState([]);
   const [storeCfg, setStoreCfg] = useState({});
@@ -668,8 +683,10 @@ function App() {
   }, [isAuthenticated, currentUserProfile && currentUserProfile.email, currentUserProfile && currentUserProfile.barcode]);
   useEffect(() => {
     const p = currentUserProfile; if (!myLoy || !p) return;
+    // Only the login that owns the record keeps it up to date. After a merge, the owner's chosen name and phone stay.
+    if (String(myLoy.customerEmail || "").toLowerCase() !== String(p.email || "").toLowerCase()) return;
     const up = {};
-    ["name", "phone", "address", "address2", "photo"].forEach((k) => { if (p[k] !== undefined && (k !== "name" || p[k]) && String(p[k]) !== String(myLoy[k] || "")) up[k] = String(p[k]); });
+    (myLoy.merged ? ["address", "address2", "photo"] : ["name", "phone", "address", "address2", "photo"]).forEach((k) => { if (p[k] !== undefined && (k !== "name" || p[k]) && String(p[k]) !== String(myLoy[k] || "")) up[k] = String(p[k]); });
     if (up.phone !== undefined) up.phoneKey = phoneKey(up.phone);
     if (Object.keys(up).length) db.collection("loyalty").doc(myLoy.id).update(up).catch((e) => console.warn("profile sync", e.code));
     if (!myLoy.linked) db.collection("loyalty").doc(myLoy.id).update({ linked: true }).catch(() => {});
@@ -679,9 +696,20 @@ function App() {
     if (!isAuthenticated || !storeInfo || !currentUserProfile || !currentUserProfile.email) { setLoyCfg(null); setMyLoy(null); setMyVer(null); return; }
     const key = storeInfo.ownerEmail + "__" + String(currentUserProfile.email).toLowerCase();
     const u1 = db.collection("loyaltyCfg").doc(storeInfo.ownerEmail).onSnapshot((d) => setLoyCfg(d.exists ? d.data() : {}), () => setLoyCfg({}));
-    const u2 = db.collection("loyalty").doc(key).onSnapshot((d) => setMyLoy(d.exists ? Object.assign({ id: d.id }, d.data()) : null), () => setMyLoy(null));
+    // If the owner merged this login into another record, a pointer says which record is theirs.
+    let uT = null;
+    const stopT = () => { if (uT) { uT(); uT = null; } };
+    const u2 = db.collection("loyalty").doc(key).onSnapshot((d) => {
+      if (d.exists) { stopT(); setMyLoy(Object.assign({ id: d.id }, d.data())); return; }
+      db.collection("loyaltyAlias").doc(key).get().then((a) => {
+        const tid = a.exists ? String(a.data().targetId || "") : "";
+        if (!tid) { setMyLoy(null); return; }
+        stopT();
+        uT = db.collection("loyalty").doc(tid).onSnapshot((t) => setMyLoy(t.exists ? Object.assign({ id: t.id }, t.data()) : null), () => setMyLoy(null));
+      }).catch(() => setMyLoy(null));
+    }, () => setMyLoy(null));
     const u3 = db.collection("custVerify").doc(key).onSnapshot((d) => setMyVer(d.exists ? Object.assign({ id: d.id }, d.data()) : null), () => setMyVer(null));
-    return () => { u1(); u2(); u3(); };
+    return () => { u1(); u2(); u3(); stopT(); };
   }, [isAuthenticated, storeInfo, currentUserProfile && currentUserProfile.email]);
   // A card made at the store counter joins the online account when phone and email match.
   useEffect(() => {
@@ -708,8 +736,21 @@ function App() {
       alert(fmsg(err));
     }
   };
+  const handleForgot = async (e) => {
+    e.preventDefault();
+    setAuthMsg("");
+    const em = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { setAuthMsg("Enter the email address of your account."); return; }
+    setResetBusy(true);
+    try { await auth.sendPasswordResetEmail(em); } catch (err) {
+      if (err && (err.code === "auth/network-request-failed" || err.code === "auth/too-many-requests")) { setResetBusy(false); setAuthMsg(fmsg(err)); return; }
+    }
+    // Same answer whether or not the email exists, so nobody can use this to find out who has an account.
+    setResetBusy(false); setResetSent(true);
+  };
   const handleSignup = async (e) => {
     e.preventDefault();
+    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) { alert("Use a password with at least 8 characters, including a letter and a number."); return; }
     try {
       signupBusy.current = true;
       await auth.createUserWithEmailAndPassword(email.trim(), password);
@@ -736,7 +777,68 @@ function App() {
     }
   };
   const handleSignOut = async () => {
+    setShowProfile(false); setDelOpen(false); setDelPw("");
     await auth.signOut();
+  };
+  // Delete the account: confirm the password, remove the customer's own records, then the login itself.
+  const deleteAccount = async () => {
+    const user = auth.currentUser, p = currentUserProfile;
+    if (!user || !p) return;
+    if (!delPw) { alert("Enter your password to confirm."); return; }
+    if (!window.confirm("Delete your account permanently? Your profile, chats and verification photos are removed. This cannot be undone.")) return;
+    setPfBusy(true);
+    try {
+      await user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(user.email, delPw));
+    } catch (err) { setPfBusy(false); alert(fmsg(err)); return; }
+    const em = String(user.email).toLowerCase();
+    const wipe = async (fn) => { try { await fn(); } catch (e) { console.warn("delete step", e && e.code); } };
+    try {
+      const owners = new Set();
+      if (storeInfo && storeInfo.ownerEmail) owners.add(storeInfo.ownerEmail);
+      if (myLoy && myLoy.adminEmail) owners.add(myLoy.adminEmail);
+      for (const ow of owners) {
+        const cid = (storeInfo ? storeInfo.key : "") + "__" + em;
+        await wipe(async () => { const q = await db.collection("custMsgs").where("customerEmail", "==", em).where("adminEmail", "==", ow).get(); for (const d of q.docs) await d.ref.delete(); });
+        await wipe(() => db.collection("custChats").doc(cid).delete());
+        await wipe(() => db.collection("custVerify").doc(ow + "__" + em).delete());
+        // The business keeps its sales history (points, spend). Only the link to this person is cut.
+        await wipe(() => db.collection("loyalty").doc(ow + "__" + em).update({ customerEmail: "", linked: false, photo: "", address: "", address2: "", accountDeleted: true }));
+      }
+      await db.collection("customers").doc(p._id || em).delete();
+      await user.delete();
+      try { await auth.signOut(); } catch (e) {}
+      setShowProfile(false); setDelOpen(false); setDelPw("");
+      alert("Your account was deleted.");
+    } catch (err) { alert(fmsg(err)); }
+    setPfBusy(false);
+  };
+  // The picture of the item flies into the cart button.
+  const flyToCart = (srcEl) => {
+    try {
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const targets = Array.from(document.querySelectorAll("[data-cart-btn]")).filter((n) => { const r = n.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+      const to = targets[0]; if (!to || !srcEl) return;
+      let from = srcEl;
+      const card = srcEl.closest && (srcEl.closest("[data-k]") || srcEl.closest("[data-detail]"));
+      const pic = card && card.querySelector("img");
+      if (pic) from = pic;
+      const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+      const size = Math.max(36, Math.min(76, a.width || 60));
+      const dot = document.createElement("div");
+      dot.className = "fly-dot";
+      dot.style.cssText = "left:" + (a.left + a.width / 2 - size / 2) + "px;top:" + (a.top + a.height / 2 - size / 2) + "px;width:" + size + "px;height:" + size + "px";
+      if (pic && pic.src) { const im = document.createElement("img"); im.src = pic.src; im.alt = ""; dot.appendChild(im); } else dot.textContent = "+";
+      document.body.appendChild(dot);
+      const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+      const done = () => { dot.remove(); to.classList.remove("cart-bump"); void to.offsetWidth; to.classList.add("cart-bump"); setTimeout(() => to.classList.remove("cart-bump"), 460); };
+      if (!dot.animate) { done(); return; }
+      const an = dot.animate([
+        { transform: "translate(0,0) scale(1)", opacity: 1, offset: 0 },
+        { transform: "translate(" + dx * 0.55 + "px," + (dy * 0.55 - 70) + "px) scale(.75)", opacity: 1, offset: 0.55 },
+        { transform: "translate(" + dx + "px," + dy + "px) scale(.18)", opacity: 0.35, offset: 1 }
+      ], { duration: 750, easing: "cubic-bezier(.45,.05,.55,.95)", fill: "forwards" });
+      an.onfinish = done; an.oncancel = done;
+    } catch (e) { /* the animation is a nicety, never block adding to the cart */ }
   };
   const allItems = useMemo(() => products.concat(packages.filter((k) => k.reservable !== false).map((k) => ({ id: "pkg_" + k.id, pkgId: k.id, isPackage: true, outOfStock: k.outOfStock === true, origPrice: k.origPrice, name: k.name, price: Number(k.price) || 0, category: "Packages", business: k.business, fulfillmentType: "reservation_only", isReservationOnly: true, reservable: true, resAssignee: k.resAssignee, resAssigneeName: k.resAssigneeName, stock: 0, adminEmail: k.adminEmail, description: k.description, image: k.image, images: k.images }))), [products, packages]);
   // One searchable list for everything the store sells: products, packages, listings, rentals and pre-orders.
@@ -843,7 +945,7 @@ function App() {
     const ok = await postChat(text || ("About this item: " + e.name + "\n" + itemUrl(e.key)), { prod: payload(e) });
     if (ok) { if (detail) closeDetail(); setChatOpen(true); }
   };
-  const addToCart = (product, qty) => {
+  const addToCart = (product, qty, srcEl) => {
     const stp = stepOf(product);
     qty = unitOf(product) ? Math.max(stp, r3(Number(qty) || stp)) : Math.max(1, Math.floor(Number(qty) || 1));
     const isReservationOnly = product.fulfillmentType === "reservation_only" || product.isReservationOnly;
@@ -860,7 +962,7 @@ function App() {
       }
       return [...prev, { ...product, quantity: qty, isReservationOnly }];
     });
-    setIsCartOpen(true);
+    if (srcEl) flyToCart(srcEl); else setIsCartOpen(true);
   };
   const updateCartQty = (id, delta) => {
     setCart((prev) => prev.map((item) => {
@@ -990,8 +1092,10 @@ function App() {
   if (storeInfo === false) {
     if (dir === null && !keyMsg) return h("div", { className: "flex min-h-screen items-center justify-center bg-slate-50 text-slate-500 text-sm" }, "Opening store...");
     return h("div", { className: "flex min-h-screen items-center justify-center bg-slate-50 p-6" }, h("div", { className: "w-full max-w-sm rounded-3xl bg-white border border-slate-200 p-8 shadow-xl text-center" },
-      h("div", { className: "w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center mb-4 mx-auto shadow-lg shadow-blue-600/30" }, h(Icon, { n: "store", c: "w-6 h-6" })),
-      h("h1", { className: "text-xl font-bold text-slate-900 tracking-tight" }, "Store not available"),
+      offStore && offStore.logo ? h("img", { src: offStore.logo, alt: offStore.name || "Store logo", className: "w-16 h-16 rounded-2xl object-cover bg-white border border-slate-200 mb-4 mx-auto shadow" })
+        : h("div", { className: "w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center mb-4 mx-auto shadow-lg shadow-blue-600/30" }, offStore && offStore.name ? h("span", { className: "text-lg font-extrabold" }, String(offStore.name).trim().charAt(0).toUpperCase()) : h(Icon, { n: "store", c: "w-6 h-6" })),
+      offStore && offStore.name ? h("p", { className: "text-sm font-semibold text-slate-500 mb-1 truncate" }, offStore.name) : null,
+      h("h1", { className: "text-xl font-bold text-slate-900 tracking-tight" }, offStore ? "This store is currently closed" : "Store not available"),
       h("p", { className: "mt-2 text-sm text-slate-500" }, keyMsg && !/key/i.test(keyMsg) ? keyMsg : "This store is not open right now. Please check the link or try again later."),
       !showKey ? h("button", { type: "button", onClick: () => setShowKey(true), className: "mt-3 text-sm font-semibold text-blue-600" }, "Enter a store key") : h("form", {
         onSubmit: (e) => {
@@ -1055,11 +1159,11 @@ function App() {
       h("nav", { className: "hidden lg:flex items-center gap-1", "aria-label": "Sections" },
         navItems.map((x) => h("button", { key: x[0], onClick: () => goTab(x[0]), "aria-current": activeTab === x[0] && !showAuth ? "page" : undefined, className: "inline-flex items-center gap-2 px-3 min-h-[44px] rounded-xl text-sm font-semibold whitespace-nowrap transition " + (activeTab === x[0] && !showAuth ? "bg-blue-600 text-white shadow-md shadow-blue-600/20" : "text-slate-600 hover:bg-slate-100") }, h(Icon, { n: x[2], c: "w-4 h-4 hidden xl:block" }), x[1]))),
       h("div", { className: "flex items-center gap-2" },
-        h("button", { onClick: () => setIsCartOpen(true), "aria-label": "Open cart", className: roundBtn },
+        h("button", { onClick: () => setIsCartOpen(true), "data-cart-btn": "1", "aria-label": "Open cart", className: roundBtn },
           h(Icon, { n: "cart", c: "w-5 h-5 text-blue-600" }), h("span", { className: "hidden sm:inline" }, "Cart"),
           cartCount > 0 && h("span", { key: cartCount, className: "pulse-once absolute -top-1 -right-1 bg-terra-600 text-white text-[10px] font-bold min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center shadow" }, cartCount)),
         isAuthenticated
-          ? h(React.Fragment, null, profileBtn, h("button", { onClick: handleSignOut, "aria-label": "Sign out", title: "Sign out", className: roundBtn + " hover:text-rose-600 hover:bg-rose-50" }, h(Icon, { n: "logout", c: "w-5 h-5" }), h("span", { className: "hidden sm:inline" }, "Sign out")))
+          ? profileBtn
           : h("button", { onClick: () => { setAuthView("login"); setShowAuth(true); }, "aria-label": "Sign in", title: "Sign in", className: "relative w-11 h-11 shrink-0 inline-flex items-center justify-center gap-2 rounded-full bg-blue-600 text-white hover:bg-blue-700 shadow-md shadow-blue-600/20 transition sm:w-auto sm:px-5 sm:rounded-xl text-sm font-semibold" }, h(Icon, { n: "user", c: "w-5 h-5" }), h("span", { className: "hidden sm:inline" }, "Sign in")))));
 
   const openOrders = customerOrders.filter((o) => !/completed|cancel|reject|void/i.test(o.status || "")).length;
@@ -1090,19 +1194,29 @@ function App() {
     h("div", { className: "bg-white border border-slate-200 rounded-3xl p-8 shadow-xl" },
       h("div", { className: "text-center mb-6" },
         h("div", { className: "w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center mx-auto mb-4 shadow-lg shadow-blue-600/30" }, h(Icon, { n: "store", c: "w-6 h-6" })),
-        h("h1", { className: "text-2xl font-bold text-slate-900 tracking-tight" }, authView === "login" ? "Welcome back" : "Create your account"),
-        h("p", { className: "text-sm text-slate-500 mt-1" }, "Sign in to place orders and track them.")),
+        h("h1", { className: "text-2xl font-bold text-slate-900 tracking-tight" }, authView === "login" ? "Welcome back" : authView === "forgot" ? "Reset your password" : "Create your account"),
+        h("p", { className: "text-sm text-slate-500 mt-1" }, authView === "forgot" ? "We will email you a link to choose a new password." : "Sign in to place orders and track them.")),
       authMsg && h("div", { className: "mb-4 text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 font-medium" }, authMsg),
-      authView === "login"
+      authView === "forgot"
+        ? (resetSent
+          ? h("div", { className: "space-y-4 text-center" },
+              h("p", { className: "text-sm text-slate-700" }, "If an account exists for that email, a reset link is on its way. Check your inbox and spam folder."),
+              h("button", { type: "button", onClick: () => { setResetSent(false); setAuthView("login"); setAuthMsg(""); }, className: "w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl transition text-sm" }, "Back to sign in"))
+          : h("form", { onSubmit: handleForgot, className: "space-y-4" },
+              h("div", null, lbl("Email Address"), h("input", { type: "email", required: true, value: email, onChange: (e) => setEmail(e.target.value), placeholder: "customer@gmail.com", className: inp })),
+              h("button", { type: "submit", disabled: resetBusy, className: "w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-semibold py-3 rounded-xl transition text-sm shadow-lg shadow-blue-600/20" }, resetBusy ? "Sending..." : "Send reset link"),
+              h("div", { className: "text-center pt-1" }, h("button", { type: "button", onClick: () => { setAuthView("login"); setAuthMsg(""); }, className: "text-sm text-blue-600 font-semibold hover:underline" }, "Back to sign in"))))
+      : authView === "login"
         ? h("form", { onSubmit: handleLogin, className: "space-y-4" },
             h("div", null, lbl("Email Address"), h("input", { type: "email", required: true, value: email, onChange: (e) => setEmail(e.target.value), placeholder: "customer@gmail.com", className: inp })),
             h("div", null, lbl("Password"), h("input", { type: "password", required: true, value: password, onChange: (e) => setPassword(e.target.value), placeholder: "••••••••", className: inp })),
+            h("div", { className: "text-right -mt-2" }, h("button", { type: "button", onClick: () => { setResetSent(false); setAuthMsg(""); setAuthView("forgot"); }, className: "text-xs text-blue-600 font-semibold hover:underline" }, "Forgot password?")),
             h("button", { type: "submit", className: "w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl transition text-sm shadow-lg shadow-blue-600/20" }, "Sign In"),
             h("div", { className: "text-center pt-1" }, h("button", { type: "button", onClick: () => setAuthView("signup"), className: "text-sm text-blue-600 font-semibold hover:underline" }, "New customer? Create an account")))
         : h("form", { onSubmit: handleSignup, className: "space-y-3" },
             h("div", null, lbl("Full Name"), h("input", { type: "text", required: true, value: customerName, onChange: (e) => setCustomerName(e.target.value), placeholder: "Juan Dela Cruz", className: inp })),
             h("div", null, lbl("Email Address"), h("input", { type: "email", required: true, value: email, onChange: (e) => setEmail(e.target.value), placeholder: "customer@gmail.com", className: inp })),
-            h("div", null, lbl("Password"), h("input", { type: "password", required: true, value: password, onChange: (e) => setPassword(e.target.value), placeholder: "••••••••", className: inp })),
+            h("div", null, lbl("Password"), h("input", { type: "password", required: true, value: password, onChange: (e) => setPassword(e.target.value), placeholder: "At least 8 characters, with a number", autoComplete: "new-password", className: inp })),
             h("div", null, lbl("Phone Number"), h("input", { type: "text", value: customerPhone, onChange: (e) => setCustomerPhone(e.target.value), placeholder: "09123456789", className: inp })),
             h("div", null, lbl("Delivery Address"), h("textarea", { value: customerAddress, onChange: (e) => setCustomerAddress(e.target.value), placeholder: "Street, Barangay, City", className: inp + " h-20 resize-none" })),
             h("button", { type: "submit", className: "w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl transition text-sm shadow-lg shadow-blue-600/20" }, "Register Account"),
@@ -1155,7 +1269,7 @@ function App() {
           p.description && h("p", { className: "text-xs text-slate-500 mt-2 line-clamp-2" }, p.description),
           h("span", { className: "inline-block mt-3 text-[11px] font-semibold px-2.5 py-1 rounded-full border " + (sold ? "bg-rose-50 text-rose-700 border-rose-200" : isResOnly ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-emerald-50 text-emerald-700 border-emerald-200") }, p.outOfStock ? "Out of stock" : isResOnly ? "Reservation Only" : svc ? "Service" : sold ? "Sold out" : "Deliverable \u00B7 " + qtyTxt(p, stock) + " in stock")),
         h("div", { className: "mt-5 flex gap-2" },
-          h("button", { onClick: () => addToCart(p), disabled: sold, className: "flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white rounded-xl text-sm font-semibold transition shadow-md shadow-blue-600/20 disabled:shadow-none" }, h(Icon, { n: "plus", c: "w-4 h-4" }), sold ? "Sold out" : "Add to Cart"),
+          h("button", { onClick: (e) => addToCart(p, undefined, e.currentTarget), disabled: sold, className: "flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white rounded-xl text-sm font-semibold transition shadow-md shadow-blue-600/20 disabled:shadow-none" }, h(Icon, { n: "plus", c: "w-4 h-4" }), sold ? "Sold out" : "Add to Cart"),
           shareBtn(p.id))));
   };
 
@@ -1294,7 +1408,7 @@ function App() {
     setPfBusy(true);
     try {
       const em = String(p.email).toLowerCase();
-      await db.collection("custVerify").doc(storeInfo.ownerEmail + "__" + em).set({ adminEmail: storeInfo.ownerEmail, customerEmail: em, customerName: p.name || em, phone: p.phone || "", selfie: pfSelfie, idImg: pfId, status: "pending", submittedAt: Date.now() });
+      await db.collection("custVerify").doc(storeInfo.ownerEmail + "__" + em).set({ adminEmail: storeInfo.ownerEmail, customerEmail: em, customerName: p.name || em, phone: p.phone || "", selfie: pfSelfie, idImg: pfId, status: "pending", submittedAt: Date.now(), storeKey: storeInfo.key });
       setPfSelfie(""); setPfId("");
       alert("Sent. The store will review your photos. You will see Verified here once they approve.");
     } catch (err) { alert(fmsg(err)); }
@@ -1336,6 +1450,7 @@ function App() {
         h("div", null, lbl("Full name"), h("input", { type: "text", value: pf.name || "", onChange: (e) => setPf({ ...pf, name: e.target.value }), className: inp })),
         h("div", null, lbl("Phone number"), h("input", { type: "tel", value: pf.phone || "", onChange: (e) => setPf({ ...pf, phone: e.target.value }), className: inp })),
         h("div", null, lbl("Email"), h("input", { type: "text", readOnly: true, value: currentUserProfile.email || "", className: inp + " opacity-60" })),
+        currentUserProfile.createdAt ? h("p", { className: "text-xs text-slate-500" }, "Member since " + (() => { try { const t = currentUserProfile.createdAt; const d = t && t.toDate ? t.toDate() : new Date(t); return d.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }); } catch (e) { return ""; } })()) : null,
         h("div", null, lbl("Address"), h("textarea", { rows: 2, value: pf.address || "", onChange: (e) => setPf({ ...pf, address: e.target.value }), className: inp })),
         h("div", null, lbl("Secondary address (optional)"), h("textarea", { rows: 2, value: pf.address2 || "", onChange: (e) => setPf({ ...pf, address2: e.target.value }), placeholder: "Office, a relative's home...", className: inp })),
         h("button", { type: "button", disabled: pfBusy, onClick: saveProfile, className: "w-full py-3 rounded-xl bg-slate-900 text-white font-bold disabled:opacity-50" }, "Save details")),
@@ -1344,11 +1459,22 @@ function App() {
         verified ? h("p", { className: "text-sm text-emerald-700" }, "Your account is verified. You can pay cash on delivery.")
           : myVer && myVer.status === "pending" ? h("p", { className: "text-sm text-amber-700" }, "Your photos were sent and are waiting for review.")
           : h("div", { className: "space-y-2" },
-              h("p", { className: "text-xs text-slate-500" }, (myVer && myVer.status === "rejected" ? "Your last photos were not accepted. Please send clearer ones. " : "") + "Send a selfie and a photo of a valid ID. Verified customers can pay cash on delivery."),
+              h("p", { className: "text-xs text-slate-500" }, (myVer && myVer.status === "rejected" ? "Your last photos were not accepted" + (myVer.reason ? ": " + myVer.reason : "") + ". Please send new ones. " : "") + "Send a selfie and a photo of a valid ID. The store owner and the assigned staff will review it. Verified customers can pay cash on delivery."),
               h("div", { className: "grid grid-cols-2 gap-2" },
                 h("label", { className: "block text-center text-xs font-semibold border border-dashed border-slate-300 rounded-xl p-2 cursor-pointer" }, pfSelfie ? h("img", { src: pfSelfie, alt: "Selfie", className: "w-full h-24 object-cover rounded-lg" }) : "Add selfie", h("input", { type: "file", accept: "image/*", capture: "user", className: "hidden", onChange: (e) => pickPhoto(e, setPfSelfie, 640) })),
                 h("label", { className: "block text-center text-xs font-semibold border border-dashed border-slate-300 rounded-xl p-2 cursor-pointer" }, pfId ? h("img", { src: pfId, alt: "ID", className: "w-full h-24 object-cover rounded-lg" }) : "Add ID photo", h("input", { type: "file", accept: "image/*", className: "hidden", onChange: (e) => pickPhoto(e, setPfId, 1100) }))),
-              h("button", { type: "button", disabled: pfBusy || !pfSelfie || !pfId, onClick: sendVerification, className: "w-full py-2.5 rounded-xl bg-terra-600 text-white font-bold disabled:opacity-40" }, "Send for verification")))));
+              h("button", { type: "button", disabled: pfBusy || !pfSelfie || !pfId, onClick: sendVerification, className: "w-full py-2.5 rounded-xl bg-terra-600 text-white font-bold disabled:opacity-40" }, "Send for verification"))),
+      h("div", { className: "pt-2 border-t border-slate-200 space-y-3" },
+        h("button", { type: "button", onClick: handleSignOut, className: "w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl border border-slate-300 text-slate-800 font-bold hover:bg-slate-50" }, h(Icon, { n: "logout", c: "w-5 h-5" }), "Sign out"),
+        !delOpen
+          ? h("button", { type: "button", onClick: () => setDelOpen(true), className: "w-full text-sm font-semibold text-rose-600 py-2" }, "Delete my account")
+          : h("div", { className: "rounded-2xl border border-rose-200 bg-rose-50 p-3 space-y-2" },
+              h("p", { className: "text-sm font-bold text-rose-700" }, "Delete account"),
+              h("p", { className: "text-xs text-rose-700" }, "This removes your profile, chats and verification photos for good. Enter your password to confirm."),
+              h("input", { type: "password", value: delPw, autoComplete: "current-password", onChange: (e) => setDelPw(e.target.value), placeholder: "Your password", className: inp }),
+              h("div", { className: "flex gap-2" },
+                h("button", { type: "button", disabled: pfBusy, onClick: () => { setDelOpen(false); setDelPw(""); }, className: "flex-1 py-2.5 rounded-xl bg-white border border-slate-200 font-semibold text-slate-700" }, "Cancel"),
+                h("button", { type: "button", disabled: pfBusy || !delPw, onClick: deleteAccount, className: "flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-bold disabled:opacity-50" }, pfBusy ? "Deleting..." : "Delete forever"))))));
   const cartDrawer = isCartOpen && h("div", { className: "fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex justify-end", onClick: (e) => { if (e.target === e.currentTarget) setIsCartOpen(false); } },
     h("div", { className: "bg-white w-full max-w-md h-full flex flex-col shadow-2xl sheet-in" },
       h("div", { className: "flex justify-between items-center px-6 py-5 border-b border-slate-100" }, h("h3", { className: "font-bold text-slate-900 text-lg" }, "Your Cart"), h("button", { onClick: () => setIsCartOpen(false), "aria-label": "Close cart", className: "w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition" }, h(Icon, { n: "x", c: "w-5 h-5" }))),
@@ -1393,7 +1519,7 @@ function App() {
     const plans = dE.kind === "listing" ? [["3 years", it.installment3], ["4 years", it.installment4], ["5 years", it.installment5]].filter((x) => x[1]) : [];
     const sBtn = "inline-flex items-center justify-center rounded-xl min-h-[48px] font-semibold text-sm transition";
     return h("div", { className: "fixed inset-0 z-[60] bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-6 " + (detailOut ? "fade-out" : "fade-in"), onClick: (e) => { if (e.target === e.currentTarget) closeDetail(); } },
-      h("div", { role: "dialog", "aria-modal": "true", "aria-label": dE.name, className: "bg-white w-full sm:max-w-4xl max-h-[94dvh] sm:max-h-[88vh] rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col sm:grid sm:grid-cols-2 " + (detailOut ? "pop-out" : "pop") },
+      h("div", { role: "dialog", "data-detail": "1", "aria-modal": "true", "aria-label": dE.name, className: "bg-white w-full sm:max-w-4xl max-h-[94dvh] sm:max-h-[88vh] rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col sm:grid sm:grid-cols-2 " + (detailOut ? "pop-out" : "pop") },
         h("div", { className: "relative bg-slate-100 shrink-0 flex flex-col sm:min-h-[420px]" },
           h("div", { className: "relative h-[38dvh] sm:h-full overflow-hidden select-none", onTouchStart: (e) => { touchX.current = e.touches[0].clientX; }, onTouchEnd: (e) => { const dx = e.changedTouches[0].clientX - touchX.current; if (n > 1 && Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); } },
             n ? h("img", { key: idx, src: imgs[idx], alt: dE.name, style: { viewTransitionName: "pimg" }, className: "w-full h-full object-contain xf-in" })
@@ -1427,7 +1553,7 @@ function App() {
                 h("span", { key: q, className: "pulse-once min-w-[2.5rem] px-1 text-center font-bold text-slate-900" }, qtyTxt(it, q)),
                 h("button", { onClick: () => setDetailQty(Math.min(maxQ, r3(q + stp))), disabled: q >= maxQ, "aria-label": "More", className: "w-10 h-10 rounded-lg bg-white text-slate-800 disabled:opacity-40 flex items-center justify-center" }, h(Icon, { n: "plus", c: "w-4 h-4" })))),
             h("div", { className: "flex gap-2" },
-              isP && h("button", { disabled: sold, onClick: () => { addToCart(it, q); closeDetail(); }, className: sBtn + " flex-1 gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 text-white shadow-md shadow-blue-600/20" }, h(Icon, { n: "cart", c: "w-5 h-5" }), sold ? "Sold out" : "Add to Cart \u00B7 " + peso(r3(it.price * q * 100) / 100)),
+              isP && h("button", { disabled: sold, onClick: (e) => { const el = e.currentTarget; addToCart(it, q, el); closeDetail(); }, className: sBtn + " flex-1 gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 text-white shadow-md shadow-blue-600/20" }, h(Icon, { n: "cart", c: "w-5 h-5" }), sold ? "Sold out" : "Add to Cart \u00B7 " + peso(r3(it.price * q * 100) / 100)),
               dE.kind === "rent" && h("button", { disabled: it.outOfStock, onClick: () => { closeDetail(); openRent(it); }, className: sBtn + " flex-1 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 text-white" }, it.outOfStock ? "Not available right now" : it.type === "rent" ? "Rent this item" : "Pre-order"),
               dE.kind === "listing" && h("button", { onClick: () => sendToChat(dE, "Hi, I am interested in: " + dE.name + "\n" + itemUrl(dE.key)), className: sBtn + " flex-1 gap-2 bg-blue-600 hover:bg-blue-700 text-white" }, h(Icon, { n: "chat", c: "w-5 h-5" }), "Ask in chat"),
               h("button", { onClick: () => setShareFor(dE.key), "aria-label": "Share", title: "Share", className: sBtn + " w-12 bg-slate-100 hover:bg-slate-200 text-slate-700" }, h(Icon, { n: "share", c: "w-5 h-5" }))),
@@ -1553,4 +1679,4 @@ function fs(){if(document.fullscreenElement||document.webkitFullscreenElement||n
 })();
 </script>
 </body>
-</html>
+</html>
