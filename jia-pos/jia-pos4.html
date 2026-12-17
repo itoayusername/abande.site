@@ -1624,7 +1624,13 @@ async function upOne(f,bud){const img=isImgF(f);let b64,name=f.name;
   if(d.length>(bud||170000)*1.2)throw new Error('That photo is too large to send. Try a smaller one.');
   return{url:d,name:nm,type:'image'}}
  if(!WORKER())throw new Error('Sending documents needs the upload service. Photos can be sent now.');
- const r0=await ghRaw('chat',f,name);return{url:r0.url,...(r0.path?{path:r0.path}:{}),name,type:'file',size:f.size}}
+ let r0;
+ try{r0=await ghRaw('chat',f,name)}
+ catch(e){ /* "Failed to fetch" = the browser could not stream the file; send it as text instead (same service, same limits) */
+  if(!(e&&e.name==='TypeError'))throw e;
+  let b;try{b=await fileB64(f)}catch(x){throw new Error('Could not read the file. Save it to your phone storage and try again.')}
+  r0=await ghCall('chat',b,name)}
+ return{url:r0.url,...(r0.path?{path:r0.path}:{}),name,type:'file',size:f.size}}
 async function sendMsg(e){if(e&&e.preventDefault)e.preventDefault();if(SENDING)return;const inp=$('mi');const x=(inp?inp.value:'').trim(),fs=CHATF.slice();if(!x&&!fs.length)return;if(!msgBase())return toast('No chat is available for your account.');
  if(fs.length&&chan!==SUP&&!prem())return premToast('Sending images and files');
  if(fs.some(f=>!isImgF(f))&&!prem())return premToast('Sharing files (PDF, Word, Excel, Photoshop)');
