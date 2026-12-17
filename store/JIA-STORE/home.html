@@ -203,6 +203,79 @@ async function claimBarcode(claim) {
   }
   throw new Error("Could not create your barcode. Please try again.");
 }
+// QR version 1-M, digits only (up to 34): small enough to build here, so it needs no extra download.
+function qrDigits(text) {
+  let bits = ""; const put = (v, n) => { bits += v.toString(2).padStart(n, "0"); };
+  put(1, 4); put(text.length, 10);
+  for (let i = 0; i < text.length; i += 3) { const g = text.slice(i, i + 3); put(+g, g.length * 3 + 1); }
+  bits += "0".repeat(Math.min(4, 128 - bits.length)); bits += "0".repeat((8 - bits.length % 8) % 8);
+  const data = []; for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8), 2));
+  for (let p = 236; data.length < 16; p ^= 236 ^ 17) data.push(p);
+  const mul = (a, b) => { let r = 0; for (; b; b >>= 1) { if (b & 1) r ^= a; a = (a << 1) ^ (a & 128 ? 0x11d : 0); } return r; };
+  let gen = [1], x = 1;
+  for (let i = 0; i < 10; i++) { const n = gen.concat(0); gen.forEach((c, j) => { n[j + 1] ^= mul(c, x); }); gen = n; x = mul(x, 2); }
+  const rem = data.concat(Array(10).fill(0));
+  for (let i = 0; i < 16; i++) { const f = rem[i]; if (f) gen.forEach((c, j) => { rem[i + j] ^= mul(c, f); }); }
+  const all = data.concat(rem.slice(16)).map((b) => b.toString(2).padStart(8, "0")).join("");
+  const m = Array.from({ length: 21 }, () => Array(21).fill(null));
+  [[0, 0], [0, 14], [14, 0]].forEach(([r, c]) => { for (let y = -1; y < 8; y++) for (let z = -1; z < 8; z++) { if (m[r + y] && c + z >= 0 && c + z < 21) { const d = Math.max(Math.abs(y - 3), Math.abs(z - 3)); m[r + y][c + z] = d !== 2 && d !== 4 ? 1 : 0; } } });
+  for (let i = 8; i < 13; i++) m[6][i] = m[i][6] = 1 - i % 2;
+  const fmt = "101010000010010";
+  const a = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+  const b = [[20,8],[19,8],[18,8],[17,8],[16,8],[15,8],[14,8],[8,13],[8,14],[8,15],[8,16],[8,17],[8,18],[8,19],[8,20]];
+  for (let i = 0; i < 15; i++) { m[a[i][0]][a[i][1]] = +fmt[i]; m[b[i][0]][b[i][1]] = +fmt[i]; }
+  m[13][8] = 1;
+  let k = 0, up = true;
+  for (let c = 20; c > 0; c -= 2) {
+    if (c === 6) c = 5;
+    for (let i = 0; i < 21; i++) { const r = up ? 20 - i : i; for (const z of [c, c - 1]) if (m[r][z] === null) m[r][z] = (+all[k++] || 0) ^ ((r + z) % 2 === 0 ? 1 : 0); }
+    up = !up;
+  }
+  return m;
+}
+// The card is drawn as one picture so the customer can save it and show it without internet.
+function LoyaltyCard({ code, name, store, photo }) {
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    if (!/^\d{1,34}$/.test(code)) return;
+    let dead = false;
+    const load = (src) => new Promise((ok) => { if (!src) return ok(null); const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
+    (async () => {
+      const bar = /^\d{13}$/.test(code) ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(ean13Svg(code).replace("<svg ", '<svg width="570" height="440" ')) : "";
+      const [pic, barImg] = await Promise.all([load(photo), load(bar)]);
+      if (dead) return;
+      const cv = document.createElement("canvas"); cv.width = 1012; cv.height = 638;
+      const g = cv.getContext("2d");
+      const box = (x, y, w, hh, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + hh, r); g.arcTo(x + w, y + hh, x, y + hh, r); g.arcTo(x, y + hh, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+      const text = (t, x, y, size, color, weight, max) => { g.font = (weight || 600) + " " + size + "px system-ui, sans-serif"; g.fillStyle = color; g.fillText(t, x, y, max); };
+      const bg = g.createLinearGradient(0, 0, 1012, 638); bg.addColorStop(0, "#0b1f4d"); bg.addColorStop(.6, "#1d4ed8"); bg.addColorStop(1, "#0b1f4d");
+      box(0, 0, 1012, 638, 36); g.fillStyle = bg; g.fill(); g.save(); g.clip();
+      g.strokeStyle = "rgba(255,255,255,.08)"; g.lineWidth = 34;
+      for (let r = 220; r < 700; r += 110) { g.beginPath(); g.arc(930, 700, r, 0, 7); g.stroke(); }
+      g.restore();
+      text(store, 56, 90, 52, "#fff", 800, 560);
+      text("Loyalty card", 56, 134, 28, "#f5d27a", 600);
+      g.save(); g.beginPath(); g.arc(136, 280, 80, 0, 7); g.fillStyle = "#dbeafe"; g.fill(); g.clip();
+      if (pic) { const s = Math.min(pic.width, pic.height); g.drawImage(pic, (pic.width - s) / 2, (pic.height - s) / 2, s, s, 56, 200, 160, 160); }
+      else text((name || "?").charAt(0).toUpperCase(), 108, 310, 84, "#1d4ed8", 800);
+      g.restore();
+      text(name, 240, 275, 40, "#fff", 700, 370);
+      text("Member", 240, 318, 26, "#bfdbfe", 500);
+      box(636, 56, 320, 320, 20); g.fillStyle = "#fff"; g.fill();
+      qrDigits(code).forEach((row, r) => row.forEach((v, c) => { if (v) { g.fillStyle = "#000"; g.fillRect(670 + c * 12, 90 + r * 12, 12, 12); } }));
+      if (barImg) { box(56, 410, 390, 190, 16); g.fillStyle = "#fff"; g.fill(); g.drawImage(barImg, 71, 418, 360, 174); }
+      text(code.replace(/(.{4})/g, "$1 ").trim(), 490, 530, 40, "#fff", 700, 470);
+      text("Show this card at the counter", 490, 576, 24, "#bfdbfe", 500, 470);
+      setUrl(cv.toDataURL("image/png"));
+    })();
+    return () => { dead = true; };
+  }, [code, name, store, photo]);
+  if (!url) return h("p", { className: "text-xs text-slate-500" }, "Preparing your card...");
+  return h("div", { className: "space-y-2" },
+    h("img", { src: url, alt: "Loyalty card with QR code " + code, className: "w-full rounded-2xl shadow-lg" }),
+    h("a", { href: url, download: "loyalty-card-" + code + ".png", className: "block w-full py-2.5 rounded-xl bg-blue-600 text-white text-center font-bold" }, "Download card"),
+    h("p", { className: "text-xs text-slate-500 text-center" }, "Save it to your phone to show it without internet. If the button does nothing, press and hold the card."));
+}
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
@@ -468,19 +541,22 @@ function App() {
     if (!text || !storeInfo || !currentUserProfile) return false;
     const cid = cidOf(), me = String(currentUserProfile.email).toLowerCase(), now = Date.now();
     try {
-      const batch = db.batch();
       const cref = db.collection("custChats").doc(cid);
       const last = extra && extra.prod ? "Shared: " + extra.prod.name : text;
-      if (chatConvo && chatConvo.status === "ended") {
-        // New chat after an ended one: it is handed out again, so it may reach the same or another employee.
-        batch.update(cref, { status: "open", assignee: "", assigneeName: "", autoAssigned: false, startedAt: now, customerName: currentUserProfile.name || me, lastText: last, lastAt: now, unreadStaff: true, unreadCust: false });
-      } else if (chatConvo) {
-        batch.update(cref, { customerName: currentUserProfile.name || me, lastText: last, lastAt: now, unreadStaff: true, unreadCust: false });
+      const msg = Object.assign({ cid, adminEmail: storeInfo.ownerEmail, customerEmail: me, sender: "customer", senderName: currentUserProfile.name || me, senderEmail: me, text, timestamp: now }, extra || {});
+      const head = { lastText: last, lastAt: now, unreadStaff: true, unreadCust: false };
+      if (!chatConvo) {
+        const batch = db.batch();
+        batch.set(cref, Object.assign({ adminEmail: storeInfo.ownerEmail, storeKey: storeInfo.key, storeName: storeInfo.name, customerEmail: me, customerName: currentUserProfile.name || me, assignee: "", assigneeName: "", autoAssign: true, status: "open", startedAt: now, createdAt: now }, head));
+        batch.set(db.collection("custMsgs").doc(), msg);
+        await batch.commit();
       } else {
-        batch.set(cref, { adminEmail: storeInfo.ownerEmail, storeKey: storeInfo.key, storeName: storeInfo.name, customerEmail: me, customerName: currentUserProfile.name || me, assignee: "", assigneeName: "", autoAssign: true, status: "open", startedAt: now, lastText: last, lastAt: now, unreadStaff: true, unreadCust: false, createdAt: now });
+        // An ended chat must reopen first, or the new message would be hidden.
+        if (chatConvo.status === "ended") await cref.update(Object.assign({ status: "open", assignee: "", assigneeName: "", autoAssigned: false, startedAt: now }, head));
+        await db.collection("custMsgs").add(msg);
+        // The database rules may refuse this after staff take the chat; the message is already sent.
+        if (chatConvo.status !== "ended") await cref.update(head).catch(() => cref.update({ lastText: last, lastAt: now, unreadStaff: true }).catch((e) => console.warn("chat summary", e.code)));
       }
-      batch.set(db.collection("custMsgs").doc(), Object.assign({ cid, adminEmail: storeInfo.ownerEmail, customerEmail: me, sender: "customer", senderName: currentUserProfile.name || me, senderEmail: me, text, timestamp: now }, extra || {}));
-      await batch.commit();
       return true;
     } catch (err) {
       alert(fmsg(err));
@@ -967,7 +1043,7 @@ function App() {
     setPfSelfie(""); setPfId("");
     setShowProfile(true);
   };
-  const profileBtn = isAuthenticated && currentUserProfile ? h("button", { type: "button", onClick: openProfile, "aria-label": "My profile", title: "My profile", className: roundBtn + " relative" }, h(Icon, { n: "user", c: "w-5 h-5" }), verified ? h("span", { className: "absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white" }) : null) : null;
+  const profileBtn = isAuthenticated && currentUserProfile ? h("button", { type: "button", onClick: openProfile, "aria-label": "My profile", title: "My profile", className: roundBtn + " relative" }, currentUserProfile.photo ? h("img", { src: currentUserProfile.photo, alt: "", className: "w-full h-full rounded-full object-cover" }) : h(Icon, { n: "user", c: "w-5 h-5" }), verified ? h("span", { className: "absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white" }) : null) : null;
   const header = h("header", { className: "sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200", style: { paddingTop: "env(safe-area-inset-top,0px)" } },
     h("div", { className: "max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3" },
       h("button", { onClick: () => goTab("catalog"), className: "flex items-center gap-3 text-left min-w-0" },
@@ -1189,15 +1265,26 @@ function App() {
     try { setter(await shrinkImage(f, max, 0.7)); } catch (err) { alert(fmsg(err)); }
     e.target.value = "";
   };
+  const changePhoto = async (e) => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+    setPfBusy(true);
+    try {
+      const photo = await shrinkImage(f, 320, 0.7), p = currentUserProfile;
+      await db.collection("customers").doc(p._id || String(p.email).toLowerCase()).update({ photo });
+      setCurrentUserProfile((x) => Object.assign({}, x, { photo }));
+    } catch (err) { alert(fmsg(err)); }
+    setPfBusy(false);
+  };
   const profileModal = showProfile && isAuthenticated && currentUserProfile && h("div", { className: "fixed inset-0 z-[60] bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center", onClick: (e) => { if (e.target === e.currentTarget) setShowProfile(false); } },
     h("div", { className: "w-full sm:max-w-md max-h-[92vh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl p-5 space-y-4 text-slate-900" },
       h("div", { className: "flex items-center justify-between gap-2" },
         h("div", { className: "flex items-center gap-2 min-w-0" }, h("h2", { className: "text-xl font-extrabold truncate" }, "My profile"), verified ? h("span", { className: "text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700" }, "Verified") : null),
         h("button", { type: "button", onClick: () => setShowProfile(false), "aria-label": "Close", className: "p-2 rounded-xl bg-slate-100" }, h(Icon, { n: "x", c: "w-5 h-5" }))),
-      currentUserProfile.barcode ? h("div", { className: "rounded-2xl border border-slate-200 p-3 text-center" },
-        h("p", { className: "text-xs font-semibold text-slate-500 mb-1" }, "Your customer card"),
-        h("div", { className: "mx-auto max-w-[300px]", dangerouslySetInnerHTML: { __html: ean13Svg(currentUserProfile.barcode) } }),
-        h("p", { className: "text-xs text-slate-500 mt-1" }, "Show this barcode at the counter to collect points and be recognised.")) : h("p", { className: "text-xs text-slate-500" }, "Preparing your customer card..."),
+      h("label", { className: "flex items-center gap-3 cursor-pointer" },
+        currentUserProfile.photo ? h("img", { src: currentUserProfile.photo, alt: "Your profile picture", className: "w-16 h-16 rounded-full object-cover" }) : h("span", { className: "w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center" }, h(Icon, { n: "user", c: "w-7 h-7" })),
+        h("span", { className: "text-sm font-semibold text-blue-600" }, pfBusy ? "Saving..." : currentUserProfile.photo ? "Change picture" : "Add profile picture"),
+        h("input", { type: "file", accept: "image/*", className: "sr-only", disabled: pfBusy, onChange: changePhoto })),
+      currentUserProfile.barcode ? h(LoyaltyCard, { code: String(currentUserProfile.barcode), name: currentUserProfile.name || currentUserProfile.email, store: storeInfo.name, photo: currentUserProfile.photo || "" }) : h("p", { className: "text-xs text-slate-500" }, "Preparing your customer card..."),
       loyCfg && loyCfg.on ? h("div", { className: "rounded-2xl bg-slate-50 border border-slate-200 p-3" },
         h("p", { className: "text-sm font-bold" }, "Rewards at " + storeInfo.name),
         myLoy ? h("div", { className: "mt-1" }, h("p", { className: "text-3xl font-extrabold text-terra-600" }, String(myLoy.points || 0), h("span", { className: "text-sm font-semibold text-slate-500 ml-1" }, "points")),
