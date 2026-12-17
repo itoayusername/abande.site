@@ -1268,12 +1268,12 @@ const ghCfg=()=>U?{}:null;
 try{localStorage.removeItem('jia-gh')}catch(e){}
 async function ghPost(body){if(!/^https:/.test(UPLOAD_URL))throw new Error('Upload is not set up yet. Please contact the administrator.');if(!navigator.onLine)throw new Error('You are offline. Connect to the internet to upload.');
  const t=await auth.currentUser.getIdToken(),r=await fetch(UPLOAD_URL,{method:'POST',headers:{'Authorization':'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(body)});
- let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||('Upload failed ('+r.status+')'));return j}
+ let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error((j.error||'Upload failed')+' (upload service '+r.status+')');return j}
 const ghCall=(kind,b64,name)=>ghPost({action:'upload',kind,b64,name});
 /* big files (up to 25 MB) are sent as the raw file, not as text, so they upload faster and use less memory */
 async function ghRaw(kind,f,name){if(!/^https:/.test(UPLOAD_URL))throw new Error('Upload is not set up yet. Please contact the administrator.');if(!navigator.onLine)throw new Error('You are offline. Connect to the internet to upload.');
  const t=await auth.currentUser.getIdToken(),r=await fetch(UPLOAD_URL.replace(/\/+$/,'')+'/?action=upload&kind='+encodeURIComponent(kind)+'&name='+encodeURIComponent(name),{method:'POST',headers:{'Authorization':'Bearer '+t,'Content-Type':f.type||'application/octet-stream'},body:f});
- let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||('Upload failed ('+r.status+')'));return j}
+ let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error((j.error||'Upload failed')+' (upload service '+r.status+')');return j}
 function imgToJpeg(file,M0,q0){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
  im.onload=()=>{const M=M0||900,k=Math.min(1,M/Math.max(im.width,im.height)),W=Math.max(1,Math.round(im.width*k)),H=Math.max(1,Math.round(im.height*k));let src=im,sw=im.width,sh=im.height;
   while(sw/2>=W&&sh/2>=H){const c=document.createElement('canvas');c.width=sw=Math.round(sw/2);c.height=sh=Math.round(sh/2);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(src,0,0,sw,sh);src=c}
@@ -1617,9 +1617,14 @@ function msgBase(){if(!myRooms().includes(chan))chan=isAd()?(BIZ||SUP):(U.busine
 async function postMsg(extra){const b=msgBase();if(!b){toast('No chat is available for your account.');return false}try{await db.collection('messages').add({...b,...extra});return true}catch(err){toast(fmsg(err));return false}}
 let SENDING=0;
 async function upOne(f,bud){const img=isImgF(f);let b64,name=f.name;
- if(img){const d=await chatJpeg(f,bud);b64=d.split(',')[1];name=name.replace(/\.[^.]+$/,'')+'.jpg'}else if(WORKER()){const r0=await ghRaw('chat',f,name);return{url:r0.url,...(r0.path?{path:r0.path}:{}),name,type:'file',size:f.size}}else b64=await fileB64(f);
- const r=WORKER()?await ghCall('chat',b64,name):(img?{url:'data:image/jpeg;base64,'+b64}:(()=>{throw new Error('Sending documents needs the upload service. Photos can be sent now.')})());
- return{url:r.url,...(r.path?{path:r.path}:{}),name,type:img?'image':'file',...(img?{}:{size:f.size})}}
+ if(img){const nm=name.replace(/\.[^.]+$/,'')+'.jpg';
+  /* photos: try the upload service first; if it is down or refuses, fall back to a small copy saved inside the message so photos always send */
+  if(WORKER()){try{const d=await imgToJpeg(f,1600,.88),r=await ghCall('chat',d.split(',')[1],nm);return{url:r.url,...(r.path?{path:r.path}:{}),name:nm,type:'image'}}catch(e){console.warn('photo upload service failed, sending inline',e&&e.message)}}
+  let d;for(const [M,q] of [[1280,.82],[1100,.76],[960,.7],[800,.66],[640,.62],[480,.56]]){d=await imgToJpeg(f,M,q);if(d.length<=(bud||170000))break}
+  if(d.length>(bud||170000)*1.2)throw new Error('That photo is too large to send. Try a smaller one.');
+  return{url:d,name:nm,type:'image'}}
+ if(!WORKER())throw new Error('Sending documents needs the upload service. Photos can be sent now.');
+ const r0=await ghRaw('chat',f,name);return{url:r0.url,...(r0.path?{path:r0.path}:{}),name,type:'file',size:f.size}}
 async function sendMsg(e){if(e&&e.preventDefault)e.preventDefault();if(SENDING)return;const inp=$('mi');const x=(inp?inp.value:'').trim(),fs=CHATF.slice();if(!x&&!fs.length)return;if(!msgBase())return toast('No chat is available for your account.');
  if(fs.length&&chan!==SUP&&!prem())return premToast('Sending images and files');
  if(fs.some(f=>!isImgF(f))&&!prem())return premToast('Sharing files (PDF, Word, Excel, Photoshop)');
