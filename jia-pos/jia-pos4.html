@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdn.jsdelivr.net; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdn.jsdelivr.net; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>JIA Workspace</title>
 <meta name="theme-color" content="#2D5BE8">
 <script>(function(){try{var s=JSON.parse(localStorage.getItem('jia-pos-set')||'{}'),t=s.theme||'auto',d=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light'}catch(e){}})()</script>
@@ -822,7 +822,7 @@ function start(){
  else{unsub.push(db.collection('payRates').doc(U.email).onSnapshot(s=>{PRM=s.exists?s.data():null;upd('clock')},e=>console.warn('payRates',e.code)));unsub.push(col('payrolls').where('email','==',U.email).onSnapshot(s=>{PAYH=mk(s).sort((a,b)=>(b.receivedAt||0)-(a.receivedAt||0));upd('clock')},e=>console.warn('payrolls',e.code)))}
  unsub.push(col('custChats').where('adminEmail','==',me()).onSnapshot(s=>{const old=Object.fromEntries(CC.map(c=>[c.id,c.assignee+'|'+c.lastAt]));CC=mk(s).sort((a,b)=>(b.lastAt||0)-(a.lastAt||0));
   if(CCL)CC.filter(c=>c.unreadStaff&&c.assignee===U.email&&old[c.id]!==c.assignee+'|'+c.lastAt).forEach(c=>notify('msg','Customer · '+(c.customerName||'Customer'),c.lastText||'New message',()=>{tab='desk';deskSub='cc';ccOpen=c.id;render()}));
-  CCL=1;nav();ccRefresh();rrAssign()},er));
+  CCL=1;nav();ccRefresh();rrAssign();ccPurge()},er));
  if(ad)unsub.push(col('messages').where('room','==','central').onSnapshot(s=>msgSnap(s,1),er));
  if(ad){
   unsub.push(db.collection('admins').doc(U.email).onSnapshot(s=>{AD=s.data()||{};OW=AD;premSync();upd('store');scSub();syncStoreUrl();pubOwnStores()},er));
@@ -836,7 +836,9 @@ function start(){
  if(!ad)unsub.push(col('businesses').where('adminEmail','==',me()).onSnapshot(s=>{B=mk(s);chatRefresh()},er));
  unsub.push(db.collection('loyaltyCfg').doc(me()).onSnapshot(s=>{LC=s.data()||{};cuRefresh()},()=>{}));
  unsub.push(col('loyalty').where('adminEmail','==',me()).onSnapshot(s=>{LY=mk(s);cuRefresh()},()=>{}));
- if(isMgr())unsub.push(col('custVerify').where('adminEmail','==',me()).onSnapshot(s=>{CV=mk(s);cuRefresh()},()=>{}));
+ if(isRev())unsub.push(col('custVerify').where('adminEmail','==',me()).onSnapshot(s=>{const old=new Set(CV.filter(v=>v.status==='pending').map(v=>v.id+'|'+v.submittedAt));CV=mk(s);
+  if(CVL)CV.filter(v=>v.status==='pending'&&!old.has(v.id+'|'+v.submittedAt)).forEach(v=>notify('msg','Verification request',(v.customerName||v.customerEmail||'A customer')+' sent a selfie and ID',()=>{tab='desk';deskSub='cu';render()}));
+  CVL=1;cuRefresh();if(tab==='desk')render()},()=>{}));
  if(!ad&&(isMgr()||isPay()))unsub.push(col('attendance').where('adminEmail','==',me()).onSnapshot(s=>attSnap(mk(s)),er));
  unsub.push(col('holidays').where('adminEmail','==',me()).onSnapshot(s=>{HOL=mk(s);upd('biz','pay','clock')},e=>console.warn('holidays',e.code)));
  unsub.push((isPay()?col('payslips').where('adminEmail','==',me()):col('payslips').where('email','==',U.email)).onSnapshot(slipSnap,e=>console.warn('payslips',e.code)));
@@ -848,7 +850,7 @@ function start(){
  if(!ad)unsub.push(db.collection('staff').doc(U.email).onSnapshot(s=>{if(!s.exists)return;const d=s.data();
   if(d.status&&String(d.status).toLowerCase()!=='active'){toast('Your account has been deactivated.');auth.signOut();return}
   if(!devOK(d)&&prem()){toast('This device is no longer approved for your account.');auth.signOut();return}
-  const ch=U.chatEnabled!==d.chatEnabled||U.canAddProducts!==d.canAddProducts||U.role!==d.role;Object.assign(U,{chatEnabled:d.chatEnabled,canAddProducts:d.canAddProducts,role:d.role,deviceLock:d.deviceLock,devices:d.devices});
+  const ch=U.chatEnabled!==d.chatEnabled||U.canAddProducts!==d.canAddProducts||U.role!==d.role||U.canVerify!==d.canVerify;Object.assign(U,{chatEnabled:d.chatEnabled,canAddProducts:d.canAddProducts,canVerify:d.canVerify,role:d.role,deviceLock:d.deviceLock,devices:d.devices});
   if(ch){$('cf').classList.toggle('hide',!(U.business&&U.chatEnabled!==false));if(U.chatEnabled===false){chatOpen=false;$('cp').classList.add('hide')}render()}},()=>{}));
  if(!ad)unsub.push(db.collection('admins').doc(U.adminEmail).onSnapshot(s=>{OW=s.data()||{};premSync()},()=>{}));
  unsub.push(col('packages').where('adminEmail','==',me()).onSnapshot(s=>{PK=mk(s);upd('reg','prod','store')},er));
@@ -1142,7 +1144,7 @@ async function delAcctGo(){if(!isAd())return;const t=$('da1').value.trim(),pw=$(
   const me0=me(),A0=db.collection('admins').doc(me0);
   await A0.update({deleting:true});flagged=true;
   const own=c=>db.collection(c).where('adminEmail','==',me0),files=[];let bad=[];
-  const order=['sales','custMsgs','custChats','tasks','expenses','attendance','payslips','payouts','payRates','payrolls','holidays','loyalty','custVerify','notices','rentSlots','counters','costs','products','packages','rentpre','categories','listings','staff','messages','businesses'];
+  const order=['sales','custMsgs','custChats','tasks','expenses','attendance','payslips','payouts','payRates','payrolls','holidays','loyalty','loyaltyAlias','custVerify','notices','rentSlots','counters','costs','products','packages','rentpre','categories','listings','staff','messages','businesses'];
   for(const c of order){pg.textContent='Deleting '+c+'...';
    const r=await wipeCol(c,own(c),c==='messages'?(m=>m.recipient==='super-admin'||m.sender==='super'):null);
    if(r.bad)bad.push(c);
@@ -1165,7 +1167,7 @@ function setLogoClear(){SLOGO='';$('slg').innerHTML='<span class="mu">No logo</s
 function saveSet(){SET={vat:Number($('s1').value)||0,inc:$('s2').value==='1',tag:$('s3').value.trim(),logo:SLOGO===null?(SET.logo||''):SLOGO,cur:$('s4').value||'₱',addr:$('s5').value,foot:$('s6').value,mute:SET.mute,muted:SET.muted||{},theme:SET.theme||'auto'};SLOGO=null;LOGOC={k:'',b:null};try{localStorage.setItem('jia-pos-set',JSON.stringify(SET))}catch(e){}closeM();render()}
 
 /* ================= merged administrator features ================= */
-const isAd=()=>!!U.isAd,me=()=>U.adminEmail||U.email,mt=m=>m.createdAt&&m.createdAt.toMillis?m.createdAt.toMillis():(m.timestamp||0);
+const isAd=()=>!!U.isAd,isRev=()=>!!U.isAd||U.canVerify===true,me=()=>U.adminEmail||U.email,mt=m=>m.createdAt&&m.createdAt.toMillis?m.createdAt.toMillis():(m.timestamp||0);
 function refilter(){const f=!biz();P=PR.filter(p=>f||p.business===biz()||p.storeName===biz());S=SR.filter(s=>f||s.business===biz()).sort((a,b)=>b.tsMs-a.tsMs).slice(0,300)}
 let rq=0;
 function upd(...t){if(!U||!t.includes(ctab())||rq)return;const ae=document.activeElement;if(ae&&ae.matches&&ae.matches('.scf input,.scf textarea'))return;rq=requestAnimationFrame(()=>{rq=0;if(tab==='reg'){grid();cartUI()}else if(tab==='msg')msgLog();else render()})}
@@ -1174,7 +1176,8 @@ function bizList(){openM(`<h3>Choose business</h3><div class="spl">${B.map((b,i)
 function bizPick(i){const b=B[i];if(!b)return;closeM();if(b.name===BIZ)return;BIZ=b.name;refilter();cart=[];render()}
 /* ---------- plan badge and plan request ---------- */
 const PLANS_URL='https://abande.site/jia-pos/home';
-const planName=()=>prem()?'Premium':(['Partner','Customize'].includes((OW||{}).plan)?OW.plan:'Free');
+const planName=()=>prem()?(['Partner','Customize'].includes((OW||{}).plan)?OW.plan:'Premium'):(['Partner','Customize'].includes((OW||{}).plan)&&Number((OW||{}).premiumUntil||0)>Date.now()?OW.plan:'Free');
+const tsMs=t=>!t?0:t.toMillis?t.toMillis():(typeof t==='number'?t:(t.seconds?t.seconds*1000:0));
 function planBadge(){const p=planName();return`<button type="button" class="plb ${p==='Free'?'free':''}" onclick="planM()" title="View plans">${p==='Free'?'Free plan':'★ '+p} ›</button>`}
 function planM(){const cur=planName(),paid=cur!=='Free',until=Number((OW||{}).premiumUntil||0),cr=(OW||{}).cancelRequest,pend=!!(cr&&cr.status==='pending'),dt=ms=>new Date(ms).toLocaleDateString('en-PH',{month:'long',day:'numeric',year:'numeric'});
  openM(`<h3>Your plan: ${esc(cur)}</h3><p class="mu" style="margin:0 0 8px">${until>Date.now()?'Your current term ends on '+esc(dt(until))+'. ':''}<a href="${PLANS_URL}" style="color:var(--ac);white-space:nowrap" target="_blank" rel="noopener noreferrer">View plans &amp; pricing ↗</a></p>
@@ -1256,7 +1259,7 @@ async function saveListing(id){const t=$('l1').value.trim();if(!t)return toast('
  if(!skOK())return toast('Unlock editing with your store key first.');
  const ms=$('l11').value.trim();if(ms&&!/^https:\/\//i.test(ms))return toast('Messenger link must start with https://');
  const imgs=LIMG.slice();
- try{if(LIMGD.length){toast('Uploading photos...');for(const d of LIMGD)imgs.push(await ghUpload(d))}}catch(e){return toast(fmsg(e))}
+ UPFALL=0;try{if(LIMGD.length){toast('Uploading photos...');const cap=Math.max(40000,Math.min(120000,Math.floor(640000/Math.max(1,LIMGD.length))));for(const d of LIMGD)imgs.push(await ghUpload(d,cap))}}catch(e){return toast(fmsg(e))}
  const o={title:t,category:$('l2').value.trim(),downpayment:$('l3').value.trim(),installment3:$('l5').value.trim(),installment4:$('l6').value.trim(),installment5:$('l7').value.trim(),location:$('l4').value.trim(),year:$('l8').value.trim(),mileage:$('l9').value.trim(),spec3Label:'Plate / Info',spec3Value:$('l10').value.trim(),messenger:ms,viber:$('l12').value.trim(),description:$('l13').value,images:imgs,storeKey:skCur(),adminEmail:U.email};
  try{if(id)await db.collection('listings').doc(id).update(o);else await db.collection('listings').add({...o,created_at:FV.serverTimestamp()});LIMG=[];LIMGD=[];closeM();toast('Listing saved')}catch(e){toast(fmsg(e))}}
 function delListing(id){ask('Delete this listing?',null,async()=>{try{await db.collection('listings').doc(id).delete();toast('Listing deleted')}catch(e){toast(fmsg(e))}},null,'Delete')}
@@ -1283,8 +1286,13 @@ async function chatJpeg(f,bud){if(WORKER())return imgToJpeg(f,1600,.88);let d;bu
 const WORKER=()=>/^https:/.test(UPLOAD_URL);
 function shrinkJpeg(d,M,q){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,M/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',q))};im.onerror=()=>rej(new Error('That file is not a readable image.'));im.src=d})}
 /* With the upload Worker set up, photos go to GitHub. Without it, photos are shrunk and saved inside the product record itself (free, no setup). */
-async function ghUpload(dataUrl){if(WORKER())return (await ghCall('image',dataUrl.split(',')[1],'photo.jpg')).url;
- for(const [M,q] of [[560,.7],[440,.6],[340,.55]]){const d=await shrinkJpeg(dataUrl,M,q);if(d.length<90000)return d}throw new Error('That photo is too detailed. Try a smaller photo.')}
+let UPFALL=0;
+async function ghUpload(dataUrl,cap){
+ if(WORKER()){try{return (await ghCall('image',dataUrl.split(',')[1],'photo.jpg')).url}catch(e){
+  /* The upload service did not answer (blocked, offline, down). Keep the photo inside the product so saving never fails. */
+  if(!UPFALL){UPFALL=1;toast('Photo service is not reachable. Saving the photos with the product instead.')}}}
+ const lim=cap||90000;
+ for(const [M,q] of [[640,.72],[560,.66],[480,.6],[400,.55],[320,.5],[260,.45]]){const d=await shrinkJpeg(dataUrl,M,q);if(d.length<=lim)return d}throw new Error('That photo is too detailed. Try a smaller photo.')}
 let PI=[];
 const PI_MAX=()=>WORKER()?8:3;
 function pimgInit(p,id){PI=[];if(id){const u=[...(Array.isArray(p.images)?p.images:[]),...(p.image?[p.image]:[])];[...new Set(u)].forEach(x=>PI.push({u:x}))}}
@@ -1418,7 +1426,7 @@ async function saveProd(id,again){const n=$('p1').value.trim(),pr=$('p2').value,
  const exv=($('p18').value||'').trim();if(!svc&&exv)o.expiry=exv;else if(id)o.expiry=FV.delete();
  const lw=$('p14').value.trim();if(meas&&lw!==''&&Number(lw)>=0)o.lowAt=Number(lw);else if(id)o.lowAt=FV.delete();
  const dup=o.barcode&&P.find(x=>x.barcode===o.barcode&&x.id!==id);if(dup)return toast('That barcode is already used by '+dup.name+'.');
- const imgs=[];try{if(PI.some(x=>x.d))toast('Uploading photos...');for(const x of PI)imgs.push(x.d?await ghUpload(x.d):x.u)}catch(e){return toast(fmsg(e))}
+ const imgs=[];UPFALL=0;try{const nNew=PI.filter(x=>x.d).length;if(nNew)toast('Uploading photos...');const cap=Math.max(40000,Math.min(120000,Math.floor(640000/Math.max(1,nNew))));for(const x of PI)imgs.push(x.d?await ghUpload(x.d,cap):x.u)}catch(e){return toast(fmsg(e))}
  if(imgs.length){o.image=imgs[0];o.images=imgs}else if(id){o.image=FV.delete();o.images=FV.delete()}
  const rp=Math.floor(Number($('rpts').value)||0);if(rp>0)o.pointsPrice=rp;else if(id)o.pointsPrice=FV.delete();
  const ds=($('p10').value||'').trim();if(ds)o.description=ds;else if(id)o.description=FV.delete();
@@ -1429,16 +1437,16 @@ function delProd(id){ask('Delete this product?',null,async()=>{try{await db.coll
 const brOpts=(bz,sel)=>((B.find(b=>b.name===bz)||{}).branches||[U.branch||'Main Branch']).map(b=>`<option ${b===sel?'selected':''}>${esc(b)}</option>`).join('');
 function vStaff(){return`<div class="card wrap"><div class="act" style="margin:0 0 12px"><button class="pri" style="flex:none" onclick="staffM('')">${ic('plus',15)} Add employee</button></div><table><tr><th>Name</th><th>Email</th><th>Role</th><th>Business</th><th>Branch</th><th>Status</th><th>Access</th><th></th></tr>${ST.map(s=>{const on=String(s.status||'Active').toLowerCase()==='active';return`<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.email)}</td><td>${esc(roleLabel(s.role))}</td><td>${esc(s.business)}</td><td>${esc(s.branch)}</td><td class="${on?'ok':'low'}">${esc(s.status||'Active')}</td><td>${s.chatEnabled===false?'<span class="st cx">Chat off</span> ':''}${s.canAddProducts===true?'<span class="st ip">Adds products</span>':''}</td><td>${s.email===U.email?'':`<button class="ghost" onclick="staffM('${s.id}')">Edit</button> <button onclick="togStaff('${s.id}')">${on?'Deactivate':'Activate'}</button> <button onclick="togChat('${s.id}')">${s.chatEnabled===false?'Enable chat':'Disable chat'}</button>`}</td></tr>`}).join('')||'<tr><td colspan="8" class="mu">No employees yet.</td></tr>'}</table></div>`}
 function staffM(id){if(!B.length)return toast('Create a business first (Businesses tab).');const s=id?ST.find(x=>x.id===id):{name:'',role:'Cashier',business:BIZ,branch:''};TDV=(s.devices||[]).map(d=>({...d}));
- openM(`<h3>${id?'Edit':'Add'} employee</h3><label>Full name</label><input id="t1" value="${esc(s.name)}"><label>Job title (optional)</label><input id="t12" maxlength="40" placeholder="e.g. Head cashier, Barista" value="${esc(s.title||'')}">${id?'':'<label>Login email</label><input id="t2" type="email"><label>Password (6+ characters)</label><input id="t3" type="password">'}<label>Role</label><select id="t4">${['Cashier','Manager',...((prem()||s.role==='Payroll')?['Payroll']:[])].map(r=>`<option ${r===s.role?'selected':''}>${r}</option>`).join('')}</select><label>Business</label><select id="t5" onchange="$('t6').innerHTML=brOpts(this.value)">${B.map(b=>`<option ${b.name===s.business?'selected':''}>${esc(b.name)}</option>`).join('')}</select><label>Branch</label><select id="t6">${brOpts(s.business||B[0].name,s.branch)}</select><div class="two"><div><label>Hourly rate</label><input id="t9" type="number" inputmode="decimal" min="0" step="0.01" value="${esc((PRA.find(x=>x.id===s.email)||{}).rate||'')}"></div><div><label>Hourly OT rate</label><input id="t10" type="number" inputmode="decimal" min="0" step="0.01" value="${esc((PRA.find(x=>x.id===s.email)||{}).otRate||'')}"></div></div><label>OT starts after (hours per day)</label><input id="t11" type="number" min="1" max="24" step="0.5" value="${esc((PRA.find(x=>x.id===s.email)||{}).otAfter||8)}"><label style="display:flex;gap:8px;align-items:center;color:var(--tx)"><input id="t7" type="checkbox" style="width:auto;min-height:0" ${s.chatEnabled!==false?'checked':''}> Can use chat</label><label style="display:flex;gap:8px;align-items:center;color:var(--tx)"><input id="t8" type="checkbox" style="width:auto;min-height:0" ${s.canAddProducts===true?'checked':''}> Can add new products</label><div class="card" style="margin:10px 0;padding:12px"><label style="display:flex;gap:8px;align-items:center;color:var(--tx);margin-top:0"><input id="t13" type="checkbox" style="width:auto;min-height:0" ${s.deviceLock===true&&prem()?'checked':''} onclick="if(!prem()){premToast('Device lock');return false}"> ${prem()?'':'🔒 '}Lock login to approved devices</label><p class="mu" style="margin:4px 0 8px;font-size:12px">When on, this employee can only sign in and clock in on devices you approve, even if they know the password. This device: ${esc(devName())}.</p><div id="t14"></div></div>
+ openM(`<h3>${id?'Edit':'Add'} employee</h3><label>Full name</label><input id="t1" value="${esc(s.name)}"><label>Job title (optional)</label><input id="t12" maxlength="40" placeholder="e.g. Head cashier, Barista" value="${esc(s.title||'')}">${id?'':'<label>Login email</label><input id="t2" type="email"><label>Password (8+ characters, with a letter and a number)</label><input id="t3" type="password">'}<label>Role</label><select id="t4">${['Cashier','Manager',...((prem()||s.role==='Payroll')?['Payroll']:[])].map(r=>`<option ${r===s.role?'selected':''}>${r}</option>`).join('')}</select><label>Business</label><select id="t5" onchange="$('t6').innerHTML=brOpts(this.value)">${B.map(b=>`<option ${b.name===s.business?'selected':''}>${esc(b.name)}</option>`).join('')}</select><label>Branch</label><select id="t6">${brOpts(s.business||B[0].name,s.branch)}</select><div class="two"><div><label>Hourly rate</label><input id="t9" type="number" inputmode="decimal" min="0" step="0.01" value="${esc((PRA.find(x=>x.id===s.email)||{}).rate||'')}"></div><div><label>Hourly OT rate</label><input id="t10" type="number" inputmode="decimal" min="0" step="0.01" value="${esc((PRA.find(x=>x.id===s.email)||{}).otRate||'')}"></div></div><label>OT starts after (hours per day)</label><input id="t11" type="number" min="1" max="24" step="0.5" value="${esc((PRA.find(x=>x.id===s.email)||{}).otAfter||8)}"><label style="display:flex;gap:8px;align-items:center;color:var(--tx)"><input id="t7" type="checkbox" style="width:auto;min-height:0" ${s.chatEnabled!==false?'checked':''}> Can use chat</label><label style="display:flex;gap:8px;align-items:center;color:var(--tx)"><input id="t8" type="checkbox" style="width:auto;min-height:0" ${s.canAddProducts===true?'checked':''}> Can add new products</label><label style="display:flex;gap:8px;align-items:center;color:var(--tx)"><input id="t17" type="checkbox" style="width:auto;min-height:0" ${s.canVerify===true?'checked':''}> Can review customer verification (selfie + ID)</label><div class="card" style="margin:10px 0;padding:12px"><label style="display:flex;gap:8px;align-items:center;color:var(--tx);margin-top:0"><input id="t13" type="checkbox" style="width:auto;min-height:0" ${s.deviceLock===true&&prem()?'checked':''} onclick="if(!prem()){premToast('Device lock');return false}"> ${prem()?'':'🔒 '}Lock login to approved devices</label><p class="mu" style="margin:4px 0 8px;font-size:12px">When on, this employee can only sign in and clock in on devices you approve, even if they know the password. This device: ${esc(devName())}.</p><div id="t14"></div></div>
  <div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="saveStaff('${id}')">Save</button></div>`);devUI()}
 async function saveStaff(id){const n=$('t1').value.trim(),role=$('t4').value,bz=$('t5').value,br=$('t6').value;if(!n)return toast('Name is required');
  const rt=Number($('t9').value)||0,ot=Number($('t10').value)||0,oa=Number($('t11').value)||8;if(rt<0||ot<0)return toast('Rates cannot be negative');
  const payW=em=>{const ex=PRA.find(x=>x.id===em);return db.collection('payRates').doc(em).set({adminEmail:me(),email:em,rate:rt,otRate:ot,otAfter:oa,...(ex&&ex.payStart?{}:{payStart:(()=>{const e0=ST.find(x=>x.email===em);return e0&&e0.createdAt&&e0.createdAt.toMillis?e0.createdAt.toMillis():Date.now()})()})},{merge:true})};
- try{if(id){await db.collection('staff').doc(id).update({name:n,title:($('t12').value||'').trim(),role,business:bz,branch:br,chatEnabled:$('t7').checked,canAddProducts:$('t8').checked,...devFields()});const ee=ST.find(x=>x.id===id);await payW(ee?ee.email:id);toast('Employee updated')}
-  else{if(!navigator.onLine)return toast('Reconnect to the internet to add an employee.');const em=$('t2').value.trim().toLowerCase(),pw=$('t3').value;if(!em||pw.length<6)return toast('Email and a 6+ character password are required');
+ try{if(id){await db.collection('staff').doc(id).update({name:n,title:($('t12').value||'').trim(),role,business:bz,branch:br,chatEnabled:$('t7').checked,canAddProducts:$('t8').checked,canVerify:$('t17').checked,...devFields()});const ee=ST.find(x=>x.id===id);await payW(ee?ee.email:id);toast('Employee updated')}
+  else{if(!navigator.onLine)return toast('Reconnect to the internet to add an employee.');const em=$('t2').value.trim().toLowerCase(),pw=$('t3').value;if(!em||pw.length<8||!/[A-Za-z]/.test(pw)||!/\d/.test(pw))return toast('Email and a password of 8+ characters with a letter and a number are required');
    const sec=firebase.apps.find(a=>a.name==='Secondary')||firebase.initializeApp(firebaseConfig,'Secondary');
    await sec.auth().createUserWithEmailAndPassword(em,pw);await sec.auth().signOut();
-   await db.collection('staff').doc(em).set({name:n,title:($('t12').value||'').trim(),email:em,role,business:bz,branch:br,status:'Active',chatEnabled:$('t7').checked,canAddProducts:$('t8').checked,...devFields(),adminEmail:U.email,createdAt:FV.serverTimestamp()});await payW(em);toast('Employee account created')}
+   await db.collection('staff').doc(em).set({name:n,title:($('t12').value||'').trim(),email:em,role,business:bz,branch:br,status:'Active',chatEnabled:$('t7').checked,canAddProducts:$('t8').checked,canVerify:$('t17').checked,...devFields(),adminEmail:U.email,createdAt:FV.serverTimestamp()});await payW(em);toast('Employee account created')}
   closeM()}catch(e){toast(fmsg(e))}}
 async function togStaff(id){const s=ST.find(x=>x.id===id),on=String(s.status||'Active').toLowerCase()==='active';try{await db.collection('staff').doc(id).update({status:on?'Inactive':'Active'})}catch(e){toast(fmsg(e))}}
 /* businesses */
@@ -1665,9 +1673,9 @@ function premSync(){const p=prem();if(p!==PREMLAST){PREMLAST=p;if(U){render();if
 setInterval(()=>{if(U)premSync()},30000);
 const remainTxt=u=>{const ms=u-Date.now();if(ms<=0)return'expired';const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4);return(d?d+'d ':'')+h+'h '+(d?'':m+'m ')+'left'};
 function acctHtml(){const u=Number((OW||{}).premiumUntil||0),pr=prem(),ow=isAd();
- const st=pr?`Premium until <b>${esc(new Date(u).toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'short'}))}</b> · ${remainTxt(u)}`:(u?'Your Premium ended on '+esc(new Date(u).toLocaleDateString('en-PH',{dateStyle:'medium'}))+'.':'Premium unlocks a profile picture, polls and image sharing in chat.');
+ const st=pr?`${esc(planName())} until <b>${esc(new Date(u).toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'short'}))}</b> · ${remainTxt(u)}`:(u?'Your Premium ended on '+esc(new Date(u).toLocaleDateString('en-PH',{dateStyle:'medium'}))+'.':'Premium unlocks a profile picture, polls and image sharing in chat.');
  const nm=String(U.name||'?'),ph=ow&&OW.photoUrl&&/^(https:|data:image\/)/.test(OW.photoUrl)?`<img class="av big" src="${esc(OW.photoUrl)}" alt="">`:`<span class="av big" style="background:${hue(nm)}">${esc(nm.trim().charAt(0).toUpperCase())}</span>`;
- return`<div class="card" style="margin-top:12px;padding:12px"><div style="display:flex;align-items:center;gap:8px"><b>Account plan</b>${pr?'<span class="pbd">★ Premium</span>':'<span class="mu">Free</span>'}</div><p class="mu" style="margin:6px 0">${st}</p>
+ return`<div class="card" style="margin-top:12px;padding:12px"><div style="display:flex;align-items:center;gap:8px"><b>Account plan</b>${pr?'<span class="pbd">★ '+esc(planName())+'</span>':'<span class="mu">Free</span>'}</div><p class="mu" style="margin:6px 0">${st}</p>${ow&&tsMs(OW.createdAt)?`<div class="kv"><span>Account created</span><b>${esc(new Date(tsMs(OW.createdAt)).toLocaleDateString('en-PH',{year:'numeric',month:'long',day:'numeric'}))}</b></div>`:''}
  ${ow?`<div style="display:flex;align-items:center;gap:12px;margin:10px 0">${ph}<div><b>Profile picture</b><div class="mu" style="font-size:12px">${pr?'Shown next to your name in chat.':'Premium only.'}</div><div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="ghost" onclick="${pr?"document.getElementById('avf').click()":"premToast('A profile picture')"}">${pr?'Change photo':'🔒 Change photo'}</button>${pr&&OW.photoUrl?'<button type="button" class="ghost dg" onclick="avDel()">Remove</button>':''}</div><input id="avf" type="file" accept="image/*" class="hide" onchange="pickAvatar(this)"></div></div>
  <label>Coupon code</label><div style="display:flex;gap:6px"><input id="cpn" placeholder="Enter premium coupon" autocapitalize="characters" style="min-width:0;text-transform:uppercase"><button type="button" class="pri" style="flex:none" onclick="redeemGo()">Redeem</button></div>`:'<p class="mu" style="margin:0">Premium is managed by your business owner.</p>'}</div>`}
 const cpnNorm=v=>String(v||'').trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'');
@@ -1927,6 +1935,14 @@ html,body{overflow-x:clip;overscroll-behavior-y:auto}
 *{scrollbar-width:none;-ms-overflow-style:none}
 *::-webkit-scrollbar{display:none;width:0;height:0}
 </style>`}
+/* Ended chats leave the list at once and are deleted (with their messages) by a manager's app a few minutes later. */
+const CCP=new Set();
+async function ccPurge(){if(!isMgr())return;const now=Date.now();
+ for(const c of CC.filter(x=>x.status==='ended'&&now-(x.endedAt||x.lastAt||0)>6e5&&!CCP.has(x.id))){CCP.add(c.id);
+  try{const q=await db.collection('custMsgs').where('adminEmail','==',me()).where('cid','==',c.id).get();
+   for(let i=0;i<q.docs.length;i+=400){const b=db.batch();q.docs.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit()}
+   await db.collection('custChats').doc(c.id).delete()}catch(e){CCP.delete(c.id);console.warn('chat clean-up',e.code||e.message)}}}
+setInterval(()=>{try{if(U&&CCL)ccPurge()}catch(e){}},12e4);
 function ccRefresh(){if(!U||ctab()!=='cc')return;const i=$('cct'),v=i?i.value:'',f=i&&document.activeElement===i;render();const j=$('cct');if(j&&v){j.value=v;if(f)j.focus()}}
 function ccPick(id){ccOpen=id;render();ccSync()}
 let ccUnsub=null;
@@ -1955,7 +1971,7 @@ async function ccXferGo(){const c=CC.find(x=>x.id===ccOpen),em=$('cx1').value,p=
 async function ccEnd(){const c=CC.find(x=>x.id===ccOpen);if(!c||c.status==='ended')return;if(!(isMgr()||c.assignee===U.email))return toast('This customer is assigned to '+(c.assigneeName||who(c.assignee)));
  ask('End this chat?',null,async()=>{const now=Date.now();
   try{const b=db.batch();b.update(db.collection('custChats').doc(c.id),{status:'ended',endedBy:U.email,endedAt:now,lastText:'Chat ended by '+(U.name||'staff'),lastAt:now,unreadCust:true,unreadStaff:false});
-   b.set(db.collection('custMsgs').doc(),{cid:c.id,adminEmail:me(),customerEmail:c.customerEmail,sender:'staff',senderName:U.name||'Staff',senderEmail:U.email,system:true,text:'Chat ended by '+(U.name||'staff'),timestamp:now});await b.commit();toast('Chat ended')}catch(er2){toast(fmsg(er2))}},null,'End chat')}
+   b.set(db.collection('custMsgs').doc(),{cid:c.id,adminEmail:me(),customerEmail:c.customerEmail,sender:'staff',senderName:U.name||'Staff',senderEmail:U.email,system:true,text:'Chat ended by '+(U.name||'staff'),timestamp:now});await b.commit();ccOpen='';toast('Chat ended');render()}catch(er2){toast(fmsg(er2))}},null,'End chat')}
 async function ccSend(e){if(e&&e.preventDefault)e.preventDefault();const c=CC.find(x=>x.id===ccOpen);if(c&&c.status==='ended')return toast('This chat has ended.');const inp=$('cct');const t=(inp.value||'').trim();if(!c||!t)return;
  if(!isMgr()&&c.assignee!==U.email)return toast('This customer is assigned to '+(c.assigneeName||who(c.assignee)));
  inp.value='';inp.style.height='';const now=Date.now();
@@ -2016,10 +2032,10 @@ async function rrOne(t){const biz=((t.items||[]).find(i=>i&&i.business)||{}).bus
   tx.set(cr,{next:n+1,adminEmail:me(),updatedAt:Date.now()},{merge:true});
   tx.update(ref,{assignee:p.email,assigneeName:p.name,autoAssigned:true,history:FV.arrayUnion({action:'Auto-assigned to '+p.name,by:'System',time:Date.now()})})})}
 let deskSub='ord',teamSub='clock',finSub='sales';const ctab=()=>tab==='desk'?deskSub:tab==='team'?teamSub:tab==='fin'?finSub:tab;
-function vDesk(){const n={ord:pend().length,tasks:myOpen().length,cc:ccUnread(),res:resOpen().length,q:qWait().length,cu:isMgr()?CV.filter(v=>v.status==='pending').length:0},lb={ord:'Online orders',tasks:'Tasks',cc:'Customer chats',res:'Reservations',q:'Queue',cu:'Customers'};
+function vDesk(){const n={ord:pend().length,tasks:myOpen().length,cc:ccUnread(),res:resOpen().length,q:qWait().length,cu:isRev()?CV.filter(v=>v.status==='pending').length:0},lb={ord:'Online orders',tasks:'Tasks',cc:'Customer chats',res:'Reservations',q:'Queue',cu:'Customers'};
  return`<div class="chips" style="margin:0 0 12px">${['cc','ord','tasks','res','q','cu'].map(k=>`<button class="${deskSub===k?'on':''}" onclick="deskSub='${k}';render()">${lb[k]}${n[k]?` <span class="bd" style="position:static;margin-left:4px">${n[k]}</span>`:''}</button>`).join('')}</div>`+({ord:vOrd,tasks:vTasks,cc:vCC,res:vRes,q:vQueue,cu:vCust}[deskSub])()}
 let CC=[],CCL=0,CCO=0,ccOpen='',CCM=[],ccUn=null;
-const ccMine=c=>isMgr()||c.assignee===U.email,ccUnread=()=>CC.filter(c=>c.unreadStaff&&ccMine(c)&&(c.assignee||isMgr())).length;
+const ccMine=c=>c.status!=='ended'&&(isMgr()||c.assignee===U.email),ccUnread=()=>CC.filter(c=>c.unreadStaff&&ccMine(c)&&(c.assignee||isMgr())).length;
 async function rrChat(c){const act=s=>String(s.status||'Active').toLowerCase()!=='inactive';let team=ST.filter(act);if(c.business){const tb=team.filter(s=>s.business===c.business);if(tb.length)team=tb}if(!team.length)team=[{email:me(),name:'Owner'}];
  team=availT(team.map(s=>({email:s.email,name:s.name||s.email}))).sort((a,b)=>a.email.localeCompare(b.email));
  const ref=db.collection('custChats').doc(c.id),cr=db.collection('counters').doc((me()+'_rr_chat'+(c.business?'_'+c.business:'')).replace(/[^\w]/g,'_'));
@@ -2475,7 +2491,7 @@ async function regGo(){const f=$('r1').value.trim(),l=$('r2').value.trim(),em=$(
  finally{SIGNUP=false}}
 
 /* ================= v14: customers, loyalty points, barcodes, verification ================= */
-let LC={},LY=[],CV=[],CUSID='',cuQ='';
+let LC={},LY=[],CV=[],CVL=0,CUSID='',cuQ='';
 const phKey=p=>String(p||'').replace(/\D/g,'').slice(-10);
 const curCus=()=>CUSID?LY.find(x=>x.id===CUSID):null;
 function cuRefresh(){try{cartUI()}catch(e){}if(tab==='desk'&&deskSub==='cu')render()}
@@ -2549,10 +2565,29 @@ async function cardSkin(inp,id){const f=inp.files[0],k=skCur();if(!f)return;if(!
   const cv=document.createElement('canvas');cv.width=1012;cv.height=638;const s=Math.max(1012/im.width,638/im.height);
   cv.getContext('2d').drawImage(im,(1012-im.width*s)/2,(638-im.height*s)/2,im.width*s,im.height*s);URL.revokeObjectURL(u);
   await db.collection('storeSettings').doc(k).set({storeKey:k,cardSkin:cv.toDataURL('image/jpeg',.75)},{merge:true});toast('Card design saved');cardShow(id)}catch(e){toast(fmsg(e))}}
-function custMerge(id){const a=LY.find(x=>x.id===id),b=LY.find(x=>x.id===$('mg').value);if(!isMgr()||!a||!b)return;
- if(b.email&&b.email!==a.email)return toast(a.email?'Both have online accounts. Only one can be kept, so merge a counter record instead.':'Open the record with the email and merge this one into it.');
- ask('Merge '+b.name+' ('+(b.points||0)+' points) into '+a.name+'? This cannot be undone.',null,async()=>{try{const w=db.batch(),codes=[b.barcode,...(b.altBarcodes||[])].filter(Boolean),up={points:FV.increment(b.points||0),spent:FV.increment(b.spent||0),visits:FV.increment(b.visits||0)};
-  if(codes.length)up.altBarcodes=FV.arrayUnion(...codes);w.update(db.collection('loyalty').doc(a.id),up);w.delete(db.collection('loyalty').doc(b.id));await w.commit();toast('Accounts merged')}catch(e){toast(fmsg(e))}},null,'Merge')}
+function custMerge(id){const a=LY.find(x=>x.id===id),b=LY.find(x=>x.id===$('mg').value);if(!isMgr()||!a||!b)return toast('Choose a record to merge.');
+ const row=(k,lbl,va,vb)=>{const same=String(va||'').toLowerCase()===String(vb||'').toLowerCase();
+  if(same||!va||!vb)return`<div class="kv"><span>${lbl}</span><b>${esc(va||vb||'—')}</b></div>`;
+  return`<label>${lbl}</label><div style="display:grid;gap:6px">${[['a',va],['b',vb]].map(([w,v],i)=>`<label class="mgo" style="display:flex;gap:8px;align-items:center;margin:0;padding:10px 12px;border:1px solid var(--bd);border-radius:12px;color:var(--tx);font-weight:600"><input type="radio" name="mg_${k}" value="${w}" ${i===0?'checked':''} style="width:auto;min-height:0"><span style="min-width:0;overflow-wrap:anywhere">${esc(v)}</span></label>`).join('')}</div>`};
+ const both=a.email&&b.email&&a.email.toLowerCase()!==b.email.toLowerCase();
+ openM(`<h3>Merge records</h3><p class="mu" style="margin:0 0 6px">Pick what to keep. Points, spending, visits and cards from both are added together${both?', and both online accounts will use this one record':''}. This cannot be undone.</p>
+  ${row('n','Name',a.name,b.name)}${row('p','Phone',a.phone,b.phone)}${row('e','Email',a.email,b.email)}
+  <div class="kv"><span>Points after merge</span><b>${(a.points||0)+(b.points||0)}</b></div><div class="kv"><span>Total spent</span><b>${fmt((a.spent||0)+(b.spent||0))}</b></div><div class="kv"><span>Visits</span><b>${(a.visits||0)+(b.visits||0)}</b></div>
+  <div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" data-a="${esc(a.id)}" data-b="${esc(b.id)}" onclick="custMergeGo(this.dataset.a,this.dataset.b)">Merge</button></div>`)}
+async function custMergeGo(aid,bid){const a=LY.find(x=>x.id===aid),b=LY.find(x=>x.id===bid);if(!isMgr()||!a||!b)return;
+ const pick=(k,va,vb)=>{const r=document.querySelector('input[name="mg_'+k+'"]:checked');return r?(r.value==='b'?vb:va):(va||vb||'')};
+ const nm=pick('n',a.name,b.name)||a.name,ph=pick('p',a.phone,b.phone)||'',em=String(pick('e',a.email,b.email)||'').toLowerCase();
+ const emails=[...new Set([a.email,b.email].filter(Boolean).map(x=>String(x).toLowerCase()))],alt=emails.filter(x=>x!==em);
+ const codes=[b.barcode,...(b.altBarcodes||[])].filter(x=>x&&x!==a.barcode);
+ try{const w=db.batch(),now=Date.now(),
+   up={name:nm,phone:ph,phoneKey:phKey(ph),email:em,customerEmail:em,points:FV.increment(b.points||0),spent:FV.increment(b.spent||0),visits:FV.increment(b.visits||0),
+       lastAt:Math.max(a.lastAt||0,b.lastAt||0)||now,merged:true,mergedAt:now,mergedBy:U.email,verified:!!(a.verified||b.verified),linked:!!(a.linked||b.linked)};
+  if(codes.length)up.altBarcodes=FV.arrayUnion(...codes);if(alt.length)up.altEmails=FV.arrayUnion(...alt);
+  if(!a.photo&&b.photo)up.photo=b.photo;if(!a.address&&b.address)up.address=b.address;if(!a.address2&&b.address2)up.address2=b.address2;
+  w.update(db.collection('loyalty').doc(a.id),up);
+  /* every online login that pointed at a record that is going away gets a pointer to the kept one */
+  emails.filter(e=>me()+'__'+e!==a.id).forEach(e=>w.set(db.collection('loyaltyAlias').doc(me()+'__'+e),{adminEmail:me(),customerEmail:e,targetId:a.id,createdAt:now}));
+  w.delete(db.collection('loyalty').doc(b.id));await w.commit();closeM();toast('Records merged')}catch(e){toast(fmsg(e))}}
 const findCard=code=>LY.find(x=>x.barcode===code||(x.altBarcodes||[]).includes(code));
 const ccText=t=>rich(t).replace(/<a class="lk" href="([^"]+)"([^>]*)>[\s\S]*?<\/a>/g,(all,h,rest)=>{let p=null;try{const u=new URL(h.replace(/&amp;/g,'&'));if(u.searchParams.get('store'))p=P.find(x=>x.id===u.searchParams.get('p'))}catch(e){}
  return p?`<a class="lk" href="${h}"${rest}><b>${esc(p.name)}</b> · ${fmt(p.price||0)} · View in store</a>`:all});
@@ -2616,18 +2651,24 @@ async function custGo(id){const nm=$('cu1').value.trim(),ph=$('cu2').value.trim(
 function custCard(id){const c=LY.find(x=>x.id===id);if(!c)return;const v=CV.find(x=>x.id===id),ver=c.verified||(v&&v.status==='verified');
  openM(`<h3 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${esc(c.name)}${ver?'<span class="vbadge">Verified</span>':''}</h3><div id="lcard">Preparing card…</div>${rewardsHtml(c)}${isAd()?`<label>Card background (all customers)</label><input type="file" accept="image/*" data-i="${esc(id)}" onchange="cardSkin(this,this.dataset.i)">`:''}${isMgr()?`<label>Merge another record into this one</label><div style="display:flex;gap:8px"><select id="mg" style="flex:1;min-width:0">${LY.filter(x=>x.id!==id).map(x=>`<option value="${esc(x.id)}">${esc(x.name)} · ${esc(x.phone||x.email||'')} · ${x.points||0} pts</option>`).join('')}</select><button class="ghost" data-i="${esc(id)}" onclick="custMerge(this.dataset.i)">Merge</button></div>`:''}
  <div class="kv"><span>Points</span><b>${c.points||0}</b></div><div class="kv"><span>Total spent</span><b>${fmt(c.spent||0)}</b></div><div class="kv"><span>Visits</span><b>${c.visits||0}</b></div><div class="kv"><span>Last visit</span><b>${c.lastAt?new Date(c.lastAt).toLocaleDateString('en-PH'):'—'}</b></div><div class="kv"><span>Phone</span><b>${esc(c.phone||'—')}</b></div><div class="kv"><span>Email</span><b>${esc(c.email||'—')}</b></div><div class="kv"><span>Online account</span><b>${c.linked||c.photo||c.address?'Linked':'Not linked'}</b></div>
- <div class="act" style="flex-wrap:wrap"><button class="pri" style="flex:none" data-i="${esc(id)}" onclick="custPickGo(this.dataset.i)">Use in register</button><button class="ghost" data-i="${esc(id)}" onclick="custM(this.dataset.i)">Edit</button>${v&&v.status==='pending'&&isMgr()?`<button class="ghost" data-i="${esc(id)}" onclick="custReview(this.dataset.i)">Review ID</button>`:''}${isMgr()?`<button data-i="${esc(id)}" onclick="custAdj(this.dataset.i)">Adjust points</button>`:''}${isAd()?`<button class="dg" data-i="${esc(id)}" onclick="custDel(this.dataset.i)">Delete</button>`:''}<button onclick="closeM()">Close</button></div>`)}
+ <div class="act" style="flex-wrap:wrap"><button class="pri" style="flex:none" data-i="${esc(id)}" onclick="custPickGo(this.dataset.i)">Use in register</button><button class="ghost" data-i="${esc(id)}" onclick="custM(this.dataset.i)">Edit</button>${v&&v.status==='pending'&&isRev()?`<button class="ghost" data-i="${esc(id)}" onclick="custReview(this.dataset.i)">Review ID</button>`:''}${isMgr()?`<button data-i="${esc(id)}" onclick="custAdj(this.dataset.i)">Adjust points</button>`:''}${isAd()?`<button class="dg" data-i="${esc(id)}" onclick="custDel(this.dataset.i)">Delete</button>`:''}<button onclick="closeM()">Close</button></div>`)}
 function custAdj(id){ask('Adjust points (use a minus sign to remove)','Points',async v=>{const n=Math.round(Number(v));if(!n)return;try{await db.collection('loyalty').doc(id).update({points:FV.increment(n)});toast('Points updated')}catch(e){toast(fmsg(e))}},'number','Apply')}
 function custDel(id){ask('Delete this customer and their points?',null,async()=>{try{await db.collection('loyalty').doc(id).delete();toast('Customer deleted')}catch(e){toast(fmsg(e))}},null,'Delete');cardShow(id)}
 /* verification review (owner and managers) */
-function custReview(id){const v=CV.find(x=>x.id===id);if(!v)return toast('Nothing to review.');
- openM(`<h3>Verify ${esc(v.customerName||v.customerEmail)}</h3><p class="mu" style="margin:0">${esc(v.customerEmail||'')} · sent ${v.submittedAt?new Date(v.submittedAt).toLocaleString('en-PH'):''}</p><label>Selfie</label><img class="vimg" alt="Selfie" src="${esc(v.selfie||'')}"><label>ID</label><img class="vimg" alt="ID" src="${esc(v.idImg||'')}">
- <p class="mu">Check that the face matches the ID and the details are readable. Only verified customers can pay cash on delivery.</p><div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="dg" data-i="${esc(id)}" onclick="custVerdict(this.dataset.i,'rejected')">Reject</button><button class="pri" data-i="${esc(id)}" onclick="custVerdict(this.dataset.i,'verified')">Verify</button></div>`)}
-async function custVerdict(id,st){if(!isMgr())return;try{await db.collection('custVerify').doc(id).update({status:st,reviewedBy:U.email,reviewedByName:U.name,reviewedAt:Date.now()});
-  if(LY.some(x=>x.id===id))await db.collection('loyalty').doc(id).update({verified:st==='verified'});closeM();toast(st==='verified'?'Customer verified':'Verification rejected')}catch(e){toast(fmsg(e))}}
+function custReview(id){if(!isRev())return toast('Only the owner or an assigned employee can review.');const v=CV.find(x=>x.id===id);if(!v)return toast('Nothing to review.');
+ openM(`<h3>Verify ${esc(v.customerName||v.customerEmail)}</h3><p class="mu" style="margin:0">${esc(v.customerEmail||'')} · sent ${v.submittedAt?new Date(v.submittedAt).toLocaleString('en-PH'):''}</p><label>Selfie</label><img class="vimg" alt="Selfie" src="${/^(data:image\/|https:)/.test(v.selfie||'')?esc(v.selfie):''}"><label>ID</label><img class="vimg" alt="ID" src="${/^(data:image\/|https:)/.test(v.idImg||'')?esc(v.idImg):''}">
+ <p class="mu">Check that the face matches the ID and the details are readable. Only verified customers can pay cash on delivery.</p>
+ <label>Reason (required if you decline, the customer will see it)</label><textarea id="vrs" rows="2" maxlength="300" placeholder="e.g. The ID photo is blurry. Please retake it." style="width:100%;resize:vertical"></textarea>
+ <div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="dg" data-i="${esc(id)}" onclick="custVerdict(this.dataset.i,'rejected')">Decline</button><button class="pri" data-i="${esc(id)}" onclick="custVerdict(this.dataset.i,'verified')">Verify</button></div>`)}
+async function custVerdict(id,st){if(!isRev())return toast('Only the owner or an assigned employee can review.');
+ const why=(($('vrs')||{}).value||'').trim();if(st==='rejected'&&why.length<3)return toast('Write the reason for declining so the customer knows what to fix.');
+ try{const w=db.batch(),d={status:st,reviewedBy:U.email,reviewedByName:U.name,reviewedAt:Date.now(),reason:st==='rejected'?why.slice(0,300):''};
+  w.update(db.collection('custVerify').doc(id),d);
+  if(LY.some(x=>x.id===id))w.update(db.collection('loyalty').doc(id),{verified:st==='verified'});
+  await w.commit();closeM();toast(st==='verified'?'Customer verified':'Verification declined')}catch(e){toast(fmsg(e))}}
 /* customers list (Customer desk) */
 function vCust(){const q=cuQ.toLowerCase(),L=LY.filter(x=>!q||(String(x.name)+' '+(x.phone||'')+' '+(x.email||'')+' '+(x.barcode||'')).toLowerCase().includes(q)).sort((a,b)=>(b.lastAt||b.createdAt||0)-(a.lastAt||a.createdAt||0)).slice(0,60);
- const pend=isMgr()?CV.filter(v=>v.status==='pending'):[];
+ const pend=isRev()?CV.filter(v=>v.status==='pending'):[];
  return`<div class="card"><div class="act" style="margin:0 0 10px"><button class="pri" style="flex:1" onclick="custM('')">${ic('plus',15)} New customer</button></div>${LC.on?'':'<p class="low">Loyalty points are turned off. The owner can turn them on in Settings.</p>'}
  ${pend.length?`<div class="note" style="margin-bottom:10px"><b>${pend.length} waiting for verification</b>${pend.map(v=>`<div class="row"><span>${esc(v.customerName||v.customerEmail)}</span><button class="ghost pill" data-i="${esc(v.id)}" onclick="custReview(this.dataset.i)">Review</button></div>`).join('')}</div>`:''}
  <input id="cuq" placeholder="Search customers…" value="${esc(cuQ)}" oninput="cuQ=this.value;cuList()" style="width:100%;margin-bottom:10px"><div id="cul">${cuRows(L)}</div></div>`}
