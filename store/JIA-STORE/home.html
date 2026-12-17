@@ -235,48 +235,38 @@ function qrDigits(text) {
   }
   return m;
 }
-// The card is drawn as one picture so the customer can save it and show it without internet.
-function LoyaltyCard({ code, name, store, photo }) {
+function drawCard(o){
+ const load=src=>new Promise(ok=>{if(!src)return ok(null);const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=src});
+ return Promise.all([load(o.photo),load(o.skin)]).then(([pic,skin])=>{
+  const cv=document.createElement('canvas');cv.width=1012;cv.height=638;const g=cv.getContext('2d'),code=String(o.code);
+  const box=(x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()};
+  const cover=(i,x,y,w,h)=>{const k=Math.max(w/i.width,h/i.height);g.drawImage(i,(i.width-w/k)/2,(i.height-h/k)/2,w/k,h/k,x,y,w,h)};
+  const text=(t,x,y,px,c,wt,max)=>{g.font=(wt||600)+' '+px+'px system-ui,sans-serif';g.fillStyle=c;g.fillText(t,x,y,max)};
+  box(0,0,1012,638,36);g.save();g.clip();
+  if(skin){cover(skin,0,0,1012,638);g.fillStyle='rgba(0,0,0,.3)';g.fillRect(0,0,1012,638)}
+  else{const b=g.createLinearGradient(0,0,1012,638);b.addColorStop(0,'#0b1f4d');b.addColorStop(.6,'#1d4ed8');b.addColorStop(1,'#0b1f4d');g.fillStyle=b;g.fillRect(0,0,1012,638)}
+  g.restore();g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=8;
+  text(o.store||'Loyalty card',48,82,48,'#fff',800,620);text('Loyalty card',48,124,26,'#f5d27a');
+  text(o.name||'Member',48,388,46,'#fff',800,640);text('Card holder',48,340,22,'#dbeafe');g.shadowBlur=0;
+  g.save();g.beginPath();g.arc(128,232,76,0,7);g.fillStyle='#dbeafe';g.fill();g.clip();
+  if(pic)cover(pic,52,156,152,152);else text(String(o.name||'?')[0].toUpperCase(),102,262,84,'#1d4ed8',800);g.restore();
+  if(/^\d{1,34}$/.test(code)){box(712,40,252,252,18);g.fillStyle='#fff';g.fill();qrDigits(code).forEach((r,y)=>r.forEach((v,x)=>{if(v){g.fillStyle='#000';g.fillRect(733+x*10,61+y*10,10,10)}}))}
+  box(36,420,940,190,20);g.fillStyle='#fff';g.fill();
+  if(/^\d{13}$/.test(code)){
+   const L=['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'],R=d=>L[d].replace(/./g,c=>c==='1'?'0':'1');
+   const P=['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'][+code[0]];
+   let bits='101';for(let i=1;i<7;i++)bits+=P[i-1]==='L'?L[+code[i]]:[...R(+code[i])].reverse().join('');bits+='01010';for(let i=7;i<13;i++)bits+=R(+code[i]);bits+='101';
+   g.fillStyle='#000';[...bits].forEach((v,i)=>{if(v==='1')g.fillRect(221+i*6,436,6,i<3||i>91||(i>44&&i<50)?138:122)})}
+  g.textAlign='center';text(code.split('').join(' '),506,598,28,'#000',700);
+  return cv.toDataURL('image/png')})}
+function LoyaltyCard({ code, name, store, photo, skin }) {
   const [url, setUrl] = useState("");
-  useEffect(() => {
-    if (!/^\d{1,34}$/.test(code)) return;
-    let dead = false;
-    const load = (src) => new Promise((ok) => { if (!src) return ok(null); const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
-    (async () => {
-      const bar = /^\d{13}$/.test(code) ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(ean13Svg(code).replace("<svg ", '<svg width="570" height="440" ')) : "";
-      const [pic, barImg] = await Promise.all([load(photo), load(bar)]);
-      if (dead) return;
-      const cv = document.createElement("canvas"); cv.width = 1012; cv.height = 638;
-      const g = cv.getContext("2d");
-      const box = (x, y, w, hh, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + hh, r); g.arcTo(x + w, y + hh, x, y + hh, r); g.arcTo(x, y + hh, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
-      const text = (t, x, y, size, color, weight, max) => { g.font = (weight || 600) + " " + size + "px system-ui, sans-serif"; g.fillStyle = color; g.fillText(t, x, y, max); };
-      const bg = g.createLinearGradient(0, 0, 1012, 638); bg.addColorStop(0, "#0b1f4d"); bg.addColorStop(.6, "#1d4ed8"); bg.addColorStop(1, "#0b1f4d");
-      box(0, 0, 1012, 638, 36); g.fillStyle = bg; g.fill(); g.save(); g.clip();
-      g.strokeStyle = "rgba(255,255,255,.08)"; g.lineWidth = 34;
-      for (let r = 220; r < 700; r += 110) { g.beginPath(); g.arc(930, 700, r, 0, 7); g.stroke(); }
-      g.restore();
-      text(store, 56, 90, 52, "#fff", 800, 560);
-      text("Loyalty card", 56, 134, 28, "#f5d27a", 600);
-      g.save(); g.beginPath(); g.arc(136, 280, 80, 0, 7); g.fillStyle = "#dbeafe"; g.fill(); g.clip();
-      if (pic) { const s = Math.min(pic.width, pic.height); g.drawImage(pic, (pic.width - s) / 2, (pic.height - s) / 2, s, s, 56, 200, 160, 160); }
-      else text((name || "?").charAt(0).toUpperCase(), 108, 310, 84, "#1d4ed8", 800);
-      g.restore();
-      text(name, 240, 275, 40, "#fff", 700, 370);
-      text("Member", 240, 318, 26, "#bfdbfe", 500);
-      box(636, 56, 320, 320, 20); g.fillStyle = "#fff"; g.fill();
-      qrDigits(code).forEach((row, r) => row.forEach((v, c) => { if (v) { g.fillStyle = "#000"; g.fillRect(670 + c * 12, 90 + r * 12, 12, 12); } }));
-      if (barImg) { box(56, 410, 390, 190, 16); g.fillStyle = "#fff"; g.fill(); g.drawImage(barImg, 71, 418, 360, 174); }
-      text(code.replace(/(.{4})/g, "$1 ").trim(), 490, 530, 40, "#fff", 700, 470);
-      text("Show this card at the counter", 490, 576, 24, "#bfdbfe", 500, 470);
-      setUrl(cv.toDataURL("image/png"));
-    })();
-    return () => { dead = true; };
-  }, [code, name, store, photo]);
+  useEffect(() => { let dead = false; drawCard({ code, name, store, photo, skin }).then((u) => { if (!dead) setUrl(u); }); return () => { dead = true; }; }, [code, name, store, photo, skin]);
   if (!url) return h("p", { className: "text-xs text-slate-500" }, "Preparing your card...");
   return h("div", { className: "space-y-2" },
-    h("img", { src: url, alt: "Loyalty card with QR code " + code, className: "w-full rounded-2xl shadow-lg" }),
+    h("img", { src: url, alt: "Loyalty card " + code, className: "w-full rounded-2xl shadow-lg" }),
     h("a", { href: url, download: "loyalty-card-" + code + ".png", className: "block w-full py-2.5 rounded-xl bg-blue-600 text-white text-center font-bold" }, "Download card"),
-    h("p", { className: "text-xs text-slate-500 text-center" }, "Save it to your phone to show it without internet. If the button does nothing, press and hold the card."));
+    h("p", { className: "text-xs text-slate-500 text-center" }, "Save it to show without internet. If the button does nothing, press and hold the card."));
 }
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -676,6 +666,13 @@ function App() {
       ensuring.current = false;
     })();
   }, [isAuthenticated, currentUserProfile && currentUserProfile.email, currentUserProfile && currentUserProfile.barcode]);
+  useEffect(() => {
+    const p = currentUserProfile; if (!myLoy || !p) return;
+    const up = {};
+    ["name", "phone", "address", "address2", "photo"].forEach((k) => { if (p[k] !== undefined && (k !== "name" || p[k]) && String(p[k]) !== String(myLoy[k] || "")) up[k] = String(p[k]); });
+    if (up.phone !== undefined) up.phoneKey = phoneKey(up.phone);
+    if (Object.keys(up).length) db.collection("loyalty").doc(myLoy.id).update(up).catch((e) => console.warn("profile sync", e.code));
+  }, [myLoy, currentUserProfile]);
   // This store's rewards program, this customer's points, and their verification status.
   useEffect(() => {
     if (!isAuthenticated || !storeInfo || !currentUserProfile || !currentUserProfile.email) { setLoyCfg(null); setMyLoy(null); setMyVer(null); return; }
@@ -1326,7 +1323,7 @@ function App() {
         currentUserProfile.photo ? h("img", { src: currentUserProfile.photo, alt: "Your profile picture", className: "w-16 h-16 rounded-full object-cover" }) : h("span", { className: "w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center" }, h(Icon, { n: "user", c: "w-7 h-7" })),
         h("span", { className: "text-sm font-semibold text-blue-600" }, pfBusy ? "Saving..." : currentUserProfile.photo ? "Change picture" : "Add profile picture"),
         h("input", { type: "file", accept: "image/*", className: "sr-only", disabled: pfBusy, onChange: changePhoto })),
-      currentUserProfile.barcode ? h(LoyaltyCard, { code: String(currentUserProfile.barcode), name: currentUserProfile.name || currentUserProfile.email, store: storeInfo.name, photo: currentUserProfile.photo || "" }) : h("p", { className: "text-xs text-slate-500" }, "Preparing your customer card..."),
+      currentUserProfile.barcode ? h(LoyaltyCard, { code: String(currentUserProfile.barcode), name: currentUserProfile.name || currentUserProfile.email, store: storeInfo.name, photo: currentUserProfile.photo || "", skin: cfg.cardSkin || "" }) : h("p", { className: "text-xs text-slate-500" }, "Preparing your customer card..."),
       loyCfg && loyCfg.on ? h("div", { className: "rounded-2xl bg-slate-50 border border-slate-200 p-3" },
         h("p", { className: "text-sm font-bold" }, "Rewards at " + storeInfo.name),
         myLoy ? h("div", { className: "mt-1" }, h("p", { className: "text-3xl font-extrabold text-terra-600" }, String(myLoy.points || 0), h("span", { className: "text-sm font-semibold text-slate-500 ml-1" }, "points")),
@@ -1464,6 +1461,13 @@ function App() {
     h("span", { className: "w-12 h-12 rounded-lg bg-slate-200 overflow-hidden shrink-0 flex items-center justify-center text-slate-400" }, /^https:/.test(p.image || "") ? h("img", { src: p.image, alt: "", className: "w-full h-full object-cover" }) : h(Icon, { n: "package", c: "w-5 h-5" })),
     h("span", { className: "min-w-0" }, h("span", { className: "block text-sm font-bold truncate" }, p.name), p.price ? h("span", { className: "block text-xs font-semibold text-terra-600" }, peso(p.price)) : null, h("span", { className: "block text-[11px] text-blue-600 font-semibold" }, "View item")));
 
+  const chatBody = (t) => String(t || "").split(/(https?:\/\/[^\s]+)/g).map((part, i) => {
+    if (!/^https?:\/\//.test(part)) return part;
+    let e = null;
+    try { const u = new URL(part); if (u.origin === location.origin) e = entryMap[u.searchParams.get("p")]; } catch (x) {}
+    return e ? h("button", { key: i, type: "button", onClick: (ev) => { setChatOpen(false); openDetail(e.key, ev.currentTarget); }, className: "block my-1 p-2 rounded-xl bg-white text-slate-900 text-left border border-slate-200" }, h("b", { className: "block" }, e.name), h("span", { className: "text-xs text-blue-600" }, peso(e.item.price) + " \u00B7 View product"))
+      : h("a", { key: i, href: part, target: "_blank", rel: "noopener noreferrer", className: "underline break-all" }, part);
+  });
   const chatReady = isAuthenticated && !!currentUserProfile;
   const chatWidget = storeInfo && !showAuth ? h("div", { className: chatOpen && chatReady ? "fixed bottom-2 left-2 right-2 sm:left-auto sm:bottom-4 sm:right-4 z-[55]" : "fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:bottom-4 z-40" },
     chatOpen && chatReady
@@ -1478,13 +1482,13 @@ function App() {
             chatMsgs.filter((m) => (m.timestamp || 0) >= ((chatConvo && chatConvo.startedAt) || 0)).map((m) => m.system ? h("div", { key: m.id, className: "text-center text-[11px] text-slate-400 py-1" }, m.text) : h("div", { key: m.id, className: "flex " + (m.sender === "customer" ? "justify-end" : "justify-start") },
               h("div", { className: "max-w-[80%] px-3 py-2 rounded-2xl text-sm " + (m.sender === "customer" ? "bg-blue-600 text-white rounded-br-sm" : "bg-white border border-slate-200 text-slate-800 rounded-bl-sm") },
                 m.sender !== "customer" && h("div", { className: "text-[11px] font-bold text-blue-600 mb-0.5" }, m.senderName || "Staff"),
-                h("div", { className: "whitespace-pre-wrap break-words" }, m.text),
+                h("div", { className: "whitespace-pre-wrap break-words" }, chatBody(m.text)),
                 m.prod && prodBubble(m.prod),
                 h("div", { className: "text-[10px] mt-1 opacity-70" }, new Date(m.timestamp || Date.now()).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }))))),
             chatConvo && chatConvo.status === "ended" && h("p", { className: "text-xs text-slate-500 text-center pt-2" }, "Send a message below to start a new chat."),
             h("div", { ref: chatEnd })),
           h("form", { onSubmit: sendChat, className: "p-2 border-t border-slate-200 flex gap-2 bg-white" },
-            h("input", { value: chatText, onChange: (e) => setChatText(e.target.value), maxLength: 1000, placeholder: "Type a message...", className: "flex-1 px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-500" }),
+            h("textarea", { rows: 2, value: chatText, onChange: (e) => setChatText(e.target.value), onKeyDown: (e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && !matchMedia("(pointer:coarse)").matches) { e.preventDefault(); sendChat(e); } }, maxLength: 1000, placeholder: "Type a message...", className: "flex-1 px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-500" }),
             h("button", { type: "submit", disabled: !chatText.trim(), className: "px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold disabled:opacity-50" }, "Send")))
       : h("button", { onClick: () => { if (!isAuthenticated) needLogin(); else setChatOpen(true); }, "aria-label": "Chat with the business", className: "relative bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm px-5 py-3 rounded-full shadow-xl flex items-center gap-2" },
           h(Icon, { n: "chat", c: "w-5 h-5" }), " Chat",
