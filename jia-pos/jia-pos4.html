@@ -1940,7 +1940,7 @@ function ccPaint(){const el=$('ccm');if(!el)return;const c=CC.find(x=>x.id===ccO
   if(m.system)return sep+`<div class="msep" style="margin:8px 0">${esc(m.text)} · ${esc(tmd(m.timestamp))}</div>`;
   const mine=m.sender==='staff',A=mAtts(m),nm=mine?(m.senderEmail&&m.senderEmail!==U.email?esc(m.senderName||''):''):esc(m.senderName||cn);
   const prod=m.prod?`<div class="mb mbx"><div class="pcard" style="background:#fff;color:#241b14">${/^https:/.test(m.prod.image||'')?`<img src="${esc(m.prod.image)}" alt="" onclick="lbOpen(this.src)">`:''}<div><b>${esc(m.prod.name)}</b><div>${fmt(m.prod.price||0)}</div>${/^https:\/\//.test(m.prod.url||'')?`<a href="${esc(m.prod.url)}" target="_blank" rel="noopener" style="font-size:12px;font-weight:700">Open in store</a>`:''}</div></div></div>`:'';
-  const body=imgsHtml(A)+(m.text?`<div class="mb">${rich(m.text)}</div>`:'')+prod;
+  const body=imgsHtml(A)+(m.text?`<div class="mb">${ccText(m.text)}</div>`:'')+prod;
   const ini=String(m.senderName||cn||'?').trim().charAt(0).toUpperCase();
   return mrow({sep,mine,gf:!same(p,m),gl:!same(m,n),ha:A.some(a=>a.type==='image'),k:'cc'+m.id,av:`<span class="av" style="background:${hue(m.senderName||cn)}">${esc(ini)}</span>`,name:nm,body,time:mdt(m.timestamp)})}).join(''):'<div class="mu" style="margin:auto">No messages yet.</div>';
  if(near)el.scrollTop=el.scrollHeight}
@@ -2485,6 +2485,76 @@ const EAN_R=['1110010','1100110','1101100','1000010','1011100','1001110','101000
 const EAN_P=['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'];
 function eanCheck(d12){let s=0;for(let i=0;i<12;i++)s+=(+d12[i])*(i%2?3:1);return (10-s%10)%10}
 function ean13Bits(code){const d=String(code).split('').map(Number),p=EAN_P[d[0]];let b='101';for(let i=1;i<=6;i++)b+=(p[i-1]==='L'?EAN_L:EAN_G)[d[i]];b+='01010';for(let i=7;i<=12;i++)b+=EAN_R[d[i]];return b+'101'}
+// QR version 1-M, digits only (up to 34): small enough to build here, so it needs no extra download.
+function qrDigits(text) {
+  let bits = ""; const put = (v, n) => { bits += v.toString(2).padStart(n, "0"); };
+  put(1, 4); put(text.length, 10);
+  for (let i = 0; i < text.length; i += 3) { const g = text.slice(i, i + 3); put(+g, g.length * 3 + 1); }
+  bits += "0".repeat(Math.min(4, 128 - bits.length)); bits += "0".repeat((8 - bits.length % 8) % 8);
+  const data = []; for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8), 2));
+  for (let p = 236; data.length < 16; p ^= 236 ^ 17) data.push(p);
+  const mul = (a, b) => { let r = 0; for (; b; b >>= 1) { if (b & 1) r ^= a; a = (a << 1) ^ (a & 128 ? 0x11d : 0); } return r; };
+  let gen = [1], x = 1;
+  for (let i = 0; i < 10; i++) { const n = gen.concat(0); gen.forEach((c, j) => { n[j + 1] ^= mul(c, x); }); gen = n; x = mul(x, 2); }
+  const rem = data.concat(Array(10).fill(0));
+  for (let i = 0; i < 16; i++) { const f = rem[i]; if (f) gen.forEach((c, j) => { rem[i + j] ^= mul(c, f); }); }
+  const all = data.concat(rem.slice(16)).map((b) => b.toString(2).padStart(8, "0")).join("");
+  const m = Array.from({ length: 21 }, () => Array(21).fill(null));
+  [[0, 0], [0, 14], [14, 0]].forEach(([r, c]) => { for (let y = -1; y < 8; y++) for (let z = -1; z < 8; z++) { if (m[r + y] && c + z >= 0 && c + z < 21) { const d = Math.max(Math.abs(y - 3), Math.abs(z - 3)); m[r + y][c + z] = d !== 2 && d !== 4 ? 1 : 0; } } });
+  for (let i = 8; i < 13; i++) m[6][i] = m[i][6] = 1 - i % 2;
+  const fmt = "101010000010010";
+  const a = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+  const b = [[20,8],[19,8],[18,8],[17,8],[16,8],[15,8],[14,8],[8,13],[8,14],[8,15],[8,16],[8,17],[8,18],[8,19],[8,20]];
+  for (let i = 0; i < 15; i++) { m[a[i][0]][a[i][1]] = +fmt[i]; m[b[i][0]][b[i][1]] = +fmt[i]; }
+  m[13][8] = 1;
+  let k = 0, up = true;
+  for (let c = 20; c > 0; c -= 2) {
+    if (c === 6) c = 5;
+    for (let i = 0; i < 21; i++) { const r = up ? 20 - i : i; for (const z of [c, c - 1]) if (m[r][z] === null) m[r][z] = (+all[k++] || 0) ^ ((r + z) % 2 === 0 ? 1 : 0); }
+    up = !up;
+  }
+  return m;
+}
+function drawCard(o){
+ const load=src=>new Promise(ok=>{if(!src)return ok(null);const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=src});
+ return Promise.all([load(o.photo),load(o.skin)]).then(([pic,skin])=>{
+  const cv=document.createElement('canvas');cv.width=1012;cv.height=638;const g=cv.getContext('2d'),code=String(o.code);
+  const box=(x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()};
+  const cover=(i,x,y,w,h)=>{const k=Math.max(w/i.width,h/i.height);g.drawImage(i,(i.width-w/k)/2,(i.height-h/k)/2,w/k,h/k,x,y,w,h)};
+  const text=(t,x,y,px,c,wt,max)=>{g.font=(wt||600)+' '+px+'px system-ui,sans-serif';g.fillStyle=c;g.fillText(t,x,y,max)};
+  box(0,0,1012,638,36);g.save();g.clip();
+  if(skin){cover(skin,0,0,1012,638);g.fillStyle='rgba(0,0,0,.3)';g.fillRect(0,0,1012,638)}
+  else{const b=g.createLinearGradient(0,0,1012,638);b.addColorStop(0,'#0b1f4d');b.addColorStop(.6,'#1d4ed8');b.addColorStop(1,'#0b1f4d');g.fillStyle=b;g.fillRect(0,0,1012,638)}
+  g.restore();g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=8;
+  text(o.store||'Loyalty card',48,82,48,'#fff',800,620);text('Loyalty card',48,124,26,'#f5d27a');
+  text(o.name||'Member',48,388,46,'#fff',800,640);text('Card holder',48,340,22,'#dbeafe');g.shadowBlur=0;
+  g.save();g.beginPath();g.arc(128,232,76,0,7);g.fillStyle='#dbeafe';g.fill();g.clip();
+  if(pic)cover(pic,52,156,152,152);else text(String(o.name||'?')[0].toUpperCase(),102,262,84,'#1d4ed8',800);g.restore();
+  if(/^\d{1,34}$/.test(code)){box(712,40,252,252,18);g.fillStyle='#fff';g.fill();qrDigits(code).forEach((r,y)=>r.forEach((v,x)=>{if(v){g.fillStyle='#000';g.fillRect(733+x*10,61+y*10,10,10)}}))}
+  box(36,420,940,190,20);g.fillStyle='#fff';g.fill();
+  if(/^\d{13}$/.test(code)){
+   const L=['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'],R=d=>L[d].replace(/./g,c=>c==='1'?'0':'1');
+   const P=['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'][+code[0]];
+   let bits='101';for(let i=1;i<7;i++)bits+=P[i-1]==='L'?L[+code[i]]:[...R(+code[i])].reverse().join('');bits+='01010';for(let i=7;i<13;i++)bits+=R(+code[i]);bits+='101';
+   g.fillStyle='#000';[...bits].forEach((v,i)=>{if(v==='1')g.fillRect(221+i*6,436,6,i<3||i>91||(i>44&&i<50)?138:122)})}
+  g.textAlign='center';text(code.split('').join(' '),506,598,28,'#000',700);
+  return cv.toDataURL('image/png')})}
+async function cardShow(id){const c=LY.find(x=>x.id===id),k=skCur()||AD.storeKey;if(!c)return;let cfg={};
+ if(k)try{const d=await db.collection('storeSettings').doc(k).get();cfg=d.data()||{}}catch(e){}
+ const url=await drawCard({code:c.barcode,name:c.name,store:AD.storeName||'',photo:c.photo,skin:cfg.cardSkin}),el=$('lcard');
+ if(el)el.innerHTML=`<img src="${url}" alt="Loyalty card" style="width:100%;border-radius:14px"><a href="${url}" download="loyalty-card.png">Download card</a>`}
+async function cardSkin(inp,id){const f=inp.files[0],k=skCur();if(!f)return;if(!k)return toast('Unlock the store with your store key first (Store tab).');
+ try{const u=URL.createObjectURL(f),im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src=u});
+  const cv=document.createElement('canvas');cv.width=1012;cv.height=638;const s=Math.max(1012/im.width,638/im.height);
+  cv.getContext('2d').drawImage(im,(1012-im.width*s)/2,(638-im.height*s)/2,im.width*s,im.height*s);URL.revokeObjectURL(u);
+  await db.collection('storeSettings').doc(k).set({storeKey:k,cardSkin:cv.toDataURL('image/jpeg',.75)},{merge:true});toast('Card design saved');cardShow(id)}catch(e){toast(fmsg(e))}}
+function custMerge(id){const a=LY.find(x=>x.id===id),b=LY.find(x=>x.id===$('mg').value);if(!isMgr()||!a||!b)return;
+ if(b.email&&b.email!==a.email)return toast(a.email?'Both have online accounts. Only one can be kept, so merge a counter record instead.':'Open the record with the email and merge this one into it.');
+ ask('Merge '+b.name+' ('+(b.points||0)+' points) into '+a.name+'? This cannot be undone.',null,async()=>{try{const w=db.batch(),codes=[b.barcode,...(b.altBarcodes||[])].filter(Boolean),up={points:FV.increment(b.points||0),spent:FV.increment(b.spent||0),visits:FV.increment(b.visits||0)};
+  if(codes.length)up.altBarcodes=FV.arrayUnion(...codes);w.update(db.collection('loyalty').doc(a.id),up);w.delete(db.collection('loyalty').doc(b.id));await w.commit();toast('Accounts merged')}catch(e){toast(fmsg(e))}},null,'Merge')}
+const findCard=code=>LY.find(x=>x.barcode===code||(x.altBarcodes||[]).includes(code));
+const ccText=t=>rich(t).replace(/https?:\/\/[^\s<"]+/g,m=>{let p=null;try{const u=new URL(m.replace(/&amp;/g,'&'));if(u.searchParams.get('store'))p=P.find(x=>x.id===u.searchParams.get('p'))}catch(e){}
+ return`<a href="${m}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;word-break:break-all">${p?'<b>'+esc(p.name)+'</b> · '+fmt(p.price||0)+' · View in store':m}</a>`});
 function ean13Svg(code){code=String(code||'');if(!/^\d{13}$/.test(code))return'';const b=ean13Bits(code),q=9;let r='',x=0;
  while(x<b.length){if(b[x]==='1'){let y=x;while(y<b.length&&b[y]==='1')y++;const guard=(x<3||(x>=45&&x<50)||x>=92);r+=`<rect x="${q+x}" y="4" width="${y-x}" height="${guard?66:60}"/>`;x=y}else x++}
  const tx=(s,px)=>`<text x="${px}" y="82" font-size="9" text-anchor="middle" font-family="monospace">${s}</text>`;
@@ -2505,11 +2575,11 @@ function custPick(){openM(`<h3>Customer</h3><input id="cps" placeholder="Search 
 function cpRows(){const q=cuQ.trim().toLowerCase(),L=LY.filter(x=>!q||(String(x.name)+' '+(x.phone||'')+' '+(x.email||'')+' '+(x.barcode||'')).toLowerCase().includes(q)).slice(0,8);
  return L.map(x=>`<button type="button" class="eh" style="border:1px solid var(--bd);border-radius:12px;margin-bottom:6px" data-i="${esc(x.id)}" onclick="custPickGo(this.dataset.i)"><span class="av2s" style="background:${hue(x.name||'?')}">${esc(String(x.name||'?')[0].toUpperCase())}</span><span class="en"><b>${esc(x.name)}</b><small>${esc(x.phone||'')}${x.email?' · '+esc(x.email):''}</small></span><b>${x.points||0}<small style="display:block;font-weight:500;color:var(--mu);font-size:10px">points</small></b></button>`).join('')||'<p class="mu">No customers found. Add one with the button below.</p>'}
 function cpList(){const e=$('cpl');if(e)e.innerHTML=cpRows()}
-function cpEnter(){const k=cuQ.trim(),c=LY.find(x=>x.barcode===k);if(c)custPickGo(c.id)}
+function cpEnter(){const k=cuQ.trim(),c=findCard(k);if(c)custPickGo(c.id)}
 function custPickGo(id){const c=LY.find(x=>x.id===id);if(!c)return;CUSID=id;cust=c.name;closeM();cartUI()}
 function custClear(){CUSID='';cust='';cartUI()}
 /* scanning at the register: a customer card or a product */
-function custScan(code){if(!LC.on)return'';const c=LY.find(x=>x.barcode===code);
+function custScan(code){if(!LC.on)return'';const c=findCard(code);
  if(c){CUSID=c.id;cust=c.name;try{cartUI()}catch(e){}const m='Customer: '+c.name+' · '+(c.points||0)+' points';toast(m);return m}
  if(/^29\d{11}$/.test(code)){cardLookup(code);return'Checking customer card...'}return''}
 async function cardLookup(code){try{const d=await db.collection('barcodes').doc(code).get();if(!d.exists)return toast('Unknown customer card');const b=d.data();
@@ -2532,11 +2602,11 @@ async function custGo(id){const nm=$('cu1').value.trim(),ph=$('cu2').value.trim(
   closeM();toast('Customer added');if($('cart')){CUSID=did;cust=nm;cartUI()}setTimeout(()=>custCard(did),250)}catch(e){toast(fmsg(e))}}
 /* customer card: barcode, points, verification */
 function custCard(id){const c=LY.find(x=>x.id===id);if(!c)return;const v=CV.find(x=>x.id===id),ver=c.verified||(v&&v.status==='verified');
- openM(`<h3 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${esc(c.name)}${ver?'<span class="vbadge">Verified</span>':''}</h3><div class="bcc">${ean13Svg(c.barcode)}</div>
+ openM(`<h3 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${esc(c.name)}${ver?'<span class="vbadge">Verified</span>':''}</h3><div id="lcard">Preparing card…</div>${isAd()?`<label>Card background (all customers)</label><input type="file" accept="image/*" data-i="${esc(id)}" onchange="cardSkin(this,this.dataset.i)">`:''}${isMgr()?`<label>Merge another record into this one</label><div style="display:flex;gap:8px"><select id="mg">${LY.filter(x=>x.id!==id).map(x=>`<option value="${esc(x.id)}">${esc(x.name)} · ${esc(x.phone||x.email||'')} · ${x.points||0} pts</option>`).join('')}</select><button class="ghost" data-i="${esc(id)}" onclick="custMerge(this.dataset.i)">Merge</button></div>`:''}
  <div class="kv"><span>Points</span><b>${c.points||0}</b></div><div class="kv"><span>Total spent</span><b>${fmt(c.spent||0)}</b></div><div class="kv"><span>Visits</span><b>${c.visits||0}</b></div><div class="kv"><span>Last visit</span><b>${c.lastAt?new Date(c.lastAt).toLocaleDateString('en-PH'):'—'}</b></div><div class="kv"><span>Phone</span><b>${esc(c.phone||'—')}</b></div><div class="kv"><span>Email</span><b>${esc(c.email||'—')}</b></div><div class="kv"><span>Online account</span><b>${c.linked?'Linked':'Not linked'}</b></div>
  <div class="act" style="flex-wrap:wrap"><button class="pri" style="flex:none" data-i="${esc(id)}" onclick="custPickGo(this.dataset.i)">Use in register</button><button class="ghost" data-i="${esc(id)}" onclick="custM(this.dataset.i)">Edit</button>${v&&v.status==='pending'&&isMgr()?`<button class="ghost" data-i="${esc(id)}" onclick="custReview(this.dataset.i)">Review ID</button>`:''}${isMgr()?`<button data-i="${esc(id)}" onclick="custAdj(this.dataset.i)">Adjust points</button>`:''}${isAd()?`<button class="dg" data-i="${esc(id)}" onclick="custDel(this.dataset.i)">Delete</button>`:''}<button onclick="closeM()">Close</button></div>`)}
 function custAdj(id){ask('Adjust points (use a minus sign to remove)','Points',async v=>{const n=Math.round(Number(v));if(!n)return;try{await db.collection('loyalty').doc(id).update({points:FV.increment(n)});toast('Points updated')}catch(e){toast(fmsg(e))}},'number','Apply')}
-function custDel(id){ask('Delete this customer and their points?',null,async()=>{try{await db.collection('loyalty').doc(id).delete();toast('Customer deleted')}catch(e){toast(fmsg(e))}},null,'Delete')}
+function custDel(id){ask('Delete this customer and their points?',null,async()=>{try{await db.collection('loyalty').doc(id).delete();toast('Customer deleted')}catch(e){toast(fmsg(e))}},null,'Delete');cardShow(id)}
 /* verification review (owner and managers) */
 function custReview(id){const v=CV.find(x=>x.id===id);if(!v)return toast('Nothing to review.');
  openM(`<h3>Verify ${esc(v.customerName||v.customerEmail)}</h3><p class="mu" style="margin:0">${esc(v.customerEmail||'')} · sent ${v.submittedAt?new Date(v.submittedAt).toLocaleString('en-PH'):''}</p><label>Selfie</label><img class="vimg" alt="Selfie" src="${esc(v.selfie||'')}"><label>ID</label><img class="vimg" alt="ID" src="${esc(v.idImg||'')}">
@@ -2550,7 +2620,7 @@ function vCust(){const q=cuQ.toLowerCase(),L=LY.filter(x=>!q||(String(x.name)+' 
  ${pend.length?`<div class="note" style="margin-bottom:10px"><b>${pend.length} waiting for verification</b>${pend.map(v=>`<div class="row"><span>${esc(v.customerName||v.customerEmail)}</span><button class="ghost pill" data-i="${esc(v.id)}" onclick="custReview(this.dataset.i)">Review</button></div>`).join('')}</div>`:''}
  <input id="cuq" placeholder="Search customers…" value="${esc(cuQ)}" oninput="cuQ=this.value;cuList()" style="width:100%;margin-bottom:10px"><div id="cul">${cuRows(L)}</div></div>`}
 function cuList(){const e=$('cul');if(!e)return;const q=cuQ.toLowerCase();e.innerHTML=cuRows(LY.filter(x=>!q||(String(x.name)+' '+(x.phone||'')+' '+(x.email||'')+' '+(x.barcode||'')).toLowerCase().includes(q)).slice(0,60))}
-function cuRows(L){return L.map(x=>`<div class="er"><button type="button" class="eh" data-i="${esc(x.id)}" onclick="custCard(this.dataset.i)"><span class="av2s" style="background:${hue(x.name||'?')}">${esc(String(x.name||'?')[0].toUpperCase())}</span><span class="en"><b>${esc(x.name)}${x.verified?' <span class="vbadge">Verified</span>':''}</b><small>${esc(x.phone||'')}${x.email?' · '+esc(x.email):''}</small></span><span class="hrs">${x.points||0}<small>points</small></span></button></div>`).join('')||'<p class="mu">No customers yet.</p>'}
+function cuRows(L){return L.map(x=>`<div class="er"><button type="button" class="eh" data-i="${esc(x.id)}" onclick="custCard(this.dataset.i)">${/^data:image\//.test(x.photo||'')?`<img class="av2s" src="${esc(x.photo)}" alt="" style="object-fit:cover">`:`<span class="av2s" style="background:${hue(x.name||'?')}">${esc(String(x.name||'?')[0].toUpperCase())}</span>`}<span class="en"><b>${esc(x.name)}${x.verified?' <span class="vbadge">Verified</span>':''}</b><small>${esc(x.phone||'')}${x.email?' · '+esc(x.email):''}</small></span><span class="hrs">${x.points||0}<small>points</small></span></button></div>`).join('')||'<p class="mu">No customers yet.</p>'}
 
 /* ---------- guides: pick a topic, learn by doing (screen-aware) ---------- */
 IC.help='<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>';
