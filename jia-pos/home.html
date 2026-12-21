@@ -13,7 +13,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="JIA POS by Angelito Abande" />
   <meta property="og:title" content="JIA POS | Best Free POS &amp; Premium POS by Angelito Abande" />
-  <meta property="og:description" content="Discover JIA POS created by Angelito Abande. Start with a Free POS forever or unlock Premium POS with a 3-month free trial, multi-branch stock, Bluetooth receipts, and online store sync." />
+  <meta property="og:description" content="Discover JIA POS created by Angelito Abande. Start with a Free POS forever or unlock Premium POS with a free 1-month trial (code TRIALON30), multi-branch stock, Bluetooth receipts, and online store sync." />
   <meta property="og:image" content="./icon-192.png" />
 
   <!-- Twitter Card -->
@@ -236,6 +236,7 @@
         <a href="#downloads" class="hover:text-brand-600 transition-colors">Downloads</a>
         <a href="#plans" class="hover:text-brand-600 transition-colors">Plans &amp; Pricing</a>
         <a href="#compare" class="hover:text-brand-600 transition-colors">Compare</a>
+        <a href="#access" class="hover:text-brand-600 transition-colors">Plan access</a>
         <a href="#estimator" class="hover:text-brand-600 transition-colors">Cost estimator</a>
       </nav>
       <div class="flex items-center gap-2">
@@ -252,6 +253,7 @@
         <a href="#plans" class="shrink-0 px-4 min-h-[40px] inline-flex items-center rounded-full bg-brand-50 text-brand-700">Plans</a>
         <a href="#addon" class="shrink-0 px-4 min-h-[40px] inline-flex items-center rounded-full bg-porcelain-100 text-slate-700">Online store</a>
         <a href="#compare" class="shrink-0 px-4 min-h-[40px] inline-flex items-center rounded-full bg-porcelain-100 text-slate-700">Compare</a>
+        <a href="#access" class="shrink-0 px-4 min-h-[40px] inline-flex items-center rounded-full bg-porcelain-100 text-slate-700">Plan access</a>
         <a href="#estimator" class="shrink-0 px-4 min-h-[40px] inline-flex items-center rounded-full bg-porcelain-100 text-slate-700">Estimator</a>
       </div>
     </div>
@@ -349,15 +351,16 @@
               Works offline &bull; Bluetooth 58mm / 80mm receipts
             </div>
 
-            <!-- First-Time User Promo Banner -->
+            <!-- Free trial for everyone -->
             <div class="mb-5 p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div class="flex items-start sm:items-center gap-3">
-                <span class="px-2.5 py-1 rounded-lg bg-white/20 text-[11px] font-extrabold uppercase tracking-wider shrink-0">New User Offer</span>
+                <span class="px-2.5 py-1 rounded-lg bg-white/20 text-[11px] font-extrabold uppercase tracking-wider shrink-0">Free for everyone</span>
                 <p class="text-xs sm:text-sm font-semibold leading-snug">
-                  First-time users get a <strong class="underline decoration-emerald-200">FREE 3-Month Premium Trial</strong> worth <strong class="text-emerald-100">&#8369;1,125</strong>!
+                  Every user gets a <strong class="underline decoration-emerald-200">FREE 1-Month Premium Trial</strong>, one time. Code: <button type="button" onclick="copyCode('TRIALON30')" class="mx-0.5 px-2 py-0.5 rounded-md bg-white/20 hover:bg-white/30 font-mono font-extrabold tracking-wide cursor-pointer" aria-label="Copy trial code TRIALON30">TRIALON30</button>
+                  <span class="block mt-0.5 text-emerald-100 font-medium">Pay for 12 months of Premium and get 3 more months free.</span>
                 </p>
               </div>
-              <button type="button" onclick="openDownloadModal('Free 3-Month Premium Trial (₱1,125 value)')" class="shrink-0 px-3.5 py-2 rounded-xl bg-white text-emerald-800 hover:bg-emerald-50 text-xs font-extrabold transition cursor-pointer text-center">
+              <button type="button" onclick="openDownloadModal('Free 1-Month Premium Trial (code TRIALON30)')" class="shrink-0 px-3.5 py-2 rounded-xl bg-white text-emerald-800 hover:bg-emerald-50 text-xs font-extrabold transition cursor-pointer text-center">
                 Claim Trial &rarr;
               </button>
             </div>
@@ -366,7 +369,7 @@
               A fast point of sale for your counter, stock and team.
             </h1>
             <p class="mt-4 text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl">
-              <strong class="text-slate-900">JIA POS</strong> gives you a touch register, automatic Senior/PWD 20% VAT-exempt math, barcode scanning, multi-branch stock, Excel import and export, team chat and earnings reports. Start with our <strong class="text-slate-900">free POS</strong> forever, then grow into <strong class="text-terra-600">premium POS</strong> plans with more businesses and branches. Add your own <strong class="text-terra-600">online store</strong> for <strong class="text-terra-600">&#8369;275/month</strong> whenever you are ready.
+              <strong class="text-slate-900">JIA POS</strong> gives you a touch register, automatic Senior/PWD 20% VAT-exempt math, barcode scanning, multi-branch stock, Excel import and export (Partner and up), team chat and earnings reports. Start with our <strong class="text-slate-900">free POS</strong> forever, with a free 1-month Premium trial on us, then grow into <strong class="text-terra-600">premium POS</strong> plans with more businesses and branches. Add your own <strong class="text-terra-600">online store</strong> for <strong class="text-terra-600">&#8369;275/month</strong> whenever you are ready.
             </p>
             <div class="mt-6 flex flex-wrap items-center gap-3">
               <button type="button" onclick="openDownloadModal()" class="px-6 min-h-[48px] rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-sm transition inline-flex items-center gap-2 cursor-pointer">
@@ -377,9 +380,9 @@
               <a href="#estimator" class="px-5 min-h-[48px] inline-flex items-center rounded-xl bg-white hover:bg-porcelain-50 text-slate-800 border border-porcelain-200 text-sm font-semibold transition">Cost estimator</a>
             </div>
             <dl class="mt-7 pt-6 border-t border-porcelain-200 grid grid-cols-3 gap-3 max-w-xl">
-              <div><dt class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Free</dt><dd class="text-2xl sm:text-3xl font-extrabold text-slate-900">&#8369;0</dd></div>
-              <div><dt class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Partner</dt><dd class="text-2xl sm:text-3xl font-extrabold text-brand-600">0.47%</dd></div>
-              <div><dt class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Premium</dt><dd class="text-2xl sm:text-3xl font-extrabold text-terra-600">&#8369;375<span class="text-xs font-semibold text-slate-500">/mo</span></dd></div>
+              <div><dt class="text-[11px] font-semibold text-lime-700 uppercase tracking-wide flex items-center gap-1"><svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg>Free</dt><dd class="text-2xl sm:text-3xl font-extrabold text-lime-600">&#8369;0</dd></div>
+              <div><dt class="text-[11px] font-semibold text-teal-700 uppercase tracking-wide flex items-center gap-1"><svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></svg>Partner</dt><dd class="text-2xl sm:text-3xl font-extrabold text-teal-600">0.47%</dd></div>
+              <div><dt class="text-[11px] font-semibold text-terra-700 uppercase tracking-wide flex items-center gap-1"><svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>Premium</dt><dd class="text-2xl sm:text-3xl font-extrabold text-terra-600">&#8369;375<span class="text-xs font-semibold text-slate-500">/mo</span></dd></div>
             </dl>
           </div>
 
@@ -492,15 +495,16 @@
           <div class="max-w-2xl">
             <span class="text-brand-600 text-xs font-bold uppercase tracking-widest">4 plans</span>
             <h2 class="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Pick the plan that fits your shop</h2>
-            <p class="mt-2 text-sm sm:text-base text-slate-600">All plans include Customer Owner Central Chat with poll creation. The online store is a separate add-on that works with any plan.</p>
+            <p class="mt-2 text-sm sm:text-base text-slate-600">Every plan includes Support chat and a notepad. Team chat and Owners Central start at Partner; files, polls and more photos start at Premium. The online store is a separate add-on that works with any plan.</p>
           </div>
 
-          <!-- Highlighted First-time User Free Trial Pill -->
+          <!-- Free trial pill -->
           <div class="bg-emerald-50 border-2 border-emerald-500 rounded-2xl px-4 py-3 flex items-center gap-3 shadow-sm">
             <span class="w-9 h-9 rounded-xl bg-emerald-600 text-white font-extrabold text-sm flex items-center justify-center shrink-0">&#9733;</span>
             <div class="text-xs">
-              <div class="font-extrabold text-emerald-900 uppercase tracking-wide">First-Time User Bonus</div>
-              <div class="text-emerald-800 font-semibold mt-0.5">Free <strong>3 months of Premium</strong> (worth <strong>&#8369;1,125</strong>)</div>
+              <div class="font-extrabold text-emerald-900 uppercase tracking-wide">Free trial for everyone</div>
+              <div class="text-emerald-800 font-semibold mt-0.5"><strong>1 month of Premium</strong>, one time. Code <button type="button" onclick="copyCode('TRIALON30')" class="px-1.5 py-0.5 rounded bg-emerald-600 text-white font-mono font-extrabold cursor-pointer" aria-label="Copy trial code TRIALON30">TRIALON30</button></div>
+              <div class="text-emerald-700 mt-0.5">12-month Premium earns <strong>3 extra months free</strong></div>
             </div>
           </div>
         </div>
@@ -508,70 +512,74 @@
         <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 items-stretch">
 
           <!-- Free -->
-          <article class="flex flex-col bg-white rounded-3xl border border-porcelain-200 shadow-soft p-6">
-            <span class="text-[11px] font-bold uppercase tracking-widest text-slate-500">Free forever</span>
-            <h3 class="mt-1 text-xl font-extrabold text-slate-900">Free</h3>
-            <div class="mt-3 flex items-end gap-1.5"><span class="text-4xl font-extrabold text-slate-900">&#8369;0</span><span class="text-sm text-slate-500 pb-1">/ month</span></div>
+          <article class="flex flex-col bg-white rounded-3xl border border-porcelain-200 border-t-4 border-t-lime-500 shadow-soft p-6">
+            <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-xl bg-lime-100 text-lime-700 flex items-center justify-center shrink-0"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg></span><div><span class="text-[11px] font-bold uppercase tracking-widest text-lime-700">Free forever</span>
+            <h3 class="text-xl font-extrabold text-slate-900 leading-tight">Free</h3></div></div>
+            <div class="mt-3 flex items-end gap-1.5"><span class="text-4xl font-extrabold text-lime-600">&#8369;0</span><span class="text-sm text-slate-500 pb-1">/ month</span></div>
             <p class="mt-2 text-sm text-slate-600">Everything you need to run one main shop at the counter.</p>
             <ul class="mt-5 space-y-2.5 text-sm text-slate-700 flex-1">
               <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span><b>1 main business</b> only (cannot add extra branches)</span></li>
               <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Up to <b>2 employees</b> and <b>50 products</b></span></li>
               <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Offline register, barcode scanning, Senior/PWD discount</span></li>
-              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Bluetooth receipt printing, Excel import/export &amp; reports</span></li>
-              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Team &amp; central chat: text only, polls enabled, kept <b>1 day</b> (no images, files, or product sharing)</span></li>
+              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Items sold per piece at a flat price, browser-print receipts, Today &amp; 7-day sales</span></li>
+              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span><b>Support chat</b> (1 image per message) and a notepad</span></li>
               <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Support feed: receive system notifications &amp; updates</span></li>
+              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span><b>1 free month of Premium</b> with code <b>TRIALON30</b></span></li>
             </ul>
-            <button type="button" onclick="openDownloadModal('Free')" class="mt-6 min-h-[48px] rounded-xl bg-white border border-slate-300 hover:bg-porcelain-50 text-slate-900 text-sm font-semibold transition cursor-pointer">Download and start free</button>
+            <button type="button" onclick="openDownloadModal('Free')" class="mt-6 min-h-[48px] rounded-xl bg-lime-600 hover:bg-lime-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">Download and start free</button>
           </article>
 
           <!-- Partner -->
-          <article class="flex flex-col bg-white rounded-3xl border border-porcelain-200 shadow-soft p-6">
-            <span class="text-[11px] font-bold uppercase tracking-widest text-brand-600">Pay as you grow &bull; &#8369;0 base</span>
-            <h3 class="mt-1 text-xl font-extrabold text-slate-900">Partner</h3>
-            <div class="mt-3 flex items-end gap-1.5"><span class="text-4xl font-extrabold text-brand-600">0.47%</span><span class="text-sm text-slate-500 pb-1">per completed sale</span></div>
+          <article class="flex flex-col bg-white rounded-3xl border border-porcelain-200 border-t-4 border-t-teal-600 shadow-soft p-6">
+            <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center shrink-0"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></svg></span><div><span class="text-[11px] font-bold uppercase tracking-widest text-teal-700">Pay as you grow &bull; &#8369;0 base</span>
+            <h3 class="text-xl font-extrabold text-slate-900 leading-tight">Partner</h3></div></div>
+            <div class="mt-3 flex items-end gap-1.5"><span class="text-4xl font-extrabold text-teal-600">0.47%</span><span class="text-sm text-slate-500 pb-1">per completed sale</span></div>
             <p class="mt-2 text-sm text-slate-600">&#8369;0 base. You pay only &#8369;4.70 for every &#8369;1,000 sold, and nothing on days with no sales.</p>
             <ul class="mt-5 space-y-2.5 text-sm text-slate-700 flex-1">
               <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span><b>2 businesses &amp; 2 branches</b> (1 branch per business, or 1 business with main + 1st &amp; 2nd branch)</span></li>
               <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Up to <b>5 employees</b> and <b>100 products</b></span></li>
-              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Chat: send <b>pictures</b> &amp; create polls, kept <b>8 days</b> (no file attachments)</span></li>
-              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Support feed: receive system notifications &amp; updates</span></li>
+              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Everything in Free, plus <b>packages</b>, <b>units</b> (kg, L, m, <b>pack, box, rim, roll, dozen</b>), size stock &amp; services</span></li>
+              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Bluetooth receipts, Excel/CSV import &amp; export, multi-photo products, custom date reports</span></li>
+              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span><b>Team chat &amp; Owners Central</b> with pictures, kept <b>8 days</b> (no files or polls)</span></li>
               <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Best while your monthly sales are below &#8369;79,787</span></li>
             </ul>
-            <button type="button" onclick="openDownloadModal('Partner (0.47%)')" class="mt-6 min-h-[48px] rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">Download and join Partner</button>
+            <button type="button" onclick="openDownloadModal('Partner (0.47%)')" class="mt-6 min-h-[48px] rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">Download and join Partner</button>
           </article>
 
           <!-- Premium -->
           <article class="flex flex-col bg-white rounded-3xl border-2 border-terra-600 shadow-featured p-6 relative xl:-mt-3 xl:mb-3">
-            <span class="absolute -top-3 left-6 px-3 py-1 rounded-full bg-emerald-600 text-white text-[11px] font-extrabold uppercase tracking-wide shadow-sm">Free 3-Mo Trial (&#8369;1,125 Value)</span>
-            <span class="text-[11px] font-bold uppercase tracking-widest text-terra-600">Flat monthly, 0% sale fee</span>
-            <h3 class="mt-1 text-xl font-extrabold text-slate-900">Premium</h3>
+            <span class="absolute -top-3 left-6 px-3 py-1 rounded-full bg-emerald-600 text-white text-[11px] font-extrabold uppercase tracking-wide shadow-sm">Free 1-Mo Trial &bull; TRIALON30</span>
+            <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-xl bg-terra-100 text-terra-700 flex items-center justify-center shrink-0"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span><div><span class="text-[11px] font-bold uppercase tracking-widest text-terra-600">Flat monthly, 0% fee</span>
+            <h3 class="text-xl font-extrabold text-slate-900 leading-tight">Premium</h3></div></div>
             <div class="mt-3 flex items-end gap-1.5"><span class="text-4xl font-extrabold text-terra-600">&#8369;375</span><span class="text-sm text-slate-500 pb-1">/ month</span></div>
             <p class="mt-2 text-sm text-slate-600">Keep 100% of every sale. Best once your monthly sales pass &#8369;79,787.</p>
             <ul class="mt-5 space-y-2.5 text-sm text-slate-700 flex-1">
               <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span><b>3 to 5 businesses</b> with <b>2 branches each</b></span></li>
               <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Up to <b>15 employees</b> and <b>300 products</b></span></li>
-              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Full chat: messages, images, files &amp; polls, kept up to <b>16 days</b></span></li>
+              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Full chat: up to <b>10 photos</b>, files &amp; polls, kept up to <b>16 days</b></span></li>
               <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span><b>Dedicated Support Chat</b>: direct chat with Support</span></li>
               <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Profile picture &amp; Premium badge in chat</span></li>
+              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Expiry alerts, payroll, device lock, store customizer &amp; extra listings</span></li>
               <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>0% transaction share, no per-sale fee</span></li>
+              <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span><b>+3 months free</b> when you pay for 12 months</span></li>
             </ul>
-            <button type="button" onclick="openDownloadModal('Premium (Free 3-Mo Trial / ₱3,980 12-Mo / ₱6,767 Bundle)')" class="mt-6 min-h-[48px] rounded-xl bg-terra-600 hover:bg-terra-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">Start 3-Month Free Trial</button>
+            <button type="button" onclick="openDownloadModal('Premium (Free 1-Mo Trial / ₱3,980 12-Mo +3 free / ₱6,767 Bundle +3 free)')" class="mt-6 min-h-[48px] rounded-xl bg-terra-600 hover:bg-terra-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">Start 1-Month Free Trial</button>
           </article>
 
           <!-- Customize -->
-          <article class="flex flex-col bg-slate-900 text-white rounded-3xl shadow-soft p-6">
-            <span class="text-[11px] font-bold uppercase tracking-widest text-brand-200">Built around you</span>
-            <h3 class="mt-1 text-xl font-extrabold">Customize</h3>
+          <article class="flex flex-col bg-gradient-to-br from-violet-800 to-violet-950 text-white rounded-3xl shadow-soft p-6">
+            <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-xl bg-white/15 text-violet-100 flex items-center justify-center shrink-0"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg></span><div><span class="text-[11px] font-bold uppercase tracking-widest text-violet-200">Built around you</span>
+            <h3 class="text-xl font-extrabold leading-tight">Customize</h3></div></div>
             <div class="mt-3 flex items-end gap-1.5"><span class="text-4xl font-extrabold">Custom</span></div>
-            <p class="mt-2 text-sm text-slate-300">For bigger operations. We size it to the users, businesses and branches you need.</p>
-            <ul class="mt-5 space-y-2.5 text-sm text-slate-200 flex-1">
-              <li class="flex gap-2"><span class="text-emerald-400 font-bold">&#10003;</span><span>Custom businesses, branches, employees &amp; product limits</span></li>
-              <li class="flex gap-2"><span class="text-emerald-400 font-bold">&#10003;</span><span>Everything in Premium included</span></li>
-              <li class="flex gap-2"><span class="text-emerald-400 font-bold">&#10003;</span><span><b>Dedicated Support Chat</b>: direct chat with Support</span></li>
-              <li class="flex gap-2"><span class="text-emerald-400 font-bold">&#10003;</span><span>Price tailored to your team size and volume</span></li>
-              <li class="flex gap-2"><span class="text-emerald-400 font-bold">&#10003;</span><span>Online stores for each business, set up for you</span></li>
+            <p class="mt-2 text-sm text-violet-100">For bigger operations. We size it to the users, businesses and branches you need.</p>
+            <ul class="mt-5 space-y-2.5 text-sm text-violet-50 flex-1">
+              <li class="flex gap-2"><span class="text-emerald-300 font-bold">&#10003;</span><span>Custom businesses, branches, employees &amp; product limits</span></li>
+              <li class="flex gap-2"><span class="text-emerald-300 font-bold">&#10003;</span><span>Everything in Premium included</span></li>
+              <li class="flex gap-2"><span class="text-emerald-300 font-bold">&#10003;</span><span><b>Dedicated Support Chat</b>: direct chat with Support</span></li>
+              <li class="flex gap-2"><span class="text-emerald-300 font-bold">&#10003;</span><span>Price tailored to your team size and volume</span></li>
+              <li class="flex gap-2"><span class="text-emerald-300 font-bold">&#10003;</span><span>Online stores for each business, set up for you</span></li>
             </ul>
-            <button type="button" onclick="openDownloadModal('Customize')" class="mt-6 min-h-[48px] rounded-xl bg-white hover:bg-porcelain-100 text-slate-900 text-sm font-semibold transition cursor-pointer">Download and ask for a quote</button>
+            <button type="button" onclick="openDownloadModal('Customize')" class="mt-6 min-h-[48px] rounded-xl bg-white hover:bg-violet-50 text-violet-900 text-sm font-semibold transition cursor-pointer">Download and ask for a quote</button>
           </article>
         </div>
 
@@ -583,14 +591,14 @@
               <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">Flexible Premium Terms &amp; Bundle Discounts</h3>
             </div>
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
-              &#10003; First-time users start with 3 months FREE (&#8369;1,125 value)
+              &#10003; Everyone gets 1 month FREE (TRIALON30) &bull; 12-month terms get +3 months free
             </span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             <div class="rounded-2xl border border-porcelain-200 bg-porcelain-50 p-4">
               <div class="text-xs font-bold text-slate-500 uppercase">8 Days Pass</div>
               <div class="mt-1 text-2xl font-extrabold text-slate-900">&#8369;98</div>
-              <div class="mt-1 text-xs text-slate-600">Quick 8-day full Premium trial or event pass</div>
+              <div class="mt-1 text-xs text-slate-600">Quick 8-day full Premium pass or event pass</div>
             </div>
             <div class="rounded-2xl border-2 border-emerald-500 bg-emerald-50/40 p-4 relative">
               <span class="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold">11.3% OFF</span>
@@ -609,6 +617,7 @@
                 <span class="text-xs line-through text-slate-400">&#8369;4,500</span>
               </div>
               <div class="mt-1 text-xs font-bold text-emerald-700">You save &#8369;520 vs. monthly (&#8369;331.67/mo)</div>
+              <div class="mt-1.5 inline-block px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-extrabold uppercase">+3 months free &bull; 15 months total</div>
             </div>
             <div class="rounded-2xl border-2 border-terra-600 bg-gradient-to-br from-terra-50 to-amber-50/60 p-4 relative">
               <span class="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-slate-900 text-emerald-400 text-[10px] font-extrabold">13.2% OFF</span>
@@ -618,9 +627,12 @@
                 <span class="text-xs line-through text-slate-400">&#8369;7,800</span>
               </div>
               <div class="mt-1 text-xs font-bold text-emerald-700">Huge savings: save &#8369;1,033 off &#8369;7,800 worth!</div>
+              <div class="mt-1.5 inline-block px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-extrabold uppercase">+3 months Premium free</div>
             </div>
           </div>
         </div>
+
+        <p class="mt-3 text-xs text-slate-500">The extra 3 free months apply only to a 12-month Premium term (with or without the Online Store). The free 1-month trial (code <b>TRIALON30</b>) is available once to every user: open Settings in JIA POS and enter it under Coupon code.</p>
 
         <!-- Add-on -->
         <div id="addon" class="mt-8 scroll-mt-28 bg-white rounded-3xl border border-terra-100 shadow-soft p-6 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-6 items-center" style="border-color:#f5ddcc">
@@ -664,33 +676,95 @@
             <thead>
               <tr class="bg-porcelain-50 text-slate-800">
                 <th class="matrix-sticky-col bg-porcelain-50 px-4 py-3 font-bold w-44 sm:w-56">Feature</th>
-                <th class="px-4 py-3 font-bold">Free</th>
-                <th class="px-4 py-3 font-bold text-brand-700">Partner</th>
-                <th class="px-4 py-3 font-bold text-terra-700">Premium</th>
-                <th class="px-4 py-3 font-bold">Customize</th>
+                <th class="px-4 py-3 font-bold text-lime-700 border-b-4 border-lime-500"><span class="inline-flex items-center gap-1.5"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg>Free</span></th>
+                <th class="px-4 py-3 font-bold text-teal-700 border-b-4 border-teal-600"><span class="inline-flex items-center gap-1.5"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></svg>Partner</span></th>
+                <th class="px-4 py-3 font-bold text-terra-700 border-b-4 border-terra-600"><span class="inline-flex items-center gap-1.5"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>Premium</span></th>
+                <th class="px-4 py-3 font-bold text-violet-700 border-b-4 border-violet-600"><span class="inline-flex items-center gap-1.5"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>Customize</span></th>
               </tr>
             </thead>
             <tbody class="divide-y divide-porcelain-200 text-slate-700">
               <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Standard pricing</td><td class="px-4 py-3">&#8369;0</td><td class="px-4 py-3">&#8369;0 base + 0.47%/sale</td><td class="px-4 py-3">&#8369;375/mo (or prepaid terms)</td><td class="px-4 py-3">Custom</td></tr>
-              <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">First-time user trial</td><td class="px-4 py-3">Free forever</td><td class="px-4 py-3">Eligible for 3-mo Premium trial</td><td class="px-4 py-3 font-bold text-emerald-700">Free 3 months (&#8369;1,125 value)</td><td class="px-4 py-3">Custom onboarding</td></tr>
-              <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Prepaid terms &amp; savings</td><td class="px-4 py-3">&mdash;</td><td class="px-4 py-3">&mdash;</td><td class="px-4 py-3">8d: &#8369;98 &bull; 3mo: &#8369;998 (11.3% off, save &#8369;127) &bull; 12mo: &#8369;3,980 (11.6% off, save &#8369;520) &bull; 12mo + Store: &#8369;6,767 vs &#8369;7,800 (13.2% off, save &#8369;1,033)</td><td class="px-4 py-3">Quoted</td></tr>
+              <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Free trial (one time)</td><td class="px-4 py-3">1 month Premium, code TRIALON30</td><td class="px-4 py-3">1 month Premium, code TRIALON30</td><td class="px-4 py-3 font-bold text-emerald-700">1 month free (TRIALON30) + 3 extra months on a 12-month term</td><td class="px-4 py-3">Custom onboarding</td></tr>
+              <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Prepaid terms &amp; savings</td><td class="px-4 py-3">&mdash;</td><td class="px-4 py-3">&mdash;</td><td class="px-4 py-3">8d: &#8369;98 &bull; 3mo: &#8369;998 (11.3% off, save &#8369;127) &bull; 12mo: &#8369;3,980 (11.6% off, save &#8369;520, +3 months free) &bull; 12mo + Store: &#8369;6,767 vs &#8369;7,800 (13.2% off, save &#8369;1,033, +3 months free)</td><td class="px-4 py-3">Quoted</td></tr>
               <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Businesses</td><td class="px-4 py-3">1 (Main only)</td><td class="px-4 py-3">Up to 2</td><td class="px-4 py-3">3 to 5</td><td class="px-4 py-3">Custom</td></tr>
               <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Branches</td><td class="px-4 py-3">Main only (no extra)</td><td class="px-4 py-3">2 total (1 per business, or 2 under 1 business)</td><td class="px-4 py-3">2 per business</td><td class="px-4 py-3">Custom</td></tr>
               <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Employees</td><td class="px-4 py-3">Up to 2</td><td class="px-4 py-3">Up to 5</td><td class="px-4 py-3">Up to 15</td><td class="px-4 py-3">Custom</td></tr>
               <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Products in the POS</td><td class="px-4 py-3">Up to 50</td><td class="px-4 py-3">Up to 100</td><td class="px-4 py-3">Up to 300</td><td class="px-4 py-3">Custom</td></tr>
               <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Support</td><td class="px-4 py-3">Notifications &amp; updates only</td><td class="px-4 py-3">Notifications &amp; updates only</td><td class="px-4 py-3 font-semibold text-terra-700">Dedicated Support Chat (direct)</td><td class="px-4 py-3 font-semibold text-slate-900">Dedicated Support Chat (direct)</td></tr>
-              <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Chat retention &amp; media</td><td class="px-4 py-3">1 day &bull; Text only (no images/files/product share)</td><td class="px-4 py-3">8 days &bull; Pictures allowed (no files)</td><td class="px-4 py-3">Up to 16 days &bull; Messages, images &amp; files</td><td class="px-4 py-3">16+ days &bull; Full media &amp; files</td></tr>
-              <tr class="extra-matrix-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Customer Owner Central Chat</td><td class="px-4 py-3">&#10003; Included + Create polls</td><td class="px-4 py-3">&#10003; Included + Create polls</td><td class="px-4 py-3">&#10003; Included + Create polls</td><td class="px-4 py-3">&#10003; Included + Create polls</td></tr>
+              <tr><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Chat retention &amp; media</td><td class="px-4 py-3">Support chat only &bull; 1 image per message</td><td class="px-4 py-3">8 days &bull; Team chat &amp; Owners Central, pictures (no files or polls)</td><td class="px-4 py-3">Up to 16 days &bull; Up to 10 photos, files &amp; polls</td><td class="px-4 py-3">16+ days &bull; Full media &amp; files</td></tr>
+              <tr class="extra-matrix-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Owners Central chat</td><td class="px-4 py-3">&mdash;</td><td class="px-4 py-3">&#10003; Included (no polls)</td><td class="px-4 py-3">&#10003; Included + Create polls</td><td class="px-4 py-3">&#10003; Included + Create polls</td></tr>
               <tr class="extra-matrix-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Online store</td><td class="px-4 py-3">Add-on &#8369;275</td><td class="px-4 py-3">Add-on &#8369;275</td><td class="px-4 py-3">Add-on &#8369;275 (or &#8369;6,767 12-Mo bundle)</td><td class="px-4 py-3">Set up for you</td></tr>
+              <tr class="extra-matrix-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Units (kg, L, m, pack, box, rim, roll, dozen), packages &amp; services</td><td class="px-4 py-3">&mdash; (per piece only)</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td></tr>
               <tr class="extra-matrix-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Offline register and auto-sync</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td></tr>
-              <tr class="extra-matrix-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Bluetooth receipts with logo</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td></tr>
+              <tr class="extra-matrix-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Bluetooth receipts with logo</td><td class="px-4 py-3">Browser print only</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td></tr>
               <tr class="extra-matrix-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Senior / PWD 20% VAT-exempt</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td></tr>
-              <tr class="extra-matrix-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Excel import and export</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td></tr>
+              <tr class="extra-matrix-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Excel import and export</td><td class="px-4 py-3">&mdash;</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td></tr>
               <tr class="extra-matrix-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-semibold text-slate-900">Profile picture and badge in chat</td><td class="px-4 py-3">&mdash;</td><td class="px-4 py-3">&mdash;</td><td class="px-4 py-3">&#10003;</td><td class="px-4 py-3">&#10003;</td></tr>
             </tbody>
           </table>
         </div>
-        <p class="mt-3 text-xs text-slate-500">Every plan includes barcode scanning, reservations, packages, cost &amp; earnings reports, and poll creation in Customer Owner Central Chat.</p>
+        <p class="mt-3 text-xs text-slate-500">Every plan includes the offline register, barcode scanning, Senior/PWD discounts, Support chat and a notepad. See the full feature list under Plan access below.</p>
+      </div>
+    </section>
+
+
+    <!-- Plan access by feature -->
+    <section id="access" class="py-12 sm:py-16 bg-porcelain-50 border-b border-porcelain-200" aria-labelledby="accessTitle">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div class="max-w-2xl">
+            <span class="text-teal-700 text-xs font-bold uppercase tracking-widest">Plan access</span>
+            <h2 id="accessTitle" class="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">What each plan can do</h2>
+            <p class="mt-2 text-sm sm:text-base text-slate-600">The same limits and access are applied inside the JIA POS app. Each plan includes everything in the plan before it.</p>
+          </div>
+          <button id="toggleAccessBtn" type="button" onclick="toggleAccessRows()" class="self-start sm:self-auto px-4 min-h-[44px] rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-white cursor-pointer">Show all features &darr;</button>
+        </div>
+        <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div class="rounded-2xl border border-porcelain-200 border-t-4 border-t-lime-500 bg-white p-4">
+            <div class="flex items-center gap-2 font-extrabold text-lime-700 text-sm mb-2"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg>Free</div><div class="flex justify-between gap-3 text-xs py-1"><span class="text-slate-500">Businesses</span><b class="text-slate-900 text-right">1 (main only)</b></div><div class="flex justify-between gap-3 text-xs py-1"><span class="text-slate-500">Branches</span><b class="text-slate-900 text-right">Main only (no extra)</b></div><div class="flex justify-between gap-3 text-xs py-1"><span class="text-slate-500">Employees</span><b class="text-slate-900 text-right">Up to 2</b></div><div class="flex justify-between gap-3 text-xs py-1"><span class="text-slate-500">Products</span><b class="text-slate-900 text-right">Up to 50</b></div>
+          </div>
+          <div class="rounded-2xl border border-porcelain-200 border-t-4 border-t-teal-600 bg-white p-4">
+            <div class="flex items-center gap-2 font-extrabold text-teal-700 text-sm mb-2"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></svg>Partner</div><div class="flex justify-between gap-3 text-xs py-1"><span class="text-slate-500">Businesses</span><b class="text-slate-900 text-right">Up to 2</b></div><div class="flex justify-between gap-3 text-xs py-1"><span class="text-slate-500">Branches</span><b class="text-slate-900 text-right">2 in total</b></div><div class="flex justify-between gap-3 text-xs py-1"><span class="text-slate-500">Employees</span><b class="text-slate-900 text-right">Up to 5</b></div><div class="flex justify-between gap-3 text-xs py-1"><span class="text-slate-500">Products</span><b class="text-slate-900 text-right">Up to 100</b></div>
+          </div>
+          <div class="rounded-2xl border border-porcelain-200 border-t-4 border-t-terra-600 bg-white p-4">
+            <div class="flex items-center gap-2 font-extrabold text-terra-700 text-sm mb-2"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>Premium</div><div class="flex justify-between gap-3 text-xs py-1"><span class="text-slate-500">Businesses</span><b class="text-slate-900 text-right">3 to 5</b></div><div class="flex justify-between gap-3 text-xs py-1"><span class="text-slate-500">Branches</span><b class="text-slate-900 text-right">2 per business</b></div><div class="flex justify-between gap-3 text-xs py-1"><span class="text-slate-500">Employees</span><b class="text-slate-900 text-right">Up to 15</b></div><div class="flex justify-between gap-3 text-xs py-1"><span class="text-slate-500">Products</span><b class="text-slate-900 text-right">Up to 300</b></div>
+          </div>
+          <div class="rounded-2xl border border-porcelain-200 border-t-4 border-t-violet-600 bg-white p-4">
+            <div class="flex items-center gap-2 font-extrabold text-violet-700 text-sm mb-2"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>Customize</div><div class="flex justify-between gap-3 text-xs py-1"><span class="text-slate-500">Businesses</span><b class="text-slate-900 text-right">Custom</b></div><div class="flex justify-between gap-3 text-xs py-1"><span class="text-slate-500">Branches</span><b class="text-slate-900 text-right">Custom</b></div><div class="flex justify-between gap-3 text-xs py-1"><span class="text-slate-500">Employees</span><b class="text-slate-900 text-right">Custom</b></div><div class="flex justify-between gap-3 text-xs py-1"><span class="text-slate-500">Products</span><b class="text-slate-900 text-right">Custom</b></div>
+          </div>
+        </div>
+        <p class="mt-5 text-xs text-slate-500 sm:hidden">Swipe the table sideways to see every plan.</p>
+        <div class="mt-4 scroll-x rounded-2xl border border-porcelain-200 bg-white">
+          <table class="w-full min-w-[860px] text-sm text-left border-collapse">
+            <thead>
+              <tr class="bg-porcelain-50 text-slate-800">
+                <th class="matrix-sticky-col bg-porcelain-50 px-4 py-3 font-bold w-40 sm:w-52">Function area</th>
+                <th class="px-4 py-3 font-bold text-lime-700 border-b-4 border-lime-500"><span class="inline-flex items-center gap-1.5"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg>Free</span></th>
+                <th class="px-4 py-3 font-bold text-teal-700 border-b-4 border-teal-600"><span class="inline-flex items-center gap-1.5"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></svg>Partner</span></th>
+                <th class="px-4 py-3 font-bold text-terra-700 border-b-4 border-terra-600"><span class="inline-flex items-center gap-1.5"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>Premium</span></th>
+                <th class="px-4 py-3 font-bold text-violet-700 border-b-4 border-violet-600"><span class="inline-flex items-center gap-1.5"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>Customize</span></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-porcelain-200 text-slate-700">
+              <tr class=""><td class="matrix-sticky-col bg-white px-4 py-3 font-bold text-slate-900 align-top">Checkout &amp; Cart</td><td class="px-4 py-3 align-top bg-lime-50/40">Catalog search, barcode/camera scan, cash/e-wallet/card notes, hold/resume, offline queue</td><td class="px-4 py-3 align-top bg-teal-50/40">Packages/bundles, units (kg, L, m, pack, box, rim, roll, dozen, etc.), size stock, services, split payments, save-as-task</td><td class="px-4 py-3 align-top bg-terra-50/40">Senior/PWD 20% VAT-exempt &amp; promo rules, deposits/layaway, table/seat tabs, KDS tickets</td><td class="px-4 py-3 align-top bg-violet-50/40">Custom tax/rounding, custom tender pipelines</td></tr>
+              <tr class=""><td class="matrix-sticky-col bg-white px-4 py-3 font-bold text-slate-900 align-top">Payments &amp; Reconciliation</td><td class="px-4 py-3 align-top bg-lime-50/40">Manual tender tags</td><td class="px-4 py-3 align-top bg-teal-50/40">Multi-tender totals, QR Ph / GCash / Maya reference logging, partial refunds</td><td class="px-4 py-3 align-top bg-terra-50/40">Automated payment link/webhook matching, payout batching, dispute evidence attachments</td><td class="px-4 py-3 align-top bg-violet-50/40">Direct PSP/bank contracts, custom settlement</td></tr>
+              <tr class=""><td class="matrix-sticky-col bg-white px-4 py-3 font-bold text-slate-900 align-top">Cash Drawer &amp; Shifts</td><td class="px-4 py-3 align-top bg-lime-50/40">Basic shift open/close</td><td class="px-4 py-3 align-top bg-teal-50/40">Opening float, cash drops/pickups, Z-read</td><td class="px-4 py-3 align-top bg-terra-50/40">Blind counts, variance (over/short) alerts, manager PIN sign-off, multi-shift lock</td><td class="px-4 py-3 align-top bg-violet-50/40">Custom drawer/safe hardware rules</td></tr>
+              <tr class=""><td class="matrix-sticky-col bg-white px-4 py-3 font-bold text-slate-900 align-top">Returns, Exchanges &amp; Utang</td><td class="px-4 py-3 align-top bg-lime-50/40">Void (owner/PIN)</td><td class="px-4 py-3 align-top bg-teal-50/40">Void w/ stock &amp; loyalty reversal, basic refund</td><td class="px-4 py-3 align-top bg-terra-50/40">Exchanges, partial returns, store credit, utang ledger, installment schedules &amp; due reminders</td><td class="px-4 py-3 align-top bg-violet-50/40">Custom RMA, credit scoring &amp; collections</td></tr>
+              <tr class=""><td class="matrix-sticky-col bg-white px-4 py-3 font-bold text-slate-900 align-top">Receipts &amp; Printing</td><td class="px-4 py-3 align-top bg-lime-50/40">Browser print (non-BIR notice)</td><td class="px-4 py-3 align-top bg-teal-50/40">BLE ESC/POS (58mm/80mm), logo, auto-print, BT fallback</td><td class="px-4 py-3 align-top bg-terra-50/40">Per-branch print profiles, branded claim/photobooth stubs, QR receipts, LAN failover</td><td class="px-4 py-3 align-top bg-violet-50/40">Custom ESC/POS layouts, local print bridge</td></tr>
+              <tr class=""><td class="matrix-sticky-col bg-white px-4 py-3 font-bold text-slate-900 align-top">Inventory &amp; Warehouse</td><td class="px-4 py-3 align-top bg-lime-50/40">CRUD, low-stock alerts</td><td class="px-4 py-3 align-top bg-teal-50/40">Multi-photo upload, quick restock, .xlsx / .csv import/export, bin/shelf tags</td><td class="px-4 py-3 align-top bg-terra-50/40">Expiry/FEFO alerts, stock transfers, cycle counts, min/max reorder points, bundle BOM</td><td class="px-4 py-3 align-top bg-violet-50/40">Multi-warehouse ERP sync, custom schemas</td></tr>
+              <tr class="access-extra-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-bold text-slate-900 align-top">Onboarding &amp; Migration</td><td class="px-4 py-3 align-top bg-lime-50/40">Manual entry + sample template</td><td class="px-4 py-3 align-top bg-teal-50/40">Auto-mapped .xlsx / .csv importer + duplicate SKU check</td><td class="px-4 py-3 align-top bg-terra-50/40">Zero-migration importer (Shopee/Lazada/Excel) + opening balance &amp; utang carry-over</td><td class="px-4 py-3 align-top bg-violet-50/40">Assisted data migration &amp; custom ETL</td></tr>
+              <tr class="access-extra-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-bold text-slate-900 align-top">Purchasing &amp; Suppliers</td><td class="px-4 py-3 align-top bg-lime-50/40">Vendor list</td><td class="px-4 py-3 align-top bg-teal-50/40">PO creation, receiving logs</td><td class="px-4 py-3 align-top bg-terra-50/40">Partial receiving, landed-cost allocation (freight/duty), AP aging, reorder drafts</td><td class="px-4 py-3 align-top bg-violet-50/40">EDI/vendor portals, custom approval chains</td></tr>
+              <tr class="access-extra-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-bold text-slate-900 align-top">Pricing &amp; Promos</td><td class="px-4 py-3 align-top bg-lime-50/40">Flat price</td><td class="px-4 py-3 align-top bg-teal-50/40">Scheduled promos, tier/volume pricing</td><td class="px-4 py-3 align-top bg-terra-50/40">Happy hour, member tiers, vouchers, bundle discounts, price-override approvals</td><td class="px-4 py-3 align-top bg-violet-50/40">Dynamic pricing engines, contract catalogs</td></tr>
+              <tr class="access-extra-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-bold text-slate-900 align-top">CRM &amp; Loyalty</td><td class="px-4 py-3 align-top bg-lime-50/40">Basic customer name/phone</td><td class="px-4 py-3 align-top bg-teal-50/40">Purchase history, points earn/redeem</td><td class="px-4 py-3 align-top bg-terra-50/40">Tiers, birthdays, chat/SMS win-backs, prepaid cards, credit risk flags</td><td class="px-4 py-3 align-top bg-violet-50/40">CDP sync, custom segmentation</td></tr>
+              <tr class="access-extra-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-bold text-slate-900 align-top">Storefront &amp; Orders</td><td class="px-4 py-3 align-top bg-lime-50/40">Read-only catalog link</td><td class="px-4 py-3 align-top bg-teal-50/40">Store link/key, online order queue, reservations, chat hooks</td><td class="px-4 py-3 align-top bg-terra-50/40">Live Store Customizer, extra listings, delivery zones/fees, pickup slots, SEO/OG</td><td class="px-4 py-3 align-top bg-violet-50/40">Custom domain, bespoke UI, headless API</td></tr>
+              <tr class="access-extra-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-bold text-slate-900 align-top">Accounting &amp; Compliance</td><td class="px-4 py-3 align-top bg-lime-50/40">Today/7d sales, Z-read (non-BIR notice)</td><td class="px-4 py-3 align-top bg-teal-50/40">30d/All/Custom dates, expenses, voids/refunds log</td><td class="px-4 py-3 align-top bg-terra-50/40">Full P&amp;L, COGS, payroll integration, margins, AP/AR, accountant handoff pack &amp; exportable journals</td><td class="px-4 py-3 align-top bg-violet-50/40">Warehouse exports, BI connectors, custom COA</td></tr>
+              <tr class="access-extra-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-bold text-slate-900 align-top">HR, Attendance &amp; Payroll</td><td class="px-4 py-3 align-top bg-lime-50/40">Owner + Cashier</td><td class="px-4 py-3 align-top bg-teal-50/40">Time clock (in/lunch/break/out), shifts, notices, holidays</td><td class="px-4 py-3 align-top bg-terra-50/40">Full RBAC (incl. Payroll), pay rates, OT/deductions, payslips/payout exports</td><td class="px-4 py-3 align-top bg-violet-50/40">Payroll provider sync, biometric/SSO hooks</td></tr>
+              <tr class="access-extra-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-bold text-slate-900 align-top">Comms, AI &amp; Notes</td><td class="px-4 py-3 align-top bg-lime-50/40">Support chat (1 image), notepad</td><td class="px-4 py-3 align-top bg-teal-50/40">Team chat, Owners Central, replies/lightbox</td><td class="px-4 py-3 align-top bg-terra-50/40">10-photo chat, files, polls, product cards, avatars, retention sweep, <b>Actionable JIA-AI</b> (PO drafts, void anomaly flags, promo ideas w/ approval)</td><td class="px-4 py-3 align-top bg-violet-50/40">Private/local LLM routing, custom SLA</td></tr>
+              <tr class="access-extra-row hidden"><td class="matrix-sticky-col bg-white px-4 py-3 font-bold text-slate-900 align-top">Security, Audit &amp; Ops</td><td class="px-4 py-3 align-top bg-lime-50/40">Password reset, security questions</td><td class="px-4 py-3 align-top bg-teal-50/40">Exportable logs, promo codes (<code class="px-1 rounded bg-porcelain-100 text-[11px]">TRIALON30</code> one-time free month)</td><td class="px-4 py-3 align-top bg-terra-50/40">Immutable audit trail (voids, overrides, stock, exports), device lock, scheduled backups</td><td class="px-4 py-3 align-top bg-violet-50/40">BYOK/encryption, compliance packs, SLA</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-3 text-xs text-slate-500">Free receipts and reports carry a non-BIR notice. Features marked as custom are quoted per business. Sold by pack, box, rim, roll or dozen starts at Partner.</p>
       </div>
     </section>
 
@@ -700,15 +774,15 @@
         <div class="max-w-2xl">
           <span class="text-brand-600 text-xs font-bold uppercase tracking-widest">Cost estimator</span>
           <h2 class="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Partner (0.47%) or Premium (&#8369;375)?</h2>
-          <p class="mt-2 text-sm sm:text-base text-slate-600">Slide to your expected monthly sales. Partner costs &#8369;4.70 for every &#8369;1,000 sold. First-time users get 3 months of Premium free (&#8369;1,125 value), or lock in 12 months Premium for &#8369;3,980 (&#8369;6,767 with 12-mo Online Store, worth &#8369;7,800).</p>
+          <p class="mt-2 text-sm sm:text-base text-slate-600">Slide to your expected monthly sales. Partner costs &#8369;4.70 for every &#8369;1,000 sold. Everyone gets 1 month of Premium free with code TRIALON30, and a 12-month Premium term (&#8369;3,980, or &#8369;6,767 with the 12-mo Online Store, worth &#8369;7,800) adds 3 more months free.</p>
         </div>
         <div class="mt-7 bg-white rounded-3xl border border-porcelain-200 shadow-soft p-5 sm:p-8">
           <div class="flex items-end justify-between gap-3 flex-wrap">
             <label for="salesRange" class="text-sm font-semibold text-slate-700">Estimated monthly sales</label>
-            <output id="salesDisplay" class="text-2xl sm:text-3xl font-extrabold text-slate-900">&#8369;60,000</output>
+            <output id="salesDisplay" class="text-2xl sm:text-3xl font-extrabold text-slate-900">&#8369;60K</output>
           </div>
-          <input id="salesRange" type="range" class="bs-slider mt-4" min="0" max="500000" step="5000" value="60000" oninput="updateEstimator()" aria-label="Estimated monthly sales" />
-          <div class="mt-2 flex justify-between text-[11px] font-semibold text-slate-500"><span>&#8369;0</span><span>&#8369;125k</span><span>&#8369;250k</span><span>&#8369;375k</span><span>&#8369;500k</span></div>
+          <input id="salesRange" type="range" class="bs-slider mt-4" min="0" max="1000000" step="5000" value="60000" oninput="updateEstimator()" aria-label="Estimated monthly sales" />
+          <div class="mt-2 flex justify-between text-[11px] font-semibold text-slate-500"><span>&#8369;0</span><span>&#8369;250K</span><span>&#8369;500K</span><span>&#8369;750K</span><span>&#8369;1M</span></div>
 
           <label class="mt-5 inline-flex items-center gap-3 min-h-[44px] cursor-pointer select-none">
             <input id="storeAddon" type="checkbox" class="w-5 h-5 accent-[#9a5b3b]" onchange="updateEstimator()" />
@@ -716,15 +790,15 @@
           </label>
 
           <div class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div class="rounded-2xl border border-brand-200 bg-brand-50/60 p-4">
-              <div class="text-xs font-bold text-brand-700 uppercase tracking-wide">Partner (0.47%)</div>
+            <div class="rounded-2xl border border-teal-200 bg-teal-50/60 p-4">
+              <div class="text-xs font-bold text-teal-700 uppercase tracking-wide flex items-center gap-1.5"><svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></svg>Partner (0.47%)</div>
               <div id="partnerTotal" class="mt-1 text-2xl font-extrabold text-slate-900">&#8369;282.00</div>
               <div id="partnerNote" class="text-[11px] text-slate-500 mt-0.5">&#8369;4.70 per &#8369;1,000 sold</div>
             </div>
             <div class="rounded-2xl border border-terra-100 bg-terra-50/60 p-4" style="border-color:#f5ddcc">
-              <div class="text-xs font-bold text-terra-700 uppercase tracking-wide">Premium (flat)</div>
+              <div class="text-xs font-bold text-terra-700 uppercase tracking-wide flex items-center gap-1.5"><svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>Premium (flat)</div>
               <div id="premiumTotal" class="mt-1 text-2xl font-extrabold text-slate-900">&#8369;375.00</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">&#8369;3,980/12mo &bull; &#8369;6,767 w/ 12-mo Store</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">&#8369;3,980/12mo +3 free &bull; &#8369;6,767 w/ 12-mo Store +3 free</div>
             </div>
             <div class="rounded-2xl bg-slate-900 text-white p-4">
               <div class="text-xs font-bold text-emerald-400 uppercase tracking-wide">Recommended</div>
@@ -732,7 +806,7 @@
               <div id="recommendedPlanNote" class="text-[11px] text-slate-300 mt-1">Break-even is &#8369;79,787 in monthly sales.</div>
             </div>
           </div>
-          <p class="mt-4 text-xs text-slate-500">Free is &#8369;0 (1 main business, 2 employees, 50 products). Partner allows 2 businesses, 2 branches, 5 employees and 100 products. Premium unlocks 3–5 businesses, 2 branches each, 15 employees, 300 products, Dedicated Support Chat, and starts with a free 3-month trial worth &#8369;1,125.</p>
+          <p class="mt-4 text-xs text-slate-500">Free is &#8369;0 (1 main business, 2 employees, 50 products). Partner allows 2 businesses, 2 branches, 5 employees and 100 products. Premium unlocks 3–5 businesses, 2 branches each, 15 employees, 300 products and Dedicated Support Chat. Everyone can start with a free 1-month Premium trial (code TRIALON30); 12-month Premium adds 3 free months.</p>
         </div>
       </div>
     </section>
@@ -759,7 +833,7 @@
       <button type="button" onclick="closeDownloadModal()" aria-label="Close" class="absolute top-3 right-3 w-11 h-11 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-porcelain-100 flex items-center justify-center cursor-pointer">&#10005;</button>
       <div id="downloadModalBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-brand-50 text-brand-700 text-xs font-semibold mb-2">Official installer</div>
       <h3 id="downloadModalTitle" class="text-xl font-extrabold text-slate-900">Download JIA-POS</h3>
-      <p class="text-xs text-slate-600 mt-1">Choose your device. First-time users get 3 months of Premium free (&#8369;1,125 value).</p>
+      <p class="text-xs text-slate-600 mt-1">Choose your device. Every user gets 1 month of Premium free with code TRIALON30.</p>
       <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
         <a id="winDownloadLink" href="https://pub-8381eff3960e47b285192e17d6fda405.r2.dev/JIA%20POS%20Setup%201.0.4.exe" download="JIA POS Setup 1.0.4.exe" rel="noopener" onclick="onPlatformDownloadClick('win')" class="group p-4 rounded-xl border-2 border-porcelain-200 hover:border-brand-600 bg-porcelain-50 text-left transition cursor-pointer min-h-[44px] block">
           <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mb-3"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5L10.5 4.4V11.5H3V5.5ZM11.5 4.2L21 2.8V11.5H11.5V4.2ZM3 12.5H10.5V19.6L3 18.5V12.5ZM11.5 12.5H21V21.2L11.5 19.8V12.5Z"/></svg></div>
@@ -803,7 +877,7 @@
       window.openDownloadModal = function (planLabel) {
         const modal = document.getElementById('downloadModal');
         document.getElementById('downloadStatusBox').classList.add('hidden');
-        document.getElementById('downloadModalBadge').textContent = planLabel ? 'Selected: ' + planLabel : 'Free 3-Month Premium Trial Included';
+        document.getElementById('downloadModalBadge').textContent = planLabel ? 'Selected: ' + planLabel : 'Free 1-Month Premium Trial: code TRIALON30';
         modal.classList.remove('hidden');
         modal.classList.add('flex');
       };
@@ -841,6 +915,21 @@
       uc.classList.add('lg:col-span-12', 'max-w-4xl', 'mx-auto', 'w-full');
     }
 
+    // Copy a code (trial code and others)
+    function copyCode(code) {
+      const failed = function () { showToast('Press and hold the code to copy it'); };
+      if (!navigator.clipboard) return failed();
+      navigator.clipboard.writeText(code).then(function () { showToast('Code ' + code + ' copied. Enter it in JIA POS Settings under Coupon code.'); }, failed);
+    }
+
+    // Plan access table: show or hide the extra rows
+    let accessExpanded = false;
+    function toggleAccessRows() {
+      accessExpanded = !accessExpanded;
+      document.querySelectorAll('.access-extra-row').forEach(function (row) { row.classList.toggle('hidden', !accessExpanded); });
+      document.getElementById('toggleAccessBtn').innerHTML = accessExpanded ? 'Show fewer features &uarr;' : 'Show all features &darr;';
+    }
+
     // Comparison table: show or hide the extra rows
     let matrixExpanded = false;
     function toggleExtraRows() {
@@ -852,12 +941,21 @@
     // Cost estimator: Partner 0.47% of sales versus Premium flat PHP 375, plus the optional PHP 275 online store
     const PARTNER_RATE = 0.0047, PREMIUM_FEE = 375, STORE_FEE = 275;
     const BREAK_EVEN = PREMIUM_FEE / PARTNER_RATE; // about 79,787
-    function formatPHP(n) { return '\u20B1' + Number(n).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    // Amounts of 10,000 or more are shortened (10K, 100K, 500K, 1M) so long numbers never break the layout
+    function compactPHP(n) {
+      n = Number(n) || 0;
+      const a = Math.abs(n), sg = n < 0 ? '-' : '', t = function (x) { return String(+x.toFixed(2)); };
+      if (a < 10000) return sg + '\u20B1' + a.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (a >= 1e6) return sg + '\u20B1' + t(a / 1e6) + 'M';
+      const k = +(a / 1e3).toFixed(2);
+      return sg + '\u20B1' + (k >= 1000 ? t(a / 1e6) + 'M' : t(k) + 'K');
+    }
+    function formatPHP(n) { return compactPHP(n); }
     function updateEstimator() {
       const sales = Number(document.getElementById('salesRange').value) || 0;
       const store = document.getElementById('storeAddon').checked ? STORE_FEE : 0;
       const partnerFee = sales * PARTNER_RATE;
-      document.getElementById('salesDisplay').textContent = '\u20B1' + sales.toLocaleString('en-PH');
+      document.getElementById('salesDisplay').textContent = compactPHP(sales).replace('.00', '');
       document.getElementById('partnerTotal').textContent = formatPHP(partnerFee + store);
       document.getElementById('premiumTotal').textContent = formatPHP(PREMIUM_FEE + store);
       document.getElementById('partnerNote').textContent = store ? formatPHP(partnerFee) + ' fee + ' + formatPHP(store) + ' store' : '\u20B14.70 per \u20B11,000 sold';
@@ -867,10 +965,10 @@
         note.textContent = 'No sales means nothing to pay on Partner' + (store ? ', plus the store add-on.' : '.');
       } else if (partnerFee < PREMIUM_FEE) {
         title.textContent = 'Partner (save ' + formatPHP(PREMIUM_FEE - partnerFee) + '/mo)';
-        note.textContent = 'Break-even is \u20B1' + Math.round(BREAK_EVEN).toLocaleString('en-PH') + ' in monthly sales.';
+        note.textContent = 'Break-even is ' + compactPHP(Math.round(BREAK_EVEN)) + ' in monthly sales.';
       } else {
         title.textContent = 'Premium (save ' + formatPHP(partnerFee - PREMIUM_FEE) + '/mo)';
-        note.textContent = 'Above \u20B1' + Math.round(BREAK_EVEN).toLocaleString('en-PH') + ' a month, the flat \u20B1375 is cheaper.';
+        note.textContent = 'Above ' + compactPHP(Math.round(BREAK_EVEN)) + ' a month, the flat \u20B1375 is cheaper.';
       }
     }
 
