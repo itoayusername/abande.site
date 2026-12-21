@@ -798,7 +798,7 @@ auth.onAuthStateChanged(async user=>{
    if(p&&!p.isAd&&!devOK(p)&&await ownerPrem(p.adminEmail)){$('lerr').textContent='This device is not approved for your account. Ask the owner to approve it. Device code: '+DEVID;await auth.signOut();return}
   }
   if(!p){$('lerr').textContent='Access is not available for this account. Please contact the administrator. ('+why+')';await auth.signOut();return}
-  U={...p,name:p.name||p.email,email:user.email};start();tgAuto()
+  U={...p,name:p.name||p.email,email:user.email};start();tgAuto();setTimeout(()=>{try{pickSend()}catch(e){console.warn(e)}},3500)
  }catch(e){if(!navigator.onLine||e.code==='unavailable'){$('lerr').textContent='You are offline. Connect to the internet to sign in.';return}console.error('Sign-in profile check failed:',e.code,e.message);$('lerr').textContent=fmsg(e)+' (P1)';await auth.signOut()}
 });
 function start(){
@@ -1191,6 +1191,10 @@ const partnerUp=()=>planTier()!=='Free';
 /* Premium and Customize get the Premium features. Partner and Free do not. */
 const prem=()=>{const t=planTier();return t==='Premium'||t==='Customize'};
 const PLAN_LIM={Free:{biz:1,br:1,emp:2,prod:50},Partner:{biz:2,br:2,emp:5,prod:100},Premium:{biz:5,brEach:2,emp:15,prod:300},Customize:{}};
+/* Premium terms: must match the Premium Billing Options on the home page (price, free bonus months) */
+const PREM_TERMS=[['8 days','8-Day Pass',98,'8 days',0],['1 month','Monthly',375,'1 month',0],['3 months','3 Months',998,'3 months',0],['12 months','12 Months',3980,'15 months',3],['12 months + online store','12 Months + Online Store',6767,'15 months (Premium) + 12 months store',3]];
+const termByKey=k=>PREM_TERMS.find(t=>t[0]===k)||PREM_TERMS[1];
+const termPeso=n=>'₱'+Number(n).toLocaleString('en-PH');
 const PLAN_STYLE={Free:{ic:'sprout',c1:'#65a30d',c2:'#84cc16',tx:'#fff'},Partner:{ic:'handshake',c1:'#0d9488',c2:'#14b8a6',tx:'#fff'},Premium:{ic:'star',c1:'#f59e0b',c2:'#f97316',tx:'#fff'},Customize:{ic:'sliders',c1:'#7c3aed',c2:'#a855f7',tx:'#fff'}};
 const planIcon=(t,sz)=>ic((PLAN_STYLE[t]||PLAN_STYLE.Free).ic,sz||13);
 const planGrad=t=>{const x=PLAN_STYLE[t]||PLAN_STYLE.Free;return`linear-gradient(135deg,${x.c1},${x.c2})`};
@@ -1216,18 +1220,40 @@ function planM(){const cur=planName(),paid=cur!=='Free',until=Number((OW||{}).pr
  openM(`<h3 style="display:flex;align-items:center;gap:8px">Your plan: <span class="pbd" style="background:${planGrad(cur)};font-size:13px;padding:2px 10px">${planIcon(cur,14)} ${esc(cur)}</span></h3>${planUsage()}<p class="mu" style="margin:0 0 8px">${until>Date.now()?'Your current term ends on '+esc(dt(until))+'. ':''}<a href="${PLANS_URL}" style="color:var(--ac);white-space:nowrap" target="_blank" rel="noopener noreferrer">View plans &amp; pricing ↗</a></p>
  ${pend?`<div class="note" style="margin-bottom:8px">Cancellation requested on ${esc(dt(cr.requestedAt||Date.now()))} (${cr.when==='today'?'cancel today':'at the end of the current term'}). Support will review it and any refund for unused time.</div>`:''}
  ${isAd()?`<label>What would you like to do?</label><select id="plsel" onchange="planSel()">${['Partner','Premium','Customize'].map(p=>`<option value="${p}" ${p==='Premium'?'selected':''}>${p==='Premium'?'Request Premium plan':'Request '+p+' plan'}</option>`).join('')}${paid&&!pend?'<option value="__cancel">Cancel my plan</option>':''}</select>
- <div id="plterm"><label>Premium term</label><select id="plt"><option value="1 month">Monthly - ₱375</option><option value="3 months">3 months - ₱998</option><option value="12 months">12 months - ₱3,980 (+3 months free)</option><option value="12 months + online store">12 months + online store - ₱6,767 (+3 months free)</option></select><p class="mu" style="margin:4px 0 0;font-size:12.5px">Only a 12-month Premium term earns the extra 3 free months.</p></div><div id="plcx" style="display:none"><label>When should it end?</label><select id="plwhen"><option value="today">Cancel today</option><option value="term">At the end of my current term${until>Date.now()?' ('+esc(dt(until))+')':''}</option></select><label>Reason for cancelling (required)</label><textarea id="plwhy" rows="3" maxlength="500" placeholder="Tell us why you are cancelling" style="width:100%;resize:vertical"></textarea><p class="mu" style="margin:6px 0 0;font-size:12.5px">Your reason is sent to the administrator, who will check whether any unused time can be refunded.</p></div>
+ <div id="plterm"><label>Premium term</label><select id="plt" onchange="termNote()">${PREM_TERMS.map(t=>`<option value="${t[0]}" ${t[0]==='1 month'?'selected':''}>${t[1]} - ${termPeso(t[2])}${t[4]?' (+'+t[4]+' months free)':''}</option>`).join('')}</select><p class="mu" id="pltn" style="margin:4px 0 0;font-size:12.5px"></p></div><div id="plcx" style="display:none"><label>When should it end?</label><select id="plwhen"><option value="today">Cancel today</option><option value="term">At the end of my current term${until>Date.now()?' ('+esc(dt(until))+')':''}</option></select><label>Reason for cancelling (required)</label><textarea id="plwhy" rows="3" maxlength="500" placeholder="Tell us why you are cancelling" style="width:100%;resize:vertical"></textarea><p class="mu" style="margin:6px 0 0;font-size:12.5px">Your reason is sent to the administrator, who will check whether any unused time can be refunded.</p></div>
  <div class="act"><button class="ghost" onclick="closeM()">Close</button><button class="pri" id="plgo" onclick="planSend()">Send request</button></div>`
- :`<p class="mu">Only the business owner can change or cancel the plan.</p><div class="act"><button class="pri" onclick="closeM()">Close</button></div>`}`)}
+ :`<p class="mu">Only the business owner can change or cancel the plan.</p><div class="act"><button class="pri" onclick="closeM()">Close</button></div>`}`);setTimeout(termNote,0)}
 function planUsage(){const L=planLim(),row=(n,u,m)=>`<div class="kv"><span>${n}</span><b>${u} / ${m===Infinity?'custom':m}</b></div>`,tx=planTier()==='Premium'?L.brEach+' per business':limTxt(L.br)+' in total';
  return`<div style="margin:0 0 10px">${row('Businesses',B.length,L.biz)}${row('Branches ('+tx+')',brTotal(),planTier()==='Premium'?(L.brEach*(L.biz)):L.br)}${row('Employees',ST.filter(x=>String(x.status||'Active').toLowerCase()==='active').length,L.emp)}${row('Products',PR.length,L.prod)}</div>`}
-function planSel(){const c=$('plsel').value==='__cancel';$('plterm').style.display=$('plsel').value==='Premium'?'':'none';$('plcx').style.display=c?'':'none';const b=$('plgo');b.textContent=c?'Submit cancellation':'Send request';b.classList.toggle('dg',c);b.classList.toggle('pri',!c)}
+/* what the person picked on the home page: read from the link (#plan=..&term=..) or from shared browser storage */
+const PICK_KEY='jia-plan-pick',PICK_PLANS=['Free','Partner','Premium','Customize','Online store'];
+function pickRead(){let pk=null;
+ try{const q=new URLSearchParams((location.hash||'').replace(/^#/,'')+'&'+(location.search||'').replace(/^\?/,'')),pl=q.get('plan'),tm=q.get('term');
+  if(pl&&PICK_PLANS.includes(pl)){pk={plan:pl,term:tm||'',ts:Date.now()};localStorage.setItem(PICK_KEY,JSON.stringify(pk));try{history.replaceState(null,'',location.pathname)}catch(e){}}}catch(e){}
+ if(!pk){try{pk=JSON.parse(localStorage.getItem(PICK_KEY)||'null')}catch(e){}}
+ return pk&&PICK_PLANS.includes(pk.plan)&&!pk.sent?pk:null}
+const termLines=k=>{const t=termByKey(k);return'\nTerm: '+t[1]+'\nPrice: '+termPeso(t[2])+'\nTotal access: '+t[3]+(t[4]?'\nBonus: +'+t[4]+' free months (12-month term)':'')};
+/* sends the plan and duration chosen on the home page to Support (the superadmin) once the owner is logged in */
+async function pickSend(){const pk=pickRead();if(!pk||!U||!isAd())return;
+ const done=()=>{try{pk.sent=Date.now();localStorage.setItem(PICK_KEY,JSON.stringify(pk))}catch(e){}};
+ if(pk.plan==='Free'){done();return}
+ if(pk.term==='trial'){done();toast('Your free 1-month trial: open Settings and enter the code TRIALON30.');return}
+ if(!navigator.onLine)return;
+ if(pk.plan!=='Online store'&&planTier()===pk.plan&&pk.plan!=='Premium'){done();return}
+ const old=chan,head='Owner: '+(U.name||'')+' ('+U.email+')\nBusiness: '+(biz()||'All businesses')+'\nCurrent plan: '+planName()+'\nSelected on the home page';
+ chan=SUP;
+ const text=pk.plan==='Online store'?'Online store add-on request.\n'+head:'Plan request: '+pk.plan+' plan.'+(pk.plan==='Premium'?termLines(pk.term||'1 month'):'')+'\n'+head;
+ const ok=await postMsg({text});chan=old;
+ if(ok){done();toast('Your '+pk.plan+(pk.plan==='Premium'?' ('+termByKey(pk.term||'1 month')[1]+')':'')+' request from the home page was sent to Support.')}}
+try{pickRead()}catch(e){}   /* save a plan link right away so it survives the login screen */
+function termNote(){const n=$('pltn');if(!n||!$('plt'))return;const t=termByKey($('plt').value);n.textContent=t[4]?'You pay '+termPeso(t[2])+' and get '+t[3]+' in total (3 extra months free).':'You pay '+termPeso(t[2])+' for '+t[3]+'. Only 12-month terms earn the 3 extra free months.'}
+function planSel(){const c=$('plsel').value==='__cancel';$('plterm').style.display=$('plsel').value==='Premium'?'':'none';termNote();$('plcx').style.display=c?'':'none';const b=$('plgo');b.textContent=c?'Submit cancellation':'Send request';b.classList.toggle('dg',c);b.classList.toggle('pri',!c)}
 async function planSend(){if(!isAd())return;if(!navigator.onLine)return toast('Reconnect to the internet to send your request.');
  const want=$('plsel').value,btn=$('plgo'),cancel=want==='__cancel';let why='',when='';
  if(cancel){why=$('plwhy').value.trim();when=$('plwhen').value;if(why.length<5)return toast('Please tell us why you are cancelling.')}
  btn.disabled=true;const old=chan,until=Number((OW||{}).premiumUntil||0);chan=SUP;
  const head='Owner: '+(U.name||'')+' ('+U.email+')\nBusiness: '+(biz()||'All businesses')+'\nCurrent plan: '+planName();
- const ok=await postMsg({text:cancel?'PLAN CANCELLATION REQUEST\n'+head+'\nTerm ends: '+(until?new Date(until).toLocaleDateString('en-PH'):'not set')+'\nCancel: '+(when==='today'?'today':'at the end of the current term')+'\nReason: '+why+'\nPlease review for a refund of any unused time.':'Plan request: '+want+' plan.'+(want==='Premium'&&$('plt')?'\nTerm: '+$('plt').value+(/^12/.test($('plt').value)?' (eligible for 3 extra free months)':''):'')+'\n'+head});
+ const ok=await postMsg({text:cancel?'PLAN CANCELLATION REQUEST\n'+head+'\nTerm ends: '+(until?new Date(until).toLocaleDateString('en-PH'):'not set')+'\nCancel: '+(when==='today'?'today':'at the end of the current term')+'\nReason: '+why+'\nPlease review for a refund of any unused time.':'Plan request: '+want+' plan.'+(want==='Premium'&&$('plt')?termLines($('plt').value):'')+'\n'+head});
  chan=old;if(!ok){btn.disabled=false;return}
  if(cancel){try{await db.collection('admins').doc(U.email).update({cancelRequest:{status:'pending',when,reason:why,plan:planName(),termEnds:until,requestedAt:Date.now(),by:U.email}})}catch(e){}}
  closeM();toast(cancel?'Cancellation sent to the administrator.':'Your '+want+' plan request was sent to Support.')}

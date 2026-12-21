@@ -360,7 +360,7 @@
                   <span class="block mt-0.5 text-emerald-100 font-medium">Pay for 12 months of Premium and get 3 more months free.</span>
                 </p>
               </div>
-              <button type="button" onclick="openDownloadModal('Free 1-Month Premium Trial (code TRIALON30)')" class="shrink-0 px-3.5 py-2 rounded-xl bg-white text-emerald-800 hover:bg-emerald-50 text-xs font-extrabold transition cursor-pointer text-center">
+              <button type="button" onclick="pickPlan('Premium','trial','Free 1-Month Premium Trial')" class="shrink-0 px-3.5 py-2 rounded-xl bg-white text-emerald-800 hover:bg-emerald-50 text-xs font-extrabold transition cursor-pointer text-center">
                 Claim Trial &rarr;
               </button>
             </div>
@@ -526,7 +526,7 @@
               <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Support feed: receive system notifications &amp; updates</span></li>
               <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span><b>1 free month of Premium</b> with code <b>TRIALON30</b></span></li>
             </ul>
-            <button type="button" onclick="openDownloadModal('Free')" class="mt-6 min-h-[48px] rounded-xl bg-lime-600 hover:bg-lime-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">Download and start free</button>
+            <button type="button" onclick="pickPlan('Free','','Free')" class="mt-6 min-h-[48px] rounded-xl bg-lime-600 hover:bg-lime-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">Download and start free</button>
           </article>
 
           <!-- Partner -->
@@ -543,7 +543,7 @@
               <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span><b>Team chat &amp; Owners Central</b> with pictures, kept <b>8 days</b> (no files or polls)</span></li>
               <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>Best while your monthly sales are below &#8369;79,787</span></li>
             </ul>
-            <button type="button" onclick="openDownloadModal('Partner (0.47%)')" class="mt-6 min-h-[48px] rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">Download and join Partner</button>
+            <button type="button" onclick="pickPlan('Partner','','Partner (0.47%)')" class="mt-6 min-h-[48px] rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">Download and join Partner</button>
           </article>
 
           <!-- Premium -->
@@ -563,7 +563,7 @@
               <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span>0% transaction share, no per-sale fee</span></li>
               <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span><span><b>+3 months free</b> when you pay for 12 months</span></li>
             </ul>
-            <button type="button" onclick="openDownloadModal('Premium (Free 1-Mo Trial / ₱3,980 12-Mo +3 free / ₱6,767 Bundle +3 free)')" class="mt-6 min-h-[48px] rounded-xl bg-terra-600 hover:bg-terra-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">Start 1-Month Free Trial</button>
+            <button type="button" onclick="pickPlan('Premium','trial','Premium: Free 1-Month Trial')" class="mt-6 min-h-[48px] rounded-xl bg-terra-600 hover:bg-terra-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">Start 1-Month Free Trial</button>
           </article>
 
           <!-- Customize -->
@@ -579,7 +579,7 @@
               <li class="flex gap-2"><span class="text-emerald-300 font-bold">&#10003;</span><span>Price tailored to your team size and volume</span></li>
               <li class="flex gap-2"><span class="text-emerald-300 font-bold">&#10003;</span><span>Online stores for each business, set up for you</span></li>
             </ul>
-            <button type="button" onclick="openDownloadModal('Customize')" class="mt-6 min-h-[48px] rounded-xl bg-white hover:bg-violet-50 text-violet-900 text-sm font-semibold transition cursor-pointer">Download and ask for a quote</button>
+            <button type="button" onclick="pickPlan('Customize','','Customize')" class="mt-6 min-h-[48px] rounded-xl bg-white hover:bg-violet-50 text-violet-900 text-sm font-semibold transition cursor-pointer">Download and ask for a quote</button>
           </article>
         </div>
 
@@ -595,12 +595,12 @@
             </span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <div class="rounded-2xl border border-porcelain-200 bg-porcelain-50 p-4">
+            <div data-term="8 days" onclick="pickTerm('8 days')" role="button" tabindex="0" class="term-card cursor-pointer rounded-2xl border border-porcelain-200 bg-porcelain-50 p-4 hover:shadow-soft transition">
               <div class="text-xs font-bold text-slate-500 uppercase">8 Days Pass</div>
               <div class="mt-1 text-2xl font-extrabold text-slate-900">&#8369;98</div>
               <div class="mt-1 text-xs text-slate-600">Quick 8-day full Premium pass or event pass</div>
             </div>
-            <div class="rounded-2xl border-2 border-emerald-500 bg-emerald-50/40 p-4 relative">
+            <div data-term="3 months" onclick="pickTerm('3 months')" role="button" tabindex="0" class="term-card cursor-pointer rounded-2xl border-2 border-emerald-500 bg-emerald-50/40 p-4 relative hover:shadow-soft transition">
               <span class="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold">11.3% OFF</span>
               <div class="text-xs font-bold text-emerald-800 uppercase">3 Months</div>
               <div class="mt-1 flex items-baseline gap-2">
@@ -609,7 +609,7 @@
               </div>
               <div class="mt-1 text-xs font-bold text-emerald-700">You save &#8369;127 (&#8369;332.67/mo)</div>
             </div>
-            <div class="rounded-2xl border-2 border-terra-500 bg-terra-50/30 p-4 relative">
+            <div data-term="12 months" onclick="pickTerm('12 months')" role="button" tabindex="0" class="term-card cursor-pointer rounded-2xl border-2 border-terra-500 bg-terra-50/30 p-4 relative hover:shadow-soft transition">
               <span class="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-terra-600 text-white text-[10px] font-extrabold">11.6% OFF</span>
               <div class="text-xs font-bold text-terra-800 uppercase">12 Months (Premium Only)</div>
               <div class="mt-1 flex items-baseline gap-2">
@@ -619,7 +619,7 @@
               <div class="mt-1 text-xs font-bold text-emerald-700">You save &#8369;520 vs. monthly (&#8369;331.67/mo)</div>
               <div class="mt-1.5 inline-block px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-extrabold uppercase">+3 months free &bull; 15 months total</div>
             </div>
-            <div class="rounded-2xl border-2 border-terra-600 bg-gradient-to-br from-terra-50 to-amber-50/60 p-4 relative">
+            <div data-term="12 months + online store" onclick="pickTerm('12 months + online store')" role="button" tabindex="0" class="term-card cursor-pointer rounded-2xl border-2 border-terra-600 bg-gradient-to-br from-terra-50 to-amber-50/60 p-4 relative hover:shadow-soft transition">
               <span class="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-slate-900 text-emerald-400 text-[10px] font-extrabold">13.2% OFF</span>
               <div class="text-xs font-bold text-terra-800 uppercase">12-Mo Premium + Store</div>
               <div class="mt-1 flex items-baseline gap-2">
@@ -632,7 +632,8 @@
           </div>
         </div>
 
-        <p class="mt-3 text-xs text-slate-500">The extra 3 free months apply only to a 12-month Premium term (with or without the Online Store). The free 1-month trial (code <b>TRIALON30</b>) is available once to every user: open Settings in JIA POS and enter it under Coupon code.</p>
+        <p class="mt-3 text-xs font-semibold text-slate-600">Tap a term to choose it. When you log in to JIA POS, your plan and term are sent to Support automatically.</p>
+        <p class="mt-1 text-xs text-slate-500">The extra 3 free months apply only to a 12-month Premium term (with or without the Online Store). The free 1-month trial (code <b>TRIALON30</b>) is available once to every user: open Settings in JIA POS and enter it under Coupon code.</p>
 
         <!-- Add-on -->
         <div id="addon" class="mt-8 scroll-mt-28 bg-white rounded-3xl border border-terra-100 shadow-soft p-6 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-6 items-center" style="border-color:#f5ddcc">
@@ -654,7 +655,7 @@
             <div class="text-4xl font-extrabold text-terra-600">&#8369;275</div>
             <div class="text-sm text-slate-500">per month, per store</div>
             <div class="mt-1 text-xs font-bold text-emerald-700">Or &#8369;6,767 for 12-Mo Premium + Store (save &#8369;1,033)</div>
-            <button type="button" onclick="openDownloadModal('Online Store add-on')" class="mt-4 w-full md:w-auto px-6 min-h-[48px] rounded-xl bg-terra-600 hover:bg-terra-700 text-white text-sm font-semibold transition cursor-pointer">Get the online store</button>
+            <button type="button" onclick="pickPlan('Online store','','Online Store add-on')" class="mt-4 w-full md:w-auto px-6 min-h-[48px] rounded-xl bg-terra-600 hover:bg-terra-700 text-white text-sm font-semibold transition cursor-pointer">Get the online store</button>
           </div>
         </div>
       </div>
@@ -834,6 +835,12 @@
       <div id="downloadModalBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-brand-50 text-brand-700 text-xs font-semibold mb-2">Official installer</div>
       <h3 id="downloadModalTitle" class="text-xl font-extrabold text-slate-900">Download JIA-POS</h3>
       <p class="text-xs text-slate-600 mt-1">Choose your device. Every user gets 1 month of Premium free with code TRIALON30.</p>
+      <div id="pickBox" class="hidden mt-4 p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-xs text-emerald-900">
+        <div class="font-extrabold uppercase tracking-wide text-[11px]">Your choice</div>
+        <div id="pickSummary" class="mt-0.5 text-sm font-bold"></div>
+        <p class="mt-1 text-emerald-800">Log in to JIA POS with your owner account and this choice is sent to Support for you. It is remembered on this browser; if you use the Android or Windows app, open JIA POS from the link below once, or choose it again inside the app.</p>
+        <a id="pickOpen" href="#" rel="noopener" class="mt-2 inline-flex items-center min-h-[40px] px-3 rounded-lg bg-emerald-600 text-white font-extrabold">Open JIA POS with this choice &rarr;</a>
+      </div>
       <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
         <a id="winDownloadLink" href="https://pub-8381eff3960e47b285192e17d6fda405.r2.dev/JIA%20POS%20Setup%201.0.4.exe" download="JIA POS Setup 1.0.4.exe" rel="noopener" onclick="onPlatformDownloadClick('win')" class="group p-4 rounded-xl border-2 border-porcelain-200 hover:border-brand-600 bg-porcelain-50 text-left transition cursor-pointer min-h-[44px] block">
           <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mb-3"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5L10.5 4.4V11.5H3V5.5ZM11.5 4.2L21 2.8V11.5H11.5V4.2ZM3 12.5H10.5V19.6L3 18.5V12.5ZM11.5 12.5H21V21.2L11.5 19.8V12.5Z"/></svg></div>
@@ -874,10 +881,45 @@
         }
       };
 
+      // ----- plan + duration chosen on this page; the POS reads it after login and sends it to Support -----
+      const PICK_KEY = 'jia-plan-pick';
+      const POS_URL = 'https://abande.site/jia-pos/';
+      const TERMS = {
+        'trial': ['Free 1-Month Trial (code TRIALON30)', 0],
+        '8 days': ['8-Day Pass', 98],
+        '1 month': ['Monthly', 375],
+        '3 months': ['3 Months', 998],
+        '12 months': ['12 Months (+3 months free, 15 months total)', 3980],
+        '12 months + online store': ['12 Months + Online Store (+3 months free)', 6767]
+      };
+      window.selectedTerm = function () { try { const p = JSON.parse(localStorage.getItem(PICK_KEY) || 'null'); return p && p.plan === 'Premium' && TERMS[p.term] ? p.term : ''; } catch (e) { return ''; } };
+      function pickSummaryText(p) {
+        if (p.plan === 'Premium' && TERMS[p.term]) { const t = TERMS[p.term]; return 'Premium \u2022 ' + t[0] + (t[1] ? ' \u2022 \u20B1' + t[1].toLocaleString('en-PH') : ''); }
+        return p.plan;
+      }
+      function markTerm(term) {
+        document.querySelectorAll('.term-card').forEach(function (c) { c.classList.toggle('ring-4', c.dataset.term === term); c.classList.toggle('ring-emerald-400', c.dataset.term === term); });
+      }
+      window.pickPlan = function (plan, term, label) {
+        const pick = { plan: plan, term: term || '', ts: Date.now(), from: 'home' };
+        try { localStorage.setItem(PICK_KEY, JSON.stringify(pick)); } catch (e) {}
+        markTerm(plan === 'Premium' ? term : '');
+        window.openDownloadModal(label || plan);
+      };
+      window.pickTerm = function (term) { window.pickPlan('Premium', term, 'Premium: ' + TERMS[term][0]); };
+      function showPick() {
+        let p = null; try { p = JSON.parse(localStorage.getItem(PICK_KEY) || 'null'); } catch (e) {}
+        const box = document.getElementById('pickBox');
+        if (!p || !p.plan) { box.classList.add('hidden'); return; }
+        document.getElementById('pickSummary').textContent = pickSummaryText(p);
+        document.getElementById('pickOpen').href = POS_URL + '#plan=' + encodeURIComponent(p.plan) + (p.term ? '&term=' + encodeURIComponent(p.term) : '');
+        box.classList.remove('hidden');
+      }
       window.openDownloadModal = function (planLabel) {
         const modal = document.getElementById('downloadModal');
         document.getElementById('downloadStatusBox').classList.add('hidden');
         document.getElementById('downloadModalBadge').textContent = planLabel ? 'Selected: ' + planLabel : 'Free 1-Month Premium Trial: code TRIALON30';
+        showPick();
         modal.classList.remove('hidden');
         modal.classList.add('flex');
       };
@@ -897,7 +939,8 @@
         window.onPlatformDownloadClick(os);
         window.open(target.url, '_blank', 'noopener,noreferrer');
       };
-      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') window.closeDownloadModal(); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') window.closeDownloadModal(); if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.classList && e.target.classList.contains('term-card')) { e.preventDefault(); e.target.click(); } });
+      markTerm(window.selectedTerm());
       document.getElementById('downloadModal').addEventListener('click', function (e) { if (e.target.id === 'downloadModal') window.closeDownloadModal(); });
     })();
 
