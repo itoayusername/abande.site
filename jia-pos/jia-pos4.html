@@ -1268,7 +1268,7 @@ function delListing(id){ask('Delete this listing?',null,async()=>{try{await db.c
 /* Uploads go through a free Cloudflare Worker that holds the GitHub token; no token or repo details exist in this app. */
 /* The upload service can be reached at more than one address. The app tries them in order and remembers the one that worked,
    because some networks block *.workers.dev. Owners can also type their own address in Settings > Upload service. */
-const UPLOAD_URLS=['https://upload.abande.site','https://jia-pos-upload.angelitoabande.workers.dev'];
+const UPLOAD_URLS=['https://jia-upload.angelitoabande.workers.dev','https://upload.abande.site'];
 let UPLOAD_URL=UPLOAD_URLS[0];
 const upBases=()=>{let o='',g='';try{o=localStorage.getItem('jia-upload-url')||'';g=localStorage.getItem('jia-upload-good')||''}catch(e){}
  return [...new Set([o,g,...UPLOAD_URLS].filter(u=>/^https:\/\/[^\s]+$/.test(u)).map(u=>u.replace(/\/+$/,'')))]};
@@ -1656,7 +1656,7 @@ async function sendMsg(e){if(e&&e.preventDefault)e.preventDefault();if(SENDING)r
  if(fs.some(f=>!isImgF(f))&&!prem())return premToast('Sharing files (PDF, Word, Excel, Photoshop)');
  if(fs.length>1&&!prem())return premToast('Sending several photos at once');
  let atts=[];
- if(fs.length){SENDING=1;try{toast(fs.length>1?'Uploading '+fs.length+' photos...':!isImgF(fs[0])?'Uploading '+fs[0].name+' ('+fileMb(fs[0].size)+'). Please wait...':'Uploading file...');atts=await Promise.all(fs.map(f=>upOne(f,Math.floor(850000/fs.length))))}catch(err){SENDING=0;return toast(err&&err.name==='TypeError'?'Could not reach the upload service. Check your internet and try again. (build 21a). In Settings > Upload service, tap Test to see which address works.':fmsg(err))}SENDING=0}
+ if(fs.length){SENDING=1;try{toast(fs.length>1?'Uploading '+fs.length+' photos...':!isImgF(fs[0])?'Uploading '+fs[0].name+' ('+fileMb(fs[0].size)+'). Please wait...':'Uploading file...');atts=await Promise.all(fs.map(f=>upOne(f,Math.floor(850000/fs.length))))}catch(err){SENDING=0;return toast(err&&err.name==='TypeError'?'Could not reach the upload service. Check your internet and try again. (build 21b). In Settings > Upload service, tap Test to see which address works.':fmsg(err))}SENDING=0}
  const rp=REPLY;REPLY=null;replyUI();document.querySelectorAll('#mi').forEach(i=>{i.value='';i.style.height=''});fs.forEach(f=>{try{f._u&&URL.revokeObjectURL(f._u)}catch(e){}});CHATF=[];chatChip();
  const wasSup=chan===SUP,im=atts.filter(a=>a.type==='image');let ok=true;
  if(im.length>1&&WORKER())ok=await postMsg({text:x,att:im[0],atts:im,...(rp?{replyTo:rp}:{})});
