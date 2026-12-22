@@ -1145,6 +1145,68 @@
         .plan-opt:hover { background: var(--card-bg); }
         .plan-opt.on { border-color: var(--accent-color); background: var(--accent-soft); }
         .joined { color: var(--text-muted); font-size: 12px; }
+        /* ---- navigation refresh: sticky tabs, action queue, plan badges, auto-reply ---- */
+        .nav-bar { position: sticky; top: 0; z-index: 60; background: rgba(11,13,23,.94); backdrop-filter: blur(8px); padding: 10px 0 8px; margin: 0 0 16px; border-bottom: 1px solid var(--border-color); }
+        .nav-tab .cnt { background: var(--danger-color); color: #fff; border-radius: 999px; font-size: 10px; font-weight: 800; min-width: 18px; height: 18px; line-height: 18px; padding: 0 5px; display: none; text-align: center; }
+        .nav-tab .cnt.on { display: inline-block; }
+        .nav-tab .dot { width: 8px; height: 8px; border-radius: 50%; background: #475569; display: inline-block; }
+        .nav-tab .dot.on { background: var(--success-color); }
+        .ov-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 0 0 20px; }
+        .ov-card { text-align: left; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 14px; padding: 14px 16px; cursor: pointer; color: var(--text-color); font: inherit; transition: border-color .15s, transform .12s; }
+        .ov-card:hover { border-color: var(--accent-color); transform: translateY(-1px); }
+        .ov-card .n { font-size: 28px; font-weight: 800; line-height: 1.1; }
+        .ov-card .l { font-size: 13px; font-weight: 700; margin-top: 2px; }
+        .ov-card .s { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+        .ov-card.hot { border-color: rgba(245,158,11,.7); background: linear-gradient(180deg, rgba(245,158,11,.10), var(--card-bg)); }
+        .ov-card.hot .n { color: #fbbf24; }
+        .sub-h { margin: 22px 0 10px; font-size: 15px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .chips-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; }
+        .chip { background: var(--card-bg); border: 1px solid var(--border-color); color: var(--text-muted); border-radius: 999px; padding: 6px 13px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+        .chip:hover { color: var(--text-color); }
+        .chip.on { background: var(--accent-soft); border-color: var(--accent-color); color: #fff; }
+        details.more { display: inline-block; }
+        details.more > summary { list-style: none; cursor: pointer; }
+        details.more > summary::-webkit-details-marker { display: none; }
+        details.more[open] { display: block; width: 100%; }
+        .more-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; padding-top: 8px; border-top: 1px dashed var(--border-color); }
+        .pb { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; color: #fff; background: var(--pc, #64748b); }
+        .pb svg { width: 12px; height: 12px; }
+        .usage { font-size: 11.5px; color: var(--text-muted); }
+        .usage.full { color: #fbbf24; font-weight: 700; }
+        .note-box { background: var(--accent-soft); border: 1px solid rgba(99,102,241,.35); border-radius: 12px; padding: 10px 14px; font-size: 13px; margin: 0 0 14px; }
+        .note-box.warn { background: rgba(245,158,11,.10); border-color: rgba(245,158,11,.4); }
+        .cap-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+        .cap-grid label { font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 4px; }
+        .cap-grid input { width: 100%; background: #0c0e1a; border: 1px solid var(--border-color); border-radius: 10px; color: #fff; padding: 9px 11px; font: inherit; font-size: 13px; }
+        .hintline { color: var(--text-muted); font-size: 12px; margin: 6px 0 0; }
+        .panel-box { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 14px; padding: 16px; }
+        .panel-box h3 { margin: 0 0 10px; font-size: 15px; }
+        .ar-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 8px; }
+        .row-sw { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: 13.5px; }
+        .row-sw input[type=checkbox] { width: 18px; height: 18px; flex: none; }
+        .fld label { display: block; font-size: 12px; color: var(--text-muted); margin: 10px 0 5px; }
+        .fld textarea, .fld input[type=text], .fld input[type=number], .fld select { width: 100%; background: #0c0e1a; border: 1px solid var(--border-color); border-radius: 10px; color: #fff; padding: 9px 11px; font: inherit; font-size: 13px; }
+        .fld textarea { min-height: 70px; resize: vertical; }
+        .rule { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 14px; padding: 14px; margin-bottom: 10px; }
+        .rule.off { opacity: .55; }
+        .rule .top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+        .trg { display: inline-block; background: #0c0e1a; border: 1px solid var(--border-color); border-radius: 999px; padding: 2px 9px; font-size: 11.5px; margin: 3px 4px 0 0; }
+        .rp { color: var(--text-muted); font-size: 12.5px; margin-top: 8px; white-space: pre-wrap; }
+        .bar { height: 7px; border-radius: 4px; background: #0c0e1a; overflow: hidden; margin-top: 4px; }
+        .bar i { display: block; height: 100%; background: var(--accent-color); }
+        .bar i.ok { background: var(--success-color); }
+        .tres { display: grid; grid-template-columns: 1fr 70px; gap: 4px 10px; font-size: 12.5px; margin-top: 6px; }
+        .verdict { margin-top: 10px; padding: 9px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; }
+        .verdict.auto { background: rgba(16,185,129,.14); color: #34d399; }
+        .verdict.route { background: rgba(245,158,11,.14); color: #fbbf24; }
+        .inbox-chips { display: flex; gap: 6px; padding: 8px 12px 2px; flex: none; flex-wrap: wrap; }
+        .inbox-chips .chip { padding: 4px 10px; font-size: 11.5px; }
+        .st { font-size: 10px; font-weight: 800; border-radius: 999px; padding: 1px 7px; margin-left: 6px; vertical-align: middle; }
+        .st-needs { background: rgba(245,158,11,.2); color: #fbbf24; }
+        .st-auto { background: rgba(16,185,129,.18); color: #34d399; }
+        .autotag { font-size: 10px; background: rgba(16,185,129,.2); color: #34d399; border-radius: 999px; padding: 0 6px; margin-left: 4px; }
+        @media (max-width: 900px) { .ar-grid { grid-template-columns: 1fr; } .nav-bar { top: 0; } }
+
     </style>
 
     <!-- Firebase SDK Scripts -->
@@ -1183,12 +1245,15 @@
 
         // Section Tab Navigation
         window.switchTab = function(tabName) {
+            if (!document.getElementById('panel-' + tabName)) tabName = 'overview';
             document.querySelectorAll('.nav-tab').forEach(btn => {
                 btn.classList.toggle('active', btn.dataset.tab === tabName);
             });
             document.querySelectorAll('.section-panel').forEach(panel => {
                 panel.classList.toggle('active', panel.id === 'panel-' + tabName);
             });
+            try { localStorage.setItem('sa-tab', tabName); } catch (e) {}
+            window.scrollTo({ top: 0 });
         };
 
         window.authenticateMaster = async function() {
@@ -1233,6 +1298,7 @@
                     if (!listenersStarted) {
                         listenersStarted = true;
                         initListeners();
+                        try { switchTab(localStorage.getItem('sa-tab') || 'overview'); } catch (e) {}
                         syncStoreDir();
                     }
                     return;
@@ -1361,6 +1427,7 @@
         }
 
         function initListeners() {
+            watchAutoCfg();
             startChatAlerts();
             onSnapshot(collection(db, 'coupons'), (snap) => {
                 couponsMap = {};
@@ -1422,8 +1489,9 @@
 
         function premCell(a) {
             const u = Number(a.premiumUntil || 0);
-            if (u > Date.now()) return `<br><span class="badge badge-prem" style="margin-top:4px">★ ${esc(PLAN_NAMES.includes(a.plan) && a.plan !== 'Free' ? a.plan : 'Premium')}</span><br><span style="font-size:11px;color:var(--text-muted)">${esc(remain(u))} · until ${esc(new Date(u).toLocaleDateString())}</span>`;
-            return u ? `<br><span style="font-size:11px;color:var(--text-muted)">Plan expired ${esc(new Date(u).toLocaleDateString())}</span>` : '';
+            const t = tierOf(a);
+            if (u > Date.now()) return `<br><span style="display:inline-block;margin-top:4px">${planBadge(t)}</span><br><span style="font-size:11px;color:var(--text-muted)">${esc(remain(u))} · until ${esc(new Date(u).toLocaleDateString())}</span>`;
+            return `<br><span style="display:inline-block;margin-top:4px">${planBadge('Free')}</span>` + (u ? `<br><span style="font-size:11px;color:var(--text-muted)">Plan expired ${esc(new Date(u).toLocaleDateString())}</span>` : '');
         }
 
         function storeCell(a) {
@@ -1451,22 +1519,7 @@
             setTimeout(autoSweep, 0);
             const tbody = $('admin-list-body');
             const owners = Object.values(adminsMap);
-            const stats = $('stats-bar');
-
-            if (stats) {
-                const live = owners.filter(a => a.storeEnabled === true).length;
-                const pend = owners.filter(a => a.approved !== true).length;
-                const reqs = owners.filter(a => a.premiumRequested === true && a.storeEnabled !== true).length;
-                const prem = owners.filter(a => (a.premiumUntil || 0) > Date.now()).length;
-                stats.innerHTML = [
-                    ['Owners', owners.length],
-                    ['Employees', Object.keys(staffMap).length],
-                    ['Pending approval', pend],
-                    ['Live stores', live],
-                    ['Store requests', reqs],
-                    ['Premium owners', prem]
-                ].map(x => `<div class="stat"><span>${esc(x[0])}</span><b>${x[1]}</b></div>`).join('');
-            }
+            renderSide();
 
             if (!tbody) return;
 
@@ -1514,7 +1567,7 @@
                         ${createdOf(admin) ? `<span class="joined">Account created ${esc(createdOf(admin))}</span><br>` : ''}
                         ${admin.phone ? `<span style="color:var(--text-muted);font-size:12px">${esc(admin.phone)}</span><br>` : ''}
                         ${admin.username ? `<span style="color:var(--text-muted);font-size:12px">@${esc(admin.username)}</span><br>` : ''}
-                        <span style="color:var(--text-muted);font-size:12px">${emps.length} employee${emps.length === 1 ? '' : 's'}</span>
+                        <span class="usage">${emps.length}${limitsOf(admin).emp === Infinity ? '' : ' / ' + limitsOf(admin).emp} employee${emps.length === 1 ? '' : 's'}</span>
                     </td>
                     <td data-l="Store &amp; Branch">
                         <strong>${esc(storeName)}</strong><br>
@@ -1532,12 +1585,14 @@
                     </td>
                     <td class="actions" data-l="Actions">
                         <button class="action-btn" data-chat="${esc(email)}" onclick="openChatModal(${ja(email)}, ${ja(fullName)})">Chat<span class="chat-dot"></span></button>
+                        <button class="action-btn" style="background:var(--accent-color);border-color:var(--accent-color)" onclick="openPremModal(${ja(docId)})">Plan &amp; limits</button>
                         <button class="action-btn" onclick="openGrantModal(${ja(docId)})">${admin.storeEnabled === true ? 'Manage Store' : 'Grant Store'}</button>
-                        <button class="action-btn" onclick="openPremModal(${ja(docId)})">Premium</button>
-                        <button class="action-btn" onclick="approveAdmin(${ja(docId)}, ${admin.approved === true})">${admin.approved === true ? 'Revoke' : 'Approve'}</button>
-                        <button class="action-btn" onclick="openStoreModal(${ja(docId)}, ${ja(storeName)}, ${ja(branch)})">Edit Store</button>
-                        <button class="action-btn" onclick="openStaffModal(${ja(email)}, ${ja(fullName)})">Employees (${emps.length})</button>
-                        <button class="action-btn danger" onclick="openDeleteModal(${ja(docId)})">Delete</button>
+                        <details class="more"><summary>More ▾</summary><div class="more-row">
+                            <button class="action-btn" onclick="approveAdmin(${ja(docId)}, ${admin.approved === true})">${admin.approved === true ? 'Revoke access' : 'Approve'}</button>
+                            <button class="action-btn" onclick="openStoreModal(${ja(docId)}, ${ja(storeName)}, ${ja(branch)})">Edit Store</button>
+                            <button class="action-btn" onclick="openStaffModal(${ja(email)}, ${ja(fullName)})">Employees (${emps.length})</button>
+                            <button class="action-btn danger" onclick="openDeleteModal(${ja(docId)})">Delete</button>
+                        </div></details>
                     </td>
                 </tr>`;
             }).join('');
@@ -1615,41 +1670,75 @@
             }
         };
 
-        // Premium management
-        let premId = null, premPlan = 'Premium';
+        // Plans, capability limits and Premium management (limits mirror the POS app)
+        let premId = null, premPlan = 'Premium', premReq = null;
         const PLAN_NAMES = ['Free', 'Partner', 'Premium', 'Customize'];
+        const PLAN_LIM = { Free: { biz: 1, br: 1, emp: 2, prod: 50 }, Partner: { biz: 2, br: 2, emp: 5, prod: 100 }, Premium: { biz: 5, brEach: 2, emp: 15, prod: 300 }, Customize: {} };
+        const PLAN_UI = {
+            Free: { c: '#65a30d', p: '<path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/>' },
+            Partner: { c: '#0d9488', p: '<path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/>' },
+            Premium: { c: '#f59e0b', p: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>' },
+            Customize: { c: '#7c3aed', p: '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>' }
+        };
+        const planBadge = (p) => { const u = PLAN_UI[p] || PLAN_UI.Free; return `<span class="pb" style="--pc:${u.c}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${u.p}</svg>${esc(p)}</span>`; };
+        const tierOf = (a) => Number(a.premiumUntil || 0) > Date.now() ? (['Partner', 'Customize'].includes(a.plan) ? a.plan : 'Premium') : 'Free';
+        function limitsOf(a) {
+            const t = tierOf(a);
+            if (t === 'Customize') {
+                const c = a.customLimits || {}, n = (v) => Number(v) > 0 ? Number(v) : Infinity;
+                return { biz: n(c.biz), br: n(c.br), brEach: n(c.brEach), emp: n(c.emp), prod: n(c.prod) };
+            }
+            return PLAN_LIM[t] || PLAN_LIM.Free;
+        }
+        const limTxt = (v) => (v === undefined || v === Infinity) ? 'no limit' : String(v);
+        const addMonths = (ms, n) => { const d = new Date(ms); d.setMonth(d.getMonth() + n); return d.getTime(); };
+
         window.pickPlan = function(p) {
             premPlan = PLAN_NAMES.includes(p) ? p : 'Premium';
             document.querySelectorAll('#pm-plans .plan-opt').forEach(b => b.classList.toggle('on', b.dataset.p === premPlan));
             $('pm-term').style.display = premPlan === 'Free' ? 'none' : '';
+            $('pm-cap').style.display = premPlan === 'Customize' ? '' : 'none';
         };
         const toLocalInput = (ms) => {
             const d = new Date(ms - new Date().getTimezoneOffset() * 60000);
             return d.toISOString().slice(0, 16);
         };
+        window.capPreset = function(k) {
+            const v = k === 'premium' ? PLAN_LIM.Premium : {};
+            const tot = v.biz && v.brEach ? v.biz * v.brEach : '';
+            ['biz', 'br', 'brEach', 'emp', 'prod'].forEach((f) => { $('pm-c-' + f).value = f === 'br' ? tot : (v[f] || ''); });
+        };
 
         window.openPremModal = function(id) {
             premId = id;
+            premReq = null;
             const a = adminsMap[id] || {}, u = Number(a.premiumUntil || 0);
             const name = ((a.firstName || '') + ' ' + (a.lastName || '')).trim() || id;
-            $('pm-title').innerText = 'Plan: ' + name;
+            $('pm-title').innerText = 'Plan & capability: ' + name;
             $('pm-cur').innerText = u > Date.now()
-                ? 'Active until ' + new Date(u).toLocaleString() + ' (' + remain(u) + ')'
-                : (u ? 'Premium expired on ' + new Date(u).toLocaleString() : 'Free account (no Premium).');
+                ? tierOf(a) + ' active until ' + new Date(u).toLocaleString() + ' (' + remain(u) + ')'
+                : (u ? 'Plan expired on ' + new Date(u).toLocaleString() : 'Free account (no paid plan).');
+            $('pm-req').style.display = 'none';
             $('pm-until').value = toLocalInput(u > Date.now() ? u : Date.now() + 30 * 864e5);
-            const cur = a.plan && PLAN_NAMES.includes(a.plan) ? a.plan : 'Premium';
-            pickPlan(u > Date.now() ? cur : 'Premium');
+            const c = a.customLimits || {};
+            ['biz', 'br', 'brEach', 'emp', 'prod'].forEach((f) => { $('pm-c-' + f).value = c[f] > 0 ? c[f] : ''; });
+            pickPlan(u > Date.now() ? tierOf(a) : 'Premium');
             $('prem-modal').style.display = 'flex';
         };
 
         window.closePremModal = function() {
             $('prem-modal').style.display = 'none';
             premId = null;
+            premReq = null;
         };
 
         window.premAdd = function(days) {
             const a = adminsMap[premId] || {}, base = Math.max(Date.now(), Number(a.premiumUntil || 0));
             $('pm-until').value = toLocalInput(base + days * 864e5);
+        };
+        window.premAddMonths = function(n) {
+            const a = adminsMap[premId] || {}, base = Math.max(Date.now(), Number(a.premiumUntil || 0));
+            $('pm-until').value = toLocalInput(addMonths(base, n));
         };
 
         window.savePrem = async function() {
@@ -1657,6 +1746,7 @@
                 if (!confirm('Set this owner to the Free plan now? Their employees lose paid features too.')) return;
                 try {
                     await updateDoc(doc(db, 'admins', premId), { premiumUntil: 0, plan: 'Free' });
+                    if (premReq) markReqDone(premReq.id);
                     closePremModal();
                 } catch (e) { alert(fmsg(e)); }
                 return;
@@ -1666,8 +1756,23 @@
                 alert('Pick an expiry date in the future.');
                 return;
             }
+            const patch = { premiumUntil: ms, plan: premPlan, premiumSource: 'super-admin', premiumNoticeFor: 0 };
+            if (premPlan === 'Customize') {
+                const cl = {};
+                for (const f of ['biz', 'br', 'brEach', 'emp', 'prod']) {
+                    const raw = $('pm-c-' + f).value.trim();
+                    if (raw === '') { cl[f] = null; continue; }
+                    const n = Math.floor(Number(raw));
+                    if (!(n >= 1)) { alert('Limits must be whole numbers of 1 or more, or blank for no limit.'); return; }
+                    cl[f] = n;
+                }
+                patch.customLimits = cl;
+            } else if ((adminsMap[premId] || {}).customLimits) {
+                patch.customLimits = null;
+            }
             try {
-                await updateDoc(doc(db, 'admins', premId), { premiumUntil: ms, plan: premPlan, premiumSource: 'super-admin', premiumNoticeFor: 0 });
+                await updateDoc(doc(db, 'admins', premId), patch);
+                if (premReq) markReqDone(premReq.id);
                 closePremModal();
             } catch (e) {
                 alert(fmsg(e));
@@ -1675,7 +1780,7 @@
         };
 
         window.removePrem = async function() {
-            if (!confirm('Remove Premium from this owner now? Their employees lose Premium features too.')) return;
+            if (!confirm('Remove the paid plan from this owner now? Their employees lose paid features too.')) return;
             try {
                 await updateDoc(doc(db, 'admins', premId), { premiumUntil: 0, plan: 'Free' });
                 closePremModal();
@@ -1683,6 +1788,7 @@
                 alert(fmsg(e));
             }
         };
+
 
         // Coupons
         function genCode() {
@@ -1903,7 +2009,7 @@
                 const unread = unreadFor(key);
                 const prefix = lastM && lastM.sender === 'super' ? 'You: ' : '';
                 const preview = lastM ? prefix + previewText(lastM) : (key === CENTRAL ? 'Owners broadcast channel' : key);
-                return { key, name, email: key === CENTRAL ? '' : key, ts, unread, preview };
+                return { key, name, email: key === CENTRAL ? '' : key, ts, unread, preview, st: key === CENTRAL ? 'none' : convoState(key) };
             });
 
             items.sort((a, b) => {
@@ -1915,9 +2021,9 @@
                 return a.name.localeCompare(b.name);
             });
 
-            const filtered = inboxFilterText
+            const filtered = (inboxFilterText
                 ? items.filter(it => it.name.toLowerCase().includes(inboxFilterText) || it.email.toLowerCase().includes(inboxFilterText) || it.preview.toLowerCase().includes(inboxFilterText))
-                : items;
+                : items).filter(it => inboxMode === 'all' || it.key === CENTRAL && inboxMode === 'unread' && it.unread > 0 || (inboxMode === 'unread' ? it.unread > 0 : it.st === inboxMode));
 
             if (!filtered.length) {
                 listEl.innerHTML = `<div style="text-align:center;color:var(--text-muted);padding:24px;font-size:13px">No matching conversations.</div>`;
@@ -1931,7 +2037,7 @@
                     <span class="convo-av" style="background:${bg}">${esc(initial)}</span>
                     <span class="convo-body">
                         <span class="convo-top">
-                            <span class="convo-name">${esc(it.name)}</span>
+                            <span class="convo-name">${esc(it.name)}${it.st === 'needs' ? ' <span class="st-needs">Needs you</span>' : it.st === 'auto' ? ' <span class="st-auto">Auto</span>' : ''}</span>
                             <span class="convo-time">${it.ts ? esc(tmSA(it.ts)) : ''}</span>
                         </span>
                         <span class="convo-sub">
@@ -1981,7 +2087,7 @@
                 log.innerHTML = L.map((m) => {
                     const mine = m.sender === 'super', q = m.replyTo;
                     const nm = mine ? (m.senderName || (activeChatEmail === CENTRAL ? 'System' : 'Support')) : (m.senderName || m.senderEmail || 'Owner');
-                    return `<div class="mg ${mine ? 'me' : ''}"><small>${avSA(m)}<b>${esc(nm)}</b>${m.senderPremium ? '<span class="pbd2">★</span>' : ''} · ${tmSA(m.timestamp)}<button class="rb" onclick="saReply(${ja(m.id)})" title="Reply">↩</button></small>${q ? `<div class="mq"><b>${esc(q.name || '')}</b>${esc(q.text || '')}</div>` : ''}${bodySA(m)}</div>`;
+                    return `<div class="mg ${mine ? 'me' : ''}"><small>${avSA(m)}<b>${esc(nm)}</b>${m.senderPremium ? '<span class="pbd2">★</span>' : ''}${m.auto ? '<span class="autotag">Auto' + (m.autoRule ? ': ' + esc(m.autoRule) + ' ' + (m.autoScore || '') + '%' : '') + '</span>' : ''} · ${tmSA(m.timestamp)}<button class="rb" onclick="saReply(${ja(m.id)})" title="Reply">↩</button></small>${q ? `<div class="mq"><b>${esc(q.name || '')}</b>${esc(q.text || '')}</div>` : ''}${bodySA(m)}</div>`;
                 }).join('') || '<div style="text-align:center;color:var(--text-muted);padding:24px;font-size:13px">No messages yet. Start the conversation!</div>';
                 log.scrollTop = log.scrollHeight;
                 if (chatOpenSA) markChatSeen(activeChatEmail);
@@ -2330,25 +2436,427 @@
                     }
                 });
                 renderChat();
+                renderSide();
                 paintChatDots();
                 const first = _seenMsg === null;
+                if (first) setTimeout(arCatchUp, 4000);
                 if (first) _seenMsg = new Set();
                 snap.docChanges().forEach((c) => {
                     if (c.type !== 'added' || _seenMsg.has(c.doc.id)) return;
                     _seenMsg.add(c.doc.id);
                     const m = c.doc.data();
                     if (first || m.sender === 'super' || (m.recipient !== 'super-admin' && m.room !== 'central')) return;
+                    let routed = false;
+                    if (!m.room) {
+                        const r = arHandle(c.doc.id, { id: c.doc.id, ...m });
+                        if (r === 'auto') { markChatSeen(keyOfMsg(m)); return; }
+                        routed = r === 'route';
+                    }
                     if (keyOfMsg(m) === activeChatEmail && chatOpenSA && chatViewMode === 'thread' && !document.hidden) {
                         markChatSeen(keyOfMsg(m));
                         return;
                     }
                     chime();
                     try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch (e) {}
-                    chatBanner(keyOfMsg(m), (m.room === 'central' ? 'Owners Central · ' : '') + (m.senderName || m.adminEmail), m.text || (m.poll ? 'Poll: ' + m.poll.q : m.prod ? 'Shared a product: ' + m.prod.name : ''));
+                    chatBanner(keyOfMsg(m), (routed ? 'Needs you: ' : '') + (m.room === 'central' ? 'Owners Central · ' : '') + (m.senderName || m.adminEmail), m.text || (m.poll ? 'Poll: ' + m.poll.q : m.prod ? 'Shared a product: ' + m.prod.name : ''));
                     try { if ('Notification' in window && Notification.permission === 'granted' && document.hidden) new Notification('Support: ' + (m.senderName || m.adminEmail), { body: m.text || 'Sent an attachment', icon: 'icon-192.png' }); } catch (e) {}
                 });
             }, (e) => console.error('Chat alerts:', e.code));
         }
+
+        // ===================== Navigation helpers =====================
+        window.renderCombinedTable = renderCombinedTable;
+        window.renderCoupons = renderCoupons;
+        window.setOwnerFilter = function(f) {
+            $('owner-filter').value = f;
+            document.querySelectorAll('#owner-chips .chip').forEach((c) => c.classList.toggle('on', c.dataset.f === f));
+            renderCombinedTable();
+        };
+        window.goOwners = function(f) { setOwnerFilter(f); switchTab('owners'); };
+        window.openInbox = function(mode) { saInboxMode(mode || 'all'); activeChatEmail = null; saChatToggle(true); };
+        window.saInboxMode = function(m) {
+            inboxMode = m;
+            document.querySelectorAll('#inbox-chips .chip').forEach((c) => c.classList.toggle('on', c.dataset.m === m));
+            renderInboxList();
+        };
+        let inboxMode = 'all';
+
+        // Who is waiting on you: the last Support message in the conversation came from the owner
+        function convoState(email) {
+            const L = chanMsgs(email), last = L[L.length - 1];
+            if (!last) return 'none';
+            if (last.sender !== 'super') return 'needs';
+            if (last.auto && last.autoKind !== 'answer') return 'needs';
+            return last.auto ? 'auto' : 'answered';
+        }
+
+        // ===================== Plan requests =====================
+        const REQ_RE = /^(Plan request: \w+ plan|PLAN CANCELLATION REQUEST|Online store add-on request|Premium online store request)/i;
+        let reqFilter = 'pending';
+        const reqLine = (t, k) => { const m = String(t).match(new RegExp('^' + k + ':\\s*(.+)$', 'mi')); return m ? m[1].trim() : ''; };
+        const reqDoneMap = () => { try { return JSON.parse(localStorage.getItem('sa-req-done') || '{}'); } catch (e) { return {}; } };
+        // how long each term gives: 12 months paid earns 3 free months (15 total)
+        function spanOf(label) {
+            const l = String(label || '').toLowerCase();
+            if (/8.?day/.test(l)) return { days: 8 };
+            if (/12/.test(l)) return { months: 15, store: /store/.test(l) };
+            if (/3\s*month/.test(l)) return { months: 3 };
+            return { months: 1 };
+        }
+        function parseReq(m) {
+            const t = String(m.text || ''), a = adminsMap[m.adminEmail] || {};
+            const first = t.split('\n')[0];
+            const kind = /^PLAN CANCELLATION/i.test(t) ? 'cancel' : (/store/i.test(first) && !/^Plan request/i.test(first)) ? 'store' : 'plan';
+            const pm = t.match(/^Plan request: (\w+) plan/i);
+            return {
+                id: m.id, email: m.adminEmail, ts: m.timestamp || 0, kind,
+                plan: pm ? pm[1] : (kind === 'store' ? 'Online store' : ''),
+                term: reqLine(t, 'Term'), price: reqLine(t, 'Price'), total: reqLine(t, 'Total access'), bonus: reqLine(t, 'Bonus'),
+                reason: reqLine(t, 'Reason'), when: reqLine(t, 'Cancel'),
+                home: /Selected on the home page/i.test(t),
+                done: !!reqDoneMap()[m.id] || Number(a.planReqDone || 0) >= (m.timestamp || 0)
+            };
+        }
+        const planRequests = () => _allMsgs.filter((m) => !m.room && isSupportMsg(m) && m.sender !== 'super' && REQ_RE.test(String(m.text || '')))
+            .map(parseReq).sort((a, b) => b.ts - a.ts);
+
+        window.markReqDone = async function(id) {
+            const mp = reqDoneMap(); mp[id] = Date.now();
+            try { localStorage.setItem('sa-req-done', JSON.stringify(mp)); } catch (e) {}
+            const m = _allMsgs.find((x) => x.id === id);
+            if (m && m.adminEmail) { try { await updateDoc(doc(db, 'admins', m.adminEmail), { planReqDone: Date.now() }); } catch (e) {} }
+            renderSide();
+        };
+        window.setReqFilter = function(f) {
+            reqFilter = f;
+            document.querySelectorAll('#req-chips .chip').forEach((c) => c.classList.toggle('on', c.dataset.f === f));
+            renderRequests();
+        };
+        window.applyReq = function(id) {
+            const r = planRequests().find((x) => x.id === id);
+            if (!r) return;
+            const a = adminsMap[r.email];
+            if (!a) { alert('Owner account not found.'); return; }
+            openPremModal(a.id);
+            premReq = r;
+            const plan = PLAN_NAMES.includes(r.plan) ? r.plan : 'Premium';
+            pickPlan(plan);
+            const base = Math.max(Date.now(), Number(a.premiumUntil || 0));
+            let until;
+            if (plan === 'Premium') { const sp = spanOf(r.term); until = sp.days ? base + sp.days * 864e5 : addMonths(base, sp.months); }
+            else until = addMonths(base, 12);
+            $('pm-until').value = toLocalInput(until);
+            const box = $('pm-req');
+            box.style.display = '';
+            box.innerHTML = '<b>Request: ' + esc(plan) + (r.term ? ' · ' + esc(r.term) : '') + '</b>' + (r.price ? '<br>Price ' + esc(r.price) : '') + (r.total ? '<br>Total access ' + esc(r.total) : '') + (r.bonus ? '<br>' + esc(r.bonus) : '') +
+                (spanOf(r.term).store ? '<br><b>Also grant the Online Store for 12 months</b> (Owners & Stores, Grant Store).' : '') +
+                (plan === 'Customize' ? '<br>Set the limits below, then save.' : '') + '<br><span style="color:var(--text-muted)">Confirm payment first, then save. The date below is already worked out for you.</span>';
+        };
+        window.reqSetupStore = function(id) { const a = adminsMap[id]; if (a) openGrantModal(a.id); };
+
+        function renderRequests() {
+            const tb = $('req-list');
+            if (!tb) return;
+            let L = planRequests();
+            if (reqFilter === 'pending') L = L.filter((r) => !r.done); else if (reqFilter === 'done') L = L.filter((r) => r.done);
+            if (!L.length) { tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px">' + (reqFilter === 'pending' ? 'No pending requests. 🎉' : 'Nothing here.') + '</td></tr>'; return; }
+            tb.innerHTML = L.map((r) => {
+                const a = adminsMap[r.email] || {}, nm = ownerName(r.email);
+                const title = r.kind === 'cancel' ? 'Cancellation' : r.kind === 'store' ? 'Online store add-on' : esc(r.plan) + ' plan';
+                const detail = [r.term && 'Term: ' + r.term, r.price && 'Price: ' + r.price, r.total && 'Total: ' + r.total, r.bonus, r.when && 'Cancel: ' + r.when, r.reason && 'Reason: ' + r.reason].filter(Boolean).map(esc).join('<br>');
+                const acts = r.kind === 'plan' ? `<button class="action-btn" style="background:var(--accent-color);border-color:var(--accent-color)" onclick="applyReq(${ja(r.id)})">Apply plan</button>`
+                    : r.kind === 'store' ? `<button class="action-btn" style="background:var(--accent-color);border-color:var(--accent-color)" onclick="reqSetupStore(${ja(a.id || r.email)})">Set up store</button>`
+                    : `<button class="action-btn" onclick="openPremModal(${ja(a.id || r.email)})">Review plan</button>`;
+                return `<tr>
+                    <td data-l="Owner"><strong>${esc(nm)}</strong><br><span style="color:var(--text-muted);font-size:12px">${esc(r.email)}</span></td>
+                    <td data-l="Request"><b>${title}</b>${r.home ? ' <span class="badge badge-building">from home page</span>' : ''}${r.done ? ' <span class="badge badge-active">handled</span>' : ''}<div style="font-size:12px;color:var(--text-muted);margin-top:4px">${detail}</div></td>
+                    <td data-l="Received" style="font-size:12px">${esc(tmSA(r.ts))}</td>
+                    <td data-l="Current plan">${planBadge(tierOf(a))}${Number(a.premiumUntil || 0) > Date.now() ? '<br><span class="usage">' + esc(remain(a.premiumUntil)) + '</span>' : ''}</td>
+                    <td class="actions" data-l="Actions">${r.done ? '' : acts}<button class="action-btn" onclick="openChatModal(${ja(r.email)})">Reply</button>${r.done ? '' : `<button class="action-btn ghost" onclick="markReqDone(${ja(r.id)})">Mark handled</button>`}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        // ===================== Overview =====================
+        function expiring() {
+            const now = Date.now(), out = [];
+            Object.values(adminsMap).forEach((a) => {
+                const pu = Number(a.premiumUntil || 0), su = Number(a.storeUntil || 0);
+                if (pu > now && pu - now <= 7 * DAYMS) out.push({ a, what: tierOf(a) + ' plan', until: pu });
+                if (a.storeEnabled === true && su > now && su - now <= 7 * DAYMS) out.push({ a, what: 'Online store', until: su });
+            });
+            return out.sort((x, y) => x.until - y.until);
+        }
+        function renderOverview() {
+            const box = $('ov-queue');
+            if (!box) return;
+            const owners = Object.values(adminsMap), t0 = new Date(); t0.setHours(0, 0, 0, 0);
+            const needs = owners.filter((a) => convoState(a.email || a.id) === 'needs').length;
+            const reqs = planRequests().filter((r) => !r.done).length;
+            const pend = owners.filter((a) => a.approved !== true).length;
+            const sreq = owners.filter((a) => a.premiumRequested === true && a.storeEnabled !== true).length;
+            const soon = expiring();
+            const autoToday = arLogGet().filter((x) => x.action === 'auto' && x.ts >= +t0).length;
+            const cards = [
+                ['Needs your reply', needs, 'Open the chats waiting on you', "openInbox('needs')", true],
+                ['Plan requests', reqs, 'Review and apply', "switchTab('requests')", true],
+                ['Pending approval', pend, 'New owner accounts', "goOwners('pending')", true],
+                ['Store requests', sreq, 'Owners asking for a store', "goOwners('requested')", true],
+                ['Ending in 7 days', soon.length, 'Plans and stores to renew', "document.getElementById('ov-expiring').scrollIntoView({behavior:'smooth'})", true],
+                ['Auto-answered today', autoToday, AR.enabled ? 'Auto-reply is on' : 'Auto-reply is off', "switchTab('autoreply')", false]
+            ];
+            box.innerHTML = cards.map((c) => `<button type="button" class="ov-card ${c[4] && c[1] > 0 ? 'hot' : ''}" onclick="${c[3]}"><div class="n">${c[1]}</div><div class="l">${esc(c[0])}</div><div class="s">${esc(c[2])}</div></button>`).join('');
+            $('ov-expiring').innerHTML = soon.length ? soon.map((x) => {
+                const nm = ((x.a.firstName || '') + ' ' + (x.a.lastName || '')).trim() || x.a.email || x.a.id;
+                return `<tr><td data-l="Owner"><strong>${esc(nm)}</strong><br><span style="color:var(--text-muted);font-size:12px">${esc(x.a.email || x.a.id)}</span></td><td data-l="What ends">${esc(x.what)}</td><td data-l="When">${esc(new Date(x.until).toLocaleDateString())} · ${esc(remain(x.until))}</td><td class="actions" data-l="Actions"><button class="action-btn" onclick="openPremModal(${ja(x.a.id)})">Extend plan</button><button class="action-btn" onclick="openChatModal(${ja(x.a.email || x.a.id)})">Chat</button></td></tr>`;
+            }).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:18px">Nothing ends in the next 7 days.</td></tr>';
+            const stats = $('stats-bar');
+            if (stats) stats.innerHTML = [['Owners', owners.length], ['Employees', Object.keys(staffMap).length], ['Live stores', owners.filter((a) => a.storeEnabled === true).length], ['Paid plans', owners.filter((a) => tierOf(a) !== 'Free').length], ['Customize', owners.filter((a) => tierOf(a) === 'Customize').length]].map((x) => `<div class="stat"><span>${esc(x[0])}</span><b>${x[1]}</b></div>`).join('');
+            const log = arLogGet().slice(0, 5);
+            $('ov-activity').innerHTML = log.length ? log.map(arLogRow).join('') : '<tr><td style="text-align:center;color:var(--text-muted);padding:18px">No auto-reply activity yet.</td></tr>';
+        }
+        function paintNav() {
+            const setc = (id, n) => { const e = $(id); if (e) { e.textContent = n > 9 ? '9+' : String(n); e.classList.toggle('on', n > 0); } };
+            const owners = Object.values(adminsMap);
+            setc('nav-req', planRequests().filter((r) => !r.done).length);
+            setc('nav-ov', owners.filter((a) => convoState(a.email || a.id) === 'needs').length);
+            const d = $('nav-ar'); if (d) d.classList.toggle('on', !!AR.enabled);
+        }
+        function renderSide() {
+            try { renderOverview(); renderRequests(); paintNav(); } catch (e) { console.error('renderSide', e); }
+        }
+
+        window.createTrialCoupon = async function() {
+            try {
+                if ((await getDoc(doc(db, 'coupons', 'TRIALON30'))).exists()) { alert('TRIALON30 already exists.'); return; }
+                await setDoc(doc(db, 'coupons', 'TRIALON30'), { code: 'TRIALON30', days: 30, maxRedeems: 1000000, perAccount: true, codeExpiresAt: 0, active: true, redeemedCount: 0, redeemedBy: {}, history: [], createdAt: Date.now() });
+                alert('TRIALON30 created: 30 days of Premium, one time per account.');
+            } catch (e) { alert(fmsg(e)); }
+        };
+
+        // ===================== Auto-reply =====================
+        const AR_DEFAULT = {
+            enabled: false, threshold: 75, guard: true, delay: 3,
+            never: 'refund, cancel, cancellation, hacked, scam, bug, error, not working, complaint, lawsuit',
+            fallbackOn: true, fallbackText: 'Thanks for your message! I have passed it to our support team and we will reply here as soon as we can.',
+            ackPlan: false, ackText: 'We received your plan request. We will review it and message you here once it is applied.',
+            rules: []
+        };
+        let AR = JSON.parse(JSON.stringify(AR_DEFAULT)), arCloud = false;
+        const AR_KEY = 'sa-autoreply', ARLOG_KEY = 'sa-ar-log';
+        try { Object.assign(AR, JSON.parse(localStorage.getItem(AR_KEY) || '{}')); } catch (e) {}
+        const uid = () => 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+        function watchAutoCfg() {
+            onSnapshot(doc(db, 'superSettings', 'autoReply'), (sn) => {
+                if (sn.exists()) {
+                    AR = Object.assign(JSON.parse(JSON.stringify(AR_DEFAULT)), sn.data());
+                    arCloud = true;
+                    try { localStorage.setItem(AR_KEY, JSON.stringify(AR)); } catch (e) {}
+                    const f = document.activeElement;
+                    if (!(f && f.closest && f.closest('#panel-autoreply'))) arPaint();
+                    renderSide();
+                } else { arCloud = false; arPaint(); }
+            }, () => { arCloud = false; arPaint(); });
+        }
+        async function arSave() {
+            try { localStorage.setItem(AR_KEY, JSON.stringify(AR)); } catch (e) {}
+            try { await setDoc(doc(db, 'superSettings', 'autoReply'), AR); arCloud = true; }
+            catch (e) { arCloud = false; }
+            arPaint(true);
+            renderSide();
+        }
+        const arLogGet = () => { try { return JSON.parse(localStorage.getItem(ARLOG_KEY) || '[]'); } catch (e) { return []; } };
+        function arLogAdd(x) {
+            const L = arLogGet(); L.unshift(Object.assign({ ts: Date.now() }, x));
+            try { localStorage.setItem(ARLOG_KEY, JSON.stringify(L.slice(0, 80))); } catch (e) {}
+            renderSide(); arPaintLog();
+        }
+        window.arClearLog = function() { try { localStorage.removeItem(ARLOG_KEY); } catch (e) {} arPaintLog(); renderSide(); };
+        function arLogRow(x) {
+            const res = x.action === 'auto'
+                ? `<span class="badge badge-active">Auto-replied</span><div style="font-size:12px;color:var(--text-muted);margin-top:3px">${esc(x.rule || '')} · ${x.score}%</div>`
+                : x.action === 'fallback' ? `<span class="badge badge-building">Passed on</span><div style="font-size:12px;color:var(--text-muted);margin-top:3px">Owner told it was passed to you</div>`
+                : `<span class="badge badge-pending">Routed to you</span><div style="font-size:12px;color:var(--text-muted);margin-top:3px">${esc(x.reason || '')}${x.rule ? ' · best: ' + esc(x.rule) + ' ' + x.score + '%' : ''}</div>`;
+            return `<tr><td data-l="When" style="font-size:12px;white-space:nowrap">${esc(tmSA(x.ts))}</td><td data-l="Owner">${esc(ownerName(x.email))}</td><td data-l="Message" style="max-width:300px;font-size:12.5px">${esc(String(x.text || '').slice(0, 110))}</td><td data-l="Result">${res}</td><td class="actions"><button class="action-btn ghost" onclick="openChatModal(${ja(x.email)})">Open</button></td></tr>`;
+        }
+        function arPaintLog() { const tb = $('ar-log'); if (tb) { const L = arLogGet(); tb.innerHTML = L.length ? L.map(arLogRow).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:18px">No activity yet.</td></tr>'; } }
+
+        // matching: how much of each phrase shows up in the message (typos of one letter allowed)
+        const STOP = new Set('a an the is are was were be to of for in on at and or but with my our your i we you it this that can could would please pls po ng ang mga sa na ko ako namin kayo mo lang din ba yung may ito yan'.split(' '));
+        const norm = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ');
+        const stem = (w) => w.length > 4 ? w.replace(/(ing|ed|es|s)$/, '') : w;
+        const toks = (s) => norm(s).split(/\s+/).filter((w) => w && !STOP.has(w)).map(stem);
+        function lev1(a, b) {
+            if (a === b) return true;
+            if (Math.abs(a.length - b.length) > 1) return false;
+            let i = 0, j = 0, e = 0;
+            while (i < a.length && j < b.length) {
+                if (a[i] === b[j]) { i++; j++; continue; }
+                if (++e > 1) return false;
+                if (a.length > b.length) i++; else if (a.length < b.length) j++; else { i++; j++; }
+            }
+            return e + (a.length - i) + (b.length - j) <= 1;
+        }
+        const tokHit = (t, arr) => arr.includes(t) || (t.length >= 5 && arr.some((x) => x.length >= 5 && lev1(t, x)));
+        function ruleScore(rule, text) {
+            const mt = toks(text), nt = ' ' + norm(text).replace(/\s+/g, ' ').trim() + ' ';
+            let best = 0, hits = 0, bestT = '';
+            (rule.triggers || []).forEach((tr) => {
+                const tt = toks(tr);
+                if (!tt.length) return;
+                const ph = ' ' + norm(tr).replace(/\s+/g, ' ').trim() + ' ';
+                let cov = nt.includes(ph) ? 1 : tt.filter((t) => tokHit(t, mt)).length / tt.length;
+                if (tt.length === 1 && cov > 0.85) cov = 0.85;     // one lone keyword is weaker evidence
+                if (cov >= 0.6) hits++;
+                if (cov > best) { best = cov; bestT = tr; }
+            });
+            if (hits > 1) best = Math.min(1, best + 0.1 * (hits - 1) + (best < 1 ? 0.1 : 0));
+            return { score: Math.round(best * 100), trigger: bestT };
+        }
+        function autoEval(text) {
+            const scores = (AR.rules || []).filter((r) => r.enabled !== false).map((r) => Object.assign({ r }, ruleScore(r, text))).sort((a, b) => b.score - a.score);
+            const nt = ' ' + norm(text).replace(/\s+/g, ' ').trim() + ' ';
+            const bad = String(AR.never || '').split(',').map((x) => norm(x).replace(/\s+/g, ' ').trim()).filter(Boolean).find((x) => nt.includes(' ' + x + ' '));
+            const best = scores[0], second = scores[1];
+            const out = { scores, best, second, decision: 'route', reason: '' };
+            if (REQ_RE.test(String(text).trim())) { out.decision = 'form'; out.reason = 'Plan request form'; return out; }
+            if (bad) { out.reason = 'Contains "' + bad + '"'; return out; }
+            if (!best) { out.reason = 'No rules yet'; return out; }
+            const thr = Number(best.r.threshold) > 0 ? Number(best.r.threshold) : AR.threshold;
+            if (best.score < thr) { out.reason = 'Best match ' + best.score + '% is under ' + thr + '%'; return out; }
+            const sthr = second ? (Number(second.r.threshold) > 0 ? Number(second.r.threshold) : AR.threshold) : 101;
+            if (AR.guard && second && second.score >= sthr && best.score - second.score < 10) { out.reason = 'Two rules match about equally (' + best.r.name + ' / ' + second.r.name + ')'; return out; }
+            out.decision = 'auto';
+            return out;
+        }
+        const arFill = (t, a) => String(t || '').replace(/\{name\}/g, ((a.firstName || a.name || '').trim() || 'there').split(' ')[0]).replace(/\{plan\}/g, tierOf(a));
+        const _arSeen = new Set();
+
+        // called for each new owner message: returns 'auto' when it will be answered, otherwise 'route' (needs you) or 'off'
+        function arHandle(id, m) {
+            if (!AR.enabled || _arSeen.has(id)) return 'off';
+            _arSeen.add(id);
+            const a = adminsMap[m.adminEmail] || {}, text = String(m.text || '').trim();
+            if (!text) { arLogAdd({ action: 'route', email: m.adminEmail, text: '[attachment]', reason: 'Attachment or poll, no text to read' }); return 'route'; }
+            const ev = autoEval(text);
+            if (ev.decision === 'form') {
+                if (AR.ackPlan && AR.ackText) { arSchedule(id, m, arFill(AR.ackText, a), { kind: 'ack', text, rule: 'Plan request', score: 100 }); }
+                return 'route';
+            }
+            if (ev.decision === 'auto') {
+                arSchedule(id, m, arFill(ev.best.r.reply, a), { kind: 'answer', text, rule: ev.best.r.name, score: ev.best.score });
+                return 'auto';
+            }
+            arLogAdd({ action: 'route', email: m.adminEmail, text, reason: ev.reason, rule: ev.best ? ev.best.r.name : '', score: ev.best ? ev.best.score : 0 });
+            if (AR.fallbackOn && AR.fallbackText) {
+                let fb = {}; try { fb = JSON.parse(localStorage.getItem('sa-ar-fb') || '{}'); } catch (e) {}
+                if (!(fb[m.adminEmail] && Date.now() - fb[m.adminEmail] < 30 * 60000)) {
+                    fb[m.adminEmail] = Date.now();
+                    try { localStorage.setItem('sa-ar-fb', JSON.stringify(fb)); } catch (e) {}
+                    arSchedule(id, m, arFill(AR.fallbackText, a), { kind: 'fallback', text, rule: '', score: 0 });
+                }
+            }
+            return 'route';
+        }
+        function arSchedule(id, m, reply, meta) {
+            setTimeout(() => arSend(id, m, reply, meta).catch((e) => console.error('auto-reply', e)), Math.max(0, Number(AR.delay) || 0) * 1000);
+        }
+        async function arSend(id, m, reply, meta) {
+            // never talk over a human: skip if you already answered this owner after their message
+            if (chanMsgs(m.adminEmail).some((x) => x.sender === 'super' && (x.timestamp || 0) >= (m.timestamp || 0))) return;
+            const docId = (meta.kind === 'answer' ? 'auto_' : meta.kind === 'ack' ? 'autoack_' : 'autofb_') + id;
+            await setDoc(doc(db, 'messages', docId), {
+                adminEmail: m.adminEmail, sender: 'super', senderName: 'Support', timestamp: Date.now(), text: reply,
+                auto: true, autoKind: meta.kind, ...(meta.kind === 'answer' ? { autoRule: meta.rule, autoScore: meta.score } : {}),
+                replyTo: { id, name: m.senderName || m.adminEmail, text: String(m.text || '').slice(0, 90) }
+            });
+            arLogAdd({ action: meta.kind === 'answer' ? 'auto' : 'fallback', email: m.adminEmail, text: meta.text, rule: meta.rule, score: meta.score });
+        }
+        window.arCatchUp = function() {
+            if (!AR.enabled) return;
+            const cut = Date.now() - 15 * 60000, done = new Set(arLogGet().map((x) => x.text + x.email));
+            Object.keys(adminsMap).forEach((em) => {
+                const L = chanMsgs(em), last = L[L.length - 1];
+                if (last && last.sender !== 'super' && (last.timestamp || 0) > cut && !done.has(String(last.text || '') + em) && !(last.auto)) arHandle(last.id, last);
+            });
+        };
+
+        // ----- settings screen -----
+        function arPaint(skipForm) {
+            const st = $('ar-status');
+            if (st) { st.textContent = AR.enabled ? 'On' : 'Off'; st.className = 'badge ' + (AR.enabled ? 'badge-active' : 'badge-pending'); }
+            if (!skipForm && $('ar-on')) {
+                $('ar-on').checked = !!AR.enabled; $('ar-thr').value = AR.threshold; $('ar-guard').checked = AR.guard !== false;
+                $('ar-delay').value = String(AR.delay); $('ar-never').value = AR.never || ''; $('ar-fb').checked = AR.fallbackOn !== false;
+                $('ar-fbt').value = AR.fallbackText || ''; $('ar-ack').checked = !!AR.ackPlan; $('ar-ackt').value = AR.ackText || '';
+            }
+            if ($('ar-thr-v')) $('ar-thr-v').textContent = AR.threshold + '%';
+            if ($('ar-src')) $('ar-src').innerHTML = arCloud ? '✓ Saved to the cloud, shared on every device.' : '⚠ Saved on this device only. To share it across devices, allow the super admin to read and write <code>superSettings</code> in your Firestore rules.';
+            const box = $('ar-rules');
+            if (box) {
+                const log = arLogGet();
+                box.innerHTML = (AR.rules || []).length ? AR.rules.map((r) => {
+                    const used = log.filter((x) => x.action === 'auto' && x.rule === r.name).length;
+                    return `<div class="rule ${r.enabled === false ? 'off' : ''}"><div class="top"><div><b>${esc(r.name)}</b> <span style="color:var(--text-muted);font-size:12px">· match ≥ ${Number(r.threshold) > 0 ? r.threshold : AR.threshold}%${used ? ' · used ' + used + '×' : ''}</span><div>${(r.triggers || []).map((t) => '<span class="trg">' + esc(t) + '</span>').join('')}</div></div>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="action-btn" onclick="arToggleRule(${ja(r.id)})">${r.enabled === false ? 'Turn on' : 'Turn off'}</button><button class="action-btn" onclick="arEdit(${ja(r.id)})">Edit</button><button class="action-btn" onclick="arDupRule(${ja(r.id)})">Duplicate</button><button class="action-btn danger" onclick="arDelRule(${ja(r.id)})">Delete</button></div></div>
+                        <div class="rp">${esc(r.reply)}</div></div>`;
+                }).join('') : '<div class="note-box">No rules yet. Tap <b>Add starter rules</b> for ready-made answers (pricing, free trial, download, password reset, upgrade, online store, printer), then edit them to your liking.</div>';
+            }
+            arPaintLog();
+        }
+        window.arSetting = function() {
+            AR.enabled = $('ar-on').checked; AR.threshold = Number($('ar-thr').value) || 75; AR.guard = $('ar-guard').checked;
+            AR.delay = Number($('ar-delay').value) || 0; AR.never = $('ar-never').value; AR.fallbackOn = $('ar-fb').checked;
+            AR.fallbackText = $('ar-fbt').value; AR.ackPlan = $('ar-ack').checked; AR.ackText = $('ar-ackt').value;
+            clearTimeout(arSetting.t); arSetting.t = setTimeout(arSave, 500);
+            arPaint(true); arTest();
+        };
+        window.arToggleRule = function(id) { const r = AR.rules.find((x) => x.id === id); if (r) { r.enabled = r.enabled === false; arSave(); } };
+        window.arDelRule = function(id) { if (confirm('Delete this rule?')) { AR.rules = AR.rules.filter((x) => x.id !== id); arSave(); } };
+        window.arDupRule = function(id) { const r = AR.rules.find((x) => x.id === id); if (r) { AR.rules.push(Object.assign({}, r, { id: uid(), name: r.name + ' (copy)' })); arSave(); } };
+        window.arEdit = function(id) {
+            const r = AR.rules.find((x) => x.id === id) || { id: '', name: '', triggers: [], reply: '', threshold: '', enabled: true };
+            $('rl-title').textContent = id ? 'Edit rule' : 'New rule';
+            $('rl-name').value = r.name; $('rl-trg').value = (r.triggers || []).join('\n'); $('rl-rep').value = r.reply;
+            $('rl-thr').value = r.threshold || ''; $('rl-on').checked = r.enabled !== false;
+            $('rule-modal').dataset.id = id || '';
+            $('rule-modal').style.display = 'flex';
+        };
+        window.arSaveRule = function() {
+            const name = $('rl-name').value.trim(), triggers = $('rl-trg').value.split('\n').map((x) => x.trim()).filter(Boolean), reply = $('rl-rep').value.trim();
+            if (!name || !triggers.length || !reply) { alert('Add a name, at least one phrase and the reply.'); return; }
+            const thr = Math.floor(Number($('rl-thr').value)) || '';
+            const id = $('rule-modal').dataset.id, obj = { id: id || uid(), name, triggers, reply, threshold: thr, enabled: $('rl-on').checked };
+            if (id) AR.rules = AR.rules.map((x) => x.id === id ? obj : x); else AR.rules.push(obj);
+            $('rule-modal').style.display = 'none';
+            arSave();
+        };
+        const STARTER = [
+            ['Pricing', ['how much is premium', 'price', 'pricing', 'magkano', 'plan price', 'how much is the plan'], 'Hi {name}! Our plans: Free ₱0, Partner 0.47% per completed sale, Premium ₱375/month (₱3,980 for 12 months + 3 months free), and Customize on quote. The Online Store add-on is ₱275/month. Full details: https://abande.site/jia-pos/home'],
+            ['Free trial and codes', ['free trial', 'trial code', 'TRIALON30', 'coupon code', 'promo code', 'redeem code'], 'Hi {name}! Every account gets a free 1-month Premium trial, one time. Open Settings in JIA POS, enter TRIALON30 under Coupon code, then tap Redeem.'],
+            ['Download and install', ['download the app', 'install', 'apk', 'windows version', 'where to download'], 'Hi {name}! You can download JIA POS for Android (APK) and Windows here: https://abande.site/jia-pos/home#downloads'],
+            ['Forgot password', ['forgot password', 'reset password', 'cannot login', 'cant log in', 'nakalimutan password'], 'Hi {name}! On the sign-in screen, choose the password reset option and answer your 3 security questions. If you are still locked out, reply here with your account email and we will help.'],
+            ['Upgrade or renew', ['upgrade', 'renew', 'extend premium', 'how to subscribe', 'avail premium'], 'Hi {name}! Tap your plan badge at the top of JIA POS, choose Premium and a term, then send the request. We will apply it here once confirmed. A 12-month term includes 3 extra months free.'],
+            ['Online store', ['online store', 'storefront', 'my own website', 'store link'], 'Hi {name}! The Online Store add-on is ₱275/month per store and syncs with your POS products and stock. Reply with the store name you would like and we will set it up.'],
+            ['Receipt printer', ['bluetooth printer', 'receipt printer', 'print receipt', '58mm', '80mm'], 'Hi {name}! Bluetooth receipt printing works on Android and Windows for Partner plans and above. Open Settings, then Receipt printer, and connect your 58mm or 80mm printer. The Free plan prints through the browser.']
+        ];
+        window.arStarter = function() {
+            const have = new Set(AR.rules.map((r) => r.name));
+            let n = 0;
+            STARTER.forEach((s) => { if (!have.has(s[0])) { AR.rules.push({ id: uid(), name: s[0], triggers: s[1], reply: s[2], threshold: '', enabled: true }); n++; } });
+            if (!n) alert('The starter rules are already added.');
+            arSave();
+        };
+        window.arTest = function() {
+            const t = $('ar-test') ? $('ar-test').value.trim() : '', out = $('ar-test-out');
+            if (!out) return;
+            if (!t) { out.innerHTML = ''; return; }
+            const ev = autoEval(t);
+            const thr = ev.best && Number(ev.best.r.threshold) > 0 ? Number(ev.best.r.threshold) : AR.threshold;
+            out.innerHTML = (ev.scores.length ? '<div class="tres">' + ev.scores.map((s) => `<div>${esc(s.r.name)}<div class="bar"><i class="${s.score >= (Number(s.r.threshold) > 0 ? Number(s.r.threshold) : AR.threshold) ? 'ok' : ''}" style="width:${s.score}%"></i></div></div><b style="text-align:right">${s.score}%</b>`).join('') + '</div>' : '<p class="hintline">No rules to test yet.</p>') +
+                `<div class="verdict ${ev.decision === 'auto' ? 'auto' : 'route'}">${ev.decision === 'auto' ? '✓ Would auto-reply with “' + esc(ev.best.r.name) + '” (' + ev.best.score + '% ≥ ' + thr + '%)' : ev.decision === 'form' ? 'Plan request form: goes to Plan Requests' + (AR.ackPlan ? ' (with a short acknowledgement)' : '') : '→ Would route to you. ' + esc(ev.reason)}</div>`;
+        };
 
         // Utilities & Permanent Deletion
         const fmsg = e => {
@@ -2853,16 +3361,25 @@
             </div>
         </div>
 
-        <div id="stats-bar" class="stats"></div>
-
-        <div class="nav-bar" role="tablist">
-            <button type="button" class="nav-tab active" data-tab="owners" onclick="switchTab('owners')">
-                Owners &amp; Stores
-            </button>
-            <button type="button" class="nav-tab" data-tab="coupons" onclick="switchTab('coupons')">
-                Premium Coupons
-            </button>
+                <div class="nav-bar" role="tablist">
+            <button type="button" class="nav-tab active" data-tab="overview" onclick="switchTab('overview')">Overview <span class="cnt" id="nav-ov"></span></button>
+            <button type="button" class="nav-tab" data-tab="owners" onclick="switchTab('owners')">Owners &amp; Stores</button>
+            <button type="button" class="nav-tab" data-tab="requests" onclick="switchTab('requests')">Plan Requests <span class="cnt" id="nav-req"></span></button>
+            <button type="button" class="nav-tab" data-tab="autoreply" onclick="switchTab('autoreply')">Auto-reply <span class="dot" id="nav-ar"></span></button>
+            <button type="button" class="nav-tab" data-tab="coupons" onclick="switchTab('coupons')">Coupons</button>
         </div>
+
+        <!-- Overview -->
+        <section id="panel-overview" class="section-panel active">
+            <div class="section-head"><h2>What needs you today</h2></div>
+            <div id="ov-queue" class="ov-grid"></div>
+            <div id="stats-bar" class="stats"></div>
+            <h3 class="sub-h">Plans and stores ending within 7 days</h3>
+            <div class="table-wrap"><table class="store-table"><thead><tr><th>Owner</th><th>What ends</th><th>When</th><th>Actions</th></tr></thead><tbody id="ov-expiring"></tbody></table></div>
+            <h3 class="sub-h">Latest auto-reply activity <button class="action-btn ghost" onclick="switchTab('autoreply')">Open settings</button></h3>
+            <div class="table-wrap"><table class="store-table"><tbody id="ov-activity"></tbody></table></div>
+        </section>
+
 
         <!-- Owners & Stores Section -->
         <section id="panel-owners" class="section-panel active">
@@ -2870,7 +3387,7 @@
                 <h2>Registered Owner Accounts &amp; Stores</h2>
                 <div class="toolbar">
                     <input type="search" id="owner-search" class="search-box" placeholder="Search owner, email, store, key..." oninput="renderCombinedTable()">
-                    <select id="owner-filter" class="filter-select" onchange="renderCombinedTable()">
+                    <select id="owner-filter" class="filter-select" style="display:none" onchange="renderCombinedTable()">
                         <option value="all">All accounts</option>
                         <option value="live">Store live</option>
                         <option value="requested">Store requested</option>
@@ -2882,6 +3399,15 @@
                 </div>
             </div>
 
+            <div class="chips-row" id="owner-chips">
+                <button class="chip on" data-f="all" onclick="setOwnerFilter('all')">All</button>
+                <button class="chip" data-f="pending" onclick="setOwnerFilter('pending')">Pending approval</button>
+                <button class="chip" data-f="requested" onclick="setOwnerFilter('requested')">Store requested</button>
+                <button class="chip" data-f="live" onclick="setOwnerFilter('live')">Store live</button>
+                <button class="chip" data-f="premium" onclick="setOwnerFilter('premium')">Paid plan</button>
+                <button class="chip" data-f="approved" onclick="setOwnerFilter('approved')">Approved</button>
+                <button class="chip" data-f="suspended" onclick="setOwnerFilter('suspended')">Suspended</button>
+            </div>
             <div class="table-wrap">
                 <table class="store-table">
                     <thead>
@@ -2898,12 +3424,63 @@
             </div>
         </section>
 
+        <!-- Plan requests -->
+        <section id="panel-requests" class="section-panel">
+            <div class="section-head"><h2>Plan requests from owners</h2></div>
+            <p style="color:var(--text-muted);font-size:13px;margin:0 0 12px">Requests sent from the POS plan badge (and from the home page choice) land here. <b>Apply</b> opens the plan editor already filled in with the plan, term, price and free bonus months.</p>
+            <div class="chips-row" id="req-chips">
+                <button class="chip on" data-f="pending" onclick="setReqFilter('pending')">Pending</button>
+                <button class="chip" data-f="done" onclick="setReqFilter('done')">Handled</button>
+                <button class="chip" data-f="all" onclick="setReqFilter('all')">All</button>
+            </div>
+            <div class="table-wrap"><table class="store-table"><thead><tr><th>Owner</th><th>Request</th><th>Received</th><th>Current plan</th><th>Actions</th></tr></thead><tbody id="req-list"></tbody></table></div>
+        </section>
+
+        <!-- Auto-reply -->
+        <section id="panel-autoreply" class="section-panel">
+            <div class="section-head"><h2>Auto-reply</h2><div class="toolbar"><span id="ar-status" class="badge badge-pending">Off</span></div></div>
+            <div class="note-box warn">Auto-replies are sent by this panel, so it must stay open (a tab or the installed app) for them to go out. Messages that arrive while it is closed are not answered automatically.</div>
+            <div class="ar-grid">
+                <div class="panel-box fld">
+                    <h3>Settings</h3>
+                    <label class="row-sw"><input type="checkbox" id="ar-on" onchange="arSetting()"> Turn auto-reply on</label>
+                    <label>Send an auto-reply only when the match is at least <b id="ar-thr-v">75%</b></label>
+                    <input type="range" id="ar-thr" min="40" max="100" step="5" value="75" oninput="arSetting()">
+                    <p class="hintline">Higher is safer: fewer auto-replies, more chats routed to you. Each rule can have its own value.</p>
+                    <label class="row-sw" style="margin-top:12px"><input type="checkbox" id="ar-guard" onchange="arSetting()"> If two rules match about equally, send it to me instead</label>
+                    <label>Wait before replying</label>
+                    <select id="ar-delay" onchange="arSetting()"><option value="0">Right away</option><option value="3">3 seconds</option><option value="10">10 seconds</option><option value="30">30 seconds</option></select>
+                    <label>Never auto-reply when the message contains (comma separated)</label>
+                    <textarea id="ar-never" oninput="arSetting()"></textarea>
+                    <label class="row-sw" style="margin-top:12px"><input type="checkbox" id="ar-fb" onchange="arSetting()"> When it is routed to me, tell the owner it was passed on</label>
+                    <textarea id="ar-fbt" oninput="arSetting()"></textarea>
+                    <label class="row-sw" style="margin-top:12px"><input type="checkbox" id="ar-ack" onchange="arSetting()"> Acknowledge plan requests sent from the POS</label>
+                    <textarea id="ar-ackt" oninput="arSetting()"></textarea>
+                    <p class="hintline" id="ar-src"></p>
+                </div>
+                <div class="panel-box fld">
+                    <h3>Test a message</h3>
+                    <p class="hintline" style="margin-top:0">Type what an owner might write. You will see the match for every rule and what would happen.</p>
+                    <textarea id="ar-test" oninput="arTest()" placeholder="e.g. magkano po ang premium?"></textarea>
+                    <div id="ar-test-out"></div>
+                </div>
+            </div>
+            <div class="section-head" style="margin-top:20px"><h2>Rules</h2>
+                <div class="toolbar"><button class="action-btn" onclick="arStarter()">Add starter rules</button><button class="action-btn" style="background:var(--accent-color);border-color:var(--accent-color)" onclick="arEdit('')">+ Add rule</button></div>
+            </div>
+            <div id="ar-rules"></div>
+            <div class="section-head" style="margin-top:20px"><h2>Recent activity</h2><div class="toolbar"><button class="action-btn ghost" onclick="arClearLog()">Clear</button></div></div>
+            <div class="table-wrap"><table class="store-table"><thead><tr><th>When</th><th>Owner</th><th>Message</th><th>Result</th><th></th></tr></thead><tbody id="ar-log"></tbody></table></div>
+        </section>
+
+
         <!-- Coupons Section -->
         <section id="panel-coupons" class="section-panel">
             <div class="section-head">
                 <h2>Premium Coupons</h2>
                 <div class="toolbar">
                     <input type="search" id="coupon-search" class="search-box" placeholder="Search coupon code..." oninput="renderCoupons()">
+                    <button type="button" class="action-btn" onclick="createTrialCoupon()" title="Creates the TRIALON30 code used by the POS: 30 days Premium, once per account">Create TRIALON30</button>
                 </div>
             </div>
             <p style="color:var(--text-muted);font-size:13px;margin:0 0 14px">
@@ -3020,32 +3597,62 @@
 </div>
 
 <!-- Premium Modal -->
+<!-- Plan & capability modal -->
 <div id="prem-modal" class="modal">
-    <div class="modal-content" style="max-width:460px">
+    <div class="modal-content" style="max-width:520px">
         <h3 id="pm-title">Plan</h3>
         <p id="pm-cur" style="color:var(--text-muted);font-size:13px"></p>
+        <div id="pm-req" class="note-box" style="display:none"></div>
         <div class="plans" id="pm-plans">
-            <button type="button" class="plan-opt" data-p="Free" onclick="pickPlan('Free')"><b>Free</b><small>Core POS, no paid features</small></button>
-            <button type="button" class="plan-opt" data-p="Partner" onclick="pickPlan('Partner')"><b>Partner</b><small>Paid plan for partner businesses</small></button>
-            <button type="button" class="plan-opt" data-p="Premium" onclick="pickPlan('Premium')"><b>Premium</b><small>Payroll, device lock, chat extras</small></button>
-            <button type="button" class="plan-opt" data-p="Customize" onclick="pickPlan('Customize')"><b>Customize</b><small>Tailored plan, set by agreement</small></button>
+            <button type="button" class="plan-opt" data-p="Free" onclick="pickPlan('Free')"><b>Free</b><small>1 business, 2 employees, 50 products</small></button>
+            <button type="button" class="plan-opt" data-p="Partner" onclick="pickPlan('Partner')"><b>Partner</b><small>2 businesses, 5 employees, 100 products</small></button>
+            <button type="button" class="plan-opt" data-p="Premium" onclick="pickPlan('Premium')"><b>Premium</b><small>5 businesses, 15 employees, 300 products</small></button>
+            <button type="button" class="plan-opt" data-p="Customize" onclick="pickPlan('Customize')"><b>Customize</b><small>You set every limit below</small></button>
+        </div>
+        <div id="pm-cap" style="display:none">
+            <div class="cap-grid">
+                <div><label>Businesses</label><input type="number" id="pm-c-biz" min="1" placeholder="unlimited"></div>
+                <div><label>Branches in total</label><input type="number" id="pm-c-br" min="1" placeholder="unlimited"></div>
+                <div><label>Branches per business</label><input type="number" id="pm-c-brEach" min="1" placeholder="unlimited"></div>
+                <div><label>Employees</label><input type="number" id="pm-c-emp" min="1" placeholder="unlimited"></div>
+                <div><label>Products</label><input type="number" id="pm-c-prod" min="1" placeholder="unlimited"></div>
+            </div>
+            <div class="qk"><button type="button" class="action-btn" onclick="capPreset('premium')">Start from Premium limits</button><button type="button" class="action-btn" onclick="capPreset('open')">Unlimited</button></div>
+            <p class="hintline">Blank means no limit. Customize includes every Premium feature. The owner's app picks these limits up within seconds; existing data is never deleted.</p>
         </div>
         <div id="pm-term">
-            <div class="form-group" style="margin-top:12px">
-                <label>Plan expires on</label>
-                <input type="datetime-local" id="pm-until">
-            </div>
+            <div class="form-group" style="margin-top:12px"><label>Plan expires on</label><input type="datetime-local" id="pm-until"></div>
             <div class="qk">
-                <button class="action-btn" onclick="premAdd(7)">+7 days</button>
-                <button class="action-btn" onclick="premAdd(30)">+30 days</button>
-                <button class="action-btn" onclick="premAdd(90)">+90 days</button>
-                <button class="action-btn" onclick="premAdd(365)">+1 year</button>
+                <button class="action-btn" onclick="premAdd(8)">+8 days</button>
+                <button class="action-btn" onclick="premAddMonths(1)">+1 month</button>
+                <button class="action-btn" onclick="premAddMonths(3)">+3 months</button>
+                <button class="action-btn" onclick="premAddMonths(15)" title="12 months paid + 3 months free">+12 mo + 3 free</button>
             </div>
         </div>
-        <button class="btn" onclick="savePrem()">Save plan</button>
+        <button class="btn" style="margin-top:14px" onclick="savePrem()">Save plan</button>
         <button class="action-btn ghost" style="width:100%;margin-top:10px" onclick="closePremModal()">Cancel</button>
     </div>
 </div>
+
+
+
+<!-- Auto-reply rule modal -->
+<div id="rule-modal" class="modal">
+    <div class="modal-content" style="max-width:520px">
+        <h3 id="rl-title">Rule</h3>
+        <div class="form-group" style="margin-top:12px"><label>Rule name</label><input type="text" id="rl-name" maxlength="50" placeholder="e.g. Pricing questions"></div>
+        <div class="form-group"><label>What owners might say (one phrase per line)</label><textarea id="rl-trg" rows="6" placeholder="how much is premium&#10;price&#10;magkano"></textarea>
+            <small style="color:var(--text-muted)">The match is how much of a phrase appears in the message (small typos allowed). Two or more phrases matching raises the percentage.</small></div>
+        <div class="form-group"><label>Reply to send</label><textarea id="rl-rep" rows="6" placeholder="Hi {name}, ..."></textarea>
+            <small style="color:var(--text-muted)">You can use {name} and {plan}.</small></div>
+        <div class="form-group"><label>Minimum match for this rule (blank = use the general setting)</label><input type="number" id="rl-thr" min="40" max="100" placeholder="e.g. 80"></div>
+        <label class="row-sw" style="display:flex;gap:8px;align-items:center;margin-bottom:14px"><input type="checkbox" id="rl-on" checked style="width:auto"> Rule is on</label>
+        <button class="btn" onclick="arSaveRule()">Save rule</button>
+        <button class="action-btn ghost" style="width:100%;margin-top:10px" onclick="document.getElementById('rule-modal').style.display='none'">Cancel</button>
+    </div>
+</div>
+
+
 
 <!-- Poll Modal -->
 <div id="poll-modal" class="modal">
@@ -3106,6 +3713,12 @@
     <div id="chat-inbox">
         <div class="inbox-search-wrap">
             <input type="search" class="inbox-search" id="inbox-search" placeholder="Search owner or conversation..." oninput="saFilterInbox(this.value)">
+        </div>
+        <div class="inbox-chips" id="inbox-chips">
+            <button class="chip on" data-m="all" onclick="saInboxMode('all')">All</button>
+            <button class="chip" data-m="needs" onclick="saInboxMode('needs')">Needs you</button>
+            <button class="chip" data-m="auto" onclick="saInboxMode('auto')">Auto-answered</button>
+            <button class="chip" data-m="unread" onclick="saInboxMode('unread')">Unread</button>
         </div>
         <div id="inbox-list"></div>
     </div>
