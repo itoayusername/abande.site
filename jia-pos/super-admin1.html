@@ -1213,7 +1213,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
         import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, EmailAuthProvider, reauthenticateWithCredential } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
-        import { getFirestore, collection, onSnapshot, doc, updateDoc, setDoc, getDoc, serverTimestamp, addDoc, query, where, deleteDoc, getDocs, writeBatch, limit, getCountFromServer, runTransaction } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+        import { getFirestore, collection, onSnapshot, doc, updateDoc, setDoc, getDoc, serverTimestamp, addDoc, query, where, deleteDoc, getDocs, writeBatch, limit, orderBy, getCountFromServer, runTransaction } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyBT8q7UuCQ-Rcm1uDXAVrBVMO5GC_7NHxI",
@@ -2445,6 +2445,7 @@
                     if (c.type !== 'added' || _seenMsg.has(c.doc.id)) return;
                     _seenMsg.add(c.doc.id);
                     const m = c.doc.data();
+                    if (!first && m.sender === 'super' && !m.auto && !m.room) arLearn({ ...m, id: c.doc.id }).catch((e) => console.error('learn', e));
                     if (first || m.sender === 'super' || (m.recipient !== 'super-admin' && m.room !== 'central')) return;
                     let routed = false;
                     if (!m.room) {
@@ -2647,32 +2648,78 @@
         try { Object.assign(AR, JSON.parse(localStorage.getItem(AR_KEY) || '{}')); } catch (e) {}
         const uid = () => 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
+        let LEARNED = [], cloudLog = [], arDirty = false, arLoaded = false, arMsg = '';
+        const arCol = (n) => collection(db, 'superSettings', 'autoReply', n);
         function watchAutoCfg() {
             onSnapshot(doc(db, 'superSettings', 'autoReply'), (sn) => {
+                arLoaded = true;
                 if (sn.exists()) {
-                    AR = Object.assign(JSON.parse(JSON.stringify(AR_DEFAULT)), sn.data());
+                    const next = Object.assign(JSON.parse(JSON.stringify(AR_DEFAULT)), sn.data());
+                    // keep what you are still editing; only take rule changes from other devices
+                    if (arDirty) AR.rules = next.rules; else AR = next;
                     arCloud = true;
                     try { localStorage.setItem(AR_KEY, JSON.stringify(AR)); } catch (e) {}
-                    const f = document.activeElement;
-                    if (!(f && f.closest && f.closest('#panel-autoreply'))) arPaint();
+                    arPaint(arDirty);
                     renderSide();
-                } else { arCloud = false; arPaint(); }
-            }, () => { arCloud = false; arPaint(); });
+                } else { arCloud = false; arPaint(arDirty); }
+            }, () => { arCloud = false; arPaint(arDirty); });
+            onSnapshot(arCol('learned'), (sn) => {
+                LEARNED = sn.docs.map((d) => ({ ...d.data(), id: d.id })).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+                arPaint(true); arTest();
+            }, (e) => console.error('learned', e.code));
+            onSnapshot(query(arCol('log'), orderBy('ts', 'desc'), limit(80)), (sn) => {
+                cloudLog = sn.docs.map((d) => d.data()); renderSide(); arPaintLog();
+            }, (e) => console.error('ar log', e.code));
         }
         async function arSave() {
+            if (!arLoaded) { arMsg = 'Still loading your saved setup. Try again in a moment.'; arPaintSave(); return; }
             try { localStorage.setItem(AR_KEY, JSON.stringify(AR)); } catch (e) {}
-            try { await setDoc(doc(db, 'superSettings', 'autoReply'), AR); arCloud = true; }
-            catch (e) { arCloud = false; }
+            arMsg = 'Saving…'; arPaintSave();
+            try {
+                await setDoc(doc(db, 'superSettings', 'autoReply'), AR);
+                arCloud = true; arDirty = false; arMsg = 'Saved. All your devices and the server now use this setup.';
+            } catch (e) { arCloud = false; arMsg = 'Not saved to the cloud (' + (e.code || 'error') + '). Check your Firestore rules, then press Save again.'; }
             arPaint(true);
             renderSide();
         }
-        const arLogGet = () => { try { return JSON.parse(localStorage.getItem(ARLOG_KEY) || '[]'); } catch (e) { return []; } };
-        function arLogAdd(x) {
-            const L = arLogGet(); L.unshift(Object.assign({ ts: Date.now() }, x));
+        window.arSaveNow = arSave;
+        function arPaintSave() {
+            const b = $('ar-save'); if (b) { b.disabled = !arDirty && arCloud; b.textContent = arDirty || !arCloud ? 'Save changes' : 'Saved'; }
+            const m = $('ar-save-msg'); if (m) m.textContent = arMsg || (arDirty ? 'You have unsaved changes.' : '');
+        }
+        window.addEventListener('beforeunload', (e) => { if (arDirty) { e.preventDefault(); e.returnValue = ''; } });
+        const arLogGet = () => cloudLog.length ? cloudLog : (() => { try { return JSON.parse(localStorage.getItem(ARLOG_KEY) || '[]'); } catch (e) { return []; } })();
+        function arLogAdd(x, id) {
+            const row = Object.assign({ ts: Date.now() }, x), L = arLogGet().slice(); L.unshift(row);
             try { localStorage.setItem(ARLOG_KEY, JSON.stringify(L.slice(0, 80))); } catch (e) {}
+            if (id) setDoc(doc(arCol('log'), id + '_' + row.action), row).catch((e) => console.error('ar log', e.code));
             renderSide(); arPaintLog();
         }
-        window.arClearLog = function() { try { localStorage.removeItem(ARLOG_KEY); } catch (e) {} arPaintLog(); renderSide(); };
+        window.arClearLog = async function() {
+            try { localStorage.removeItem(ARLOG_KEY); (await getDocs(arCol('log'))).forEach((d) => deleteDoc(d.ref)); } catch (e) { console.error(e); }
+            cloudLog = []; arPaintLog(); renderSide();
+        };
+        // records your manual answer (the server does the same; the reply id stops double counting)
+        async function arLearn(reply) {
+            const hist = chanMsgs(reply.adminEmail), q = questionFor(hist, reply);
+            if (!q) return;
+            const e = learnEntry(AR, LEARNED, q, reply, (adminsMap[reply.adminEmail] || {}).firstName);
+            if (e) await setDoc(doc(arCol('learned'), e.id), e);
+        }
+        window.arApprove = (id) => { const l = LEARNED.find((x) => x.id === id); if (l) updateDoc(doc(arCol('learned'), id), { approved: !l.approved }).catch((e) => alert(fmsg(e))); };
+        window.arForget = (id) => { if (confirm('Delete this learned answer?')) deleteDoc(doc(arCol('learned'), id)).catch((e) => alert(fmsg(e))); };
+        window.arToRule = (id) => {
+            const l = LEARNED.find((x) => x.id === id); if (!l) return;
+            arEdit('');
+            $('rl-name').value = String(l.triggers[0]).slice(0, 50); $('rl-trg').value = l.triggers.join('\n'); $('rl-rep').value = l.reply;
+            $('rule-modal').dataset.learned = id;
+        };
+        function arPaintLearned() {
+            const box = $('ar-learned'); if (!box) return;
+            box.innerHTML = LEARNED.length ? LEARNED.map((l) => `<div class="rule ${l.approved ? '' : 'off'}"><div class="top"><div><b>${l.approved ? 'In use' : 'Waiting for your approval'}</b> <span style="color:var(--text-muted);font-size:12px">· you gave this answer ${l.confirms || 1}×</span><div>${(l.triggers || []).map((t) => '<span class="trg">' + esc(t) + '</span>').join('')}</div></div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="action-btn" onclick="arApprove(${ja(l.id)})">${l.approved ? 'Stop using' : 'Approve'}</button><button class="action-btn" onclick="arToRule(${ja(l.id)})">Edit as rule</button><button class="action-btn danger" onclick="arForget(${ja(l.id)})">Delete</button></div></div>
+                <div class="rp">${esc(l.reply)}</div></div>`).join('') : '<div class="note-box">Nothing learned yet. Answer an owner in chat and the question and your reply show up here.</div>';
+        }
         function arLogRow(x) {
             const res = x.action === 'auto'
                 ? `<span class="badge badge-active">Auto-replied</span><div style="font-size:12px;color:var(--text-muted);margin-top:3px">${esc(x.rule || '')} · ${x.score}%</div>`
@@ -2685,6 +2732,7 @@
         // matching: how much of each phrase shows up in the message (typos of one letter allowed)
         const STOP = new Set('a an the is are was were be to of for in on at and or but with my our your i we you it this that can could would please pls po ng ang mga sa na ko ako namin kayo mo lang din ba yung may ito yan'.split(' '));
         const norm = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ');
+        const flat = (s) => norm(s).replace(/\s+/g, ' ').trim();
         const stem = (w) => w.length > 4 ? w.replace(/(ing|ed|es|s)$/, '') : w;
         const toks = (s) => norm(s).split(/\s+/).filter((w) => w && !STOP.has(w)).map(stem);
         function lev1(a, b) {
@@ -2700,13 +2748,12 @@
         }
         const tokHit = (t, arr) => arr.includes(t) || (t.length >= 5 && arr.some((x) => x.length >= 5 && lev1(t, x)));
         function ruleScore(rule, text) {
-            const mt = toks(text), nt = ' ' + norm(text).replace(/\s+/g, ' ').trim() + ' ';
+            const mt = toks(text), nt = ' ' + flat(text) + ' ';
             let best = 0, hits = 0, bestT = '';
             (rule.triggers || []).forEach((tr) => {
                 const tt = toks(tr);
                 if (!tt.length) return;
-                const ph = ' ' + norm(tr).replace(/\s+/g, ' ').trim() + ' ';
-                let cov = nt.includes(ph) ? 1 : tt.filter((t) => tokHit(t, mt)).length / tt.length;
+                let cov = nt.includes(' ' + flat(tr) + ' ') ? 1 : tt.filter((t) => tokHit(t, mt)).length / tt.length;
                 if (tt.length === 1 && cov > 0.85) cov = 0.85;     // one lone keyword is weaker evidence
                 if (cov >= 0.6) hits++;
                 if (cov > best) { best = cov; bestT = tr; }
@@ -2714,22 +2761,59 @@
             if (hits > 1) best = Math.min(1, best + 0.1 * (hits - 1) + (best < 1 ? 0.1 : 0));
             return { score: Math.round(best * 100), trigger: bestT };
         }
-        function autoEval(text) {
-            const scores = (AR.rules || []).filter((r) => r.enabled !== false).map((r) => Object.assign({ r }, ruleScore(r, text))).sort((a, b) => b.score - a.score);
-            const nt = ' ' + norm(text).replace(/\s+/g, ' ').trim() + ' ';
-            const bad = String(AR.never || '').split(',').map((x) => norm(x).replace(/\s+/g, ' ').trim()).filter(Boolean).find((x) => nt.includes(' ' + x + ' '));
-            const best = scores[0], second = scores[1];
+        const REQ_FORM = /^(Plan request: \w+ plan|PLAN CANCELLATION REQUEST|Online store add-on request|Premium online store request)/i;
+        const thrOf = (cfg, r) => Number(r.threshold) > 0 ? Number(r.threshold) : cfg.threshold;
+        // your rules plus the approved learned answers (learned ones need at least 80%)
+        const allRules = (cfg, learned) => (cfg.rules || []).concat((learned || []).filter((l) => l.approved).map((l) => ({
+            id: l.id, name: 'Learned: ' + String((l.triggers || [''])[0]).slice(0, 40), triggers: l.triggers, reply: l.reply, threshold: Math.max(80, cfg.threshold)
+        })));
+        function evaluate(cfg, learned, text) {
+            const scores = allRules(cfg, learned).filter((r) => r.enabled !== false).map((r) => Object.assign({ r }, ruleScore(r, text))).sort((a, b) => b.score - a.score);
+            const nt = ' ' + flat(text) + ' ';
+            const bad = String(cfg.never || '').split(',').map(flat).filter(Boolean).find((x) => nt.includes(' ' + x + ' '));
+            const best = scores[0], second = best && scores.slice(1).find((s) => s.r.reply !== best.r.reply);
             const out = { scores, best, second, decision: 'route', reason: '' };
-            if (REQ_RE.test(String(text).trim())) { out.decision = 'form'; out.reason = 'Plan request form'; return out; }
+            if (REQ_FORM.test(String(text).trim())) { out.decision = 'form'; out.reason = 'Plan request form'; return out; }
             if (bad) { out.reason = 'Contains "' + bad + '"'; return out; }
             if (!best) { out.reason = 'No rules yet'; return out; }
-            const thr = Number(best.r.threshold) > 0 ? Number(best.r.threshold) : AR.threshold;
+            const thr = thrOf(cfg, best.r);
             if (best.score < thr) { out.reason = 'Best match ' + best.score + '% is under ' + thr + '%'; return out; }
-            const sthr = second ? (Number(second.r.threshold) > 0 ? Number(second.r.threshold) : AR.threshold) : 101;
-            if (AR.guard && second && second.score >= sthr && best.score - second.score < 10) { out.reason = 'Two rules match about equally (' + best.r.name + ' / ' + second.r.name + ')'; return out; }
+            if (cfg.guard && second && second.score >= thrOf(cfg, second.r) && best.score - second.score < 10) { out.reason = 'Two rules match about equally (' + best.r.name + ' / ' + second.r.name + ')'; return out; }
             out.decision = 'auto';
             return out;
         }
+        // The owner's question that a manual reply answers (null for follow-ups and announcements)
+        function questionFor(history, reply) {
+            if (reply.sender !== 'super' || reply.auto || reply.room || !reply.text) return null;
+            const before = history.filter((x) => !x.room && x.id !== reply.id && (x.timestamp || 0) < reply.timestamp && !(x.sender === 'super' && x.auto))
+                .sort((a, b) => a.timestamp - b.timestamp);
+            const q = before[before.length - 1];
+            if (!q || q.sender === 'super' || !q.text || reply.timestamp - q.timestamp > 48 * 3600000) return null;
+            if (REQ_FORM.test(q.text.trim()) || toks(q.text).length < 2 || q.text.length > 300) return null;
+            return q;
+        }
+        // Folds one question + your answer into the learned list. Returns the entry to store, or null.
+        function learnEntry(cfg, learned, q, reply, firstName) {
+            if (learned.some((l) => (l.sources || []).includes(reply.id))) return null;
+            let answer = reply.text.trim();
+            const nm = String(firstName || '').trim().split(' ')[0];
+            if (nm.length > 2) answer = answer.replace(new RegExp('\\b' + nm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'gi'), '{name}');
+            if (answer.length < 15) return null;
+            // anything that looks private always waits for your approval
+            const risky = /password|otp|\bpin\b|@|\d{6,}/i.test(answer);
+            const approved = !!cfg.autoApprove && !risky;
+            const near = learned.map((l) => ({ l, s: ruleScore(l, q.text).score })).filter((x) => x.s >= 80).sort((a, b) => b.s - a.s)[0];
+            if (!near) return { id: q.id, triggers: [q.text.trim()], reply: answer, approved, confirms: 1, sources: [reply.id], updatedAt: reply.timestamp };
+            const l = near.l, same = flat(l.reply) === flat(answer);
+            return Object.assign({}, l, {
+                triggers: l.triggers.some((t) => flat(t) === flat(q.text)) ? l.triggers : l.triggers.concat(q.text.trim()).slice(-20),
+                reply: answer,
+                approved: same ? (l.approved || approved) : approved,      // a changed answer needs approval again
+                confirms: same ? (l.confirms || 1) + 1 : 1,
+                sources: (l.sources || []).concat(reply.id).slice(-30), updatedAt: reply.timestamp
+            });
+        }
+        const autoEval = (text) => evaluate(AR, LEARNED, text);
         const arFill = (t, a) => String(t || '').replace(/\{name\}/g, ((a.firstName || a.name || '').trim() || 'there').split(' ')[0]).replace(/\{plan\}/g, tierOf(a));
         const _arSeen = new Set();
 
@@ -2738,7 +2822,7 @@
             if (!AR.enabled || _arSeen.has(id)) return 'off';
             _arSeen.add(id);
             const a = adminsMap[m.adminEmail] || {}, text = String(m.text || '').trim();
-            if (!text) { arLogAdd({ action: 'route', email: m.adminEmail, text: '[attachment]', reason: 'Attachment or poll, no text to read' }); return 'route'; }
+            if (!text) { arLogAdd({ action: 'route', email: m.adminEmail, text: '[attachment]', reason: 'Attachment or poll, no text to read' }, id); return 'route'; }
             const ev = autoEval(text);
             if (ev.decision === 'form') {
                 if (AR.ackPlan && AR.ackText) { arSchedule(id, m, arFill(AR.ackText, a), { kind: 'ack', text, rule: 'Plan request', score: 100 }); }
@@ -2748,19 +2832,17 @@
                 arSchedule(id, m, arFill(ev.best.r.reply, a), { kind: 'answer', text, rule: ev.best.r.name, score: ev.best.score });
                 return 'auto';
             }
-            arLogAdd({ action: 'route', email: m.adminEmail, text, reason: ev.reason, rule: ev.best ? ev.best.r.name : '', score: ev.best ? ev.best.score : 0 });
+            arLogAdd({ action: 'route', email: m.adminEmail, text, reason: ev.reason, rule: ev.best ? ev.best.r.name : '', score: ev.best ? ev.best.score : 0 }, id);
             if (AR.fallbackOn && AR.fallbackText) {
-                let fb = {}; try { fb = JSON.parse(localStorage.getItem('sa-ar-fb') || '{}'); } catch (e) {}
-                if (!(fb[m.adminEmail] && Date.now() - fb[m.adminEmail] < 30 * 60000)) {
-                    fb[m.adminEmail] = Date.now();
-                    try { localStorage.setItem('sa-ar-fb', JSON.stringify(fb)); } catch (e) {}
+                // at most one "passed on" note per owner every 30 minutes
+                if (!chanMsgs(m.adminEmail).some((x) => x.autoKind === 'fallback' && Date.now() - x.timestamp < 30 * 60000)) {
                     arSchedule(id, m, arFill(AR.fallbackText, a), { kind: 'fallback', text, rule: '', score: 0 });
                 }
             }
             return 'route';
         }
         function arSchedule(id, m, reply, meta) {
-            setTimeout(() => arSend(id, m, reply, meta).catch((e) => console.error('auto-reply', e)), Math.max(0, Number(AR.delay) || 0) * 1000);
+            setTimeout(() => arSend(id, m, reply, meta).catch((e) => console.error('auto-reply', e)), (Math.max(0, Number(AR.delay) || 0) + (_allMsgs.some((x) => x.server) ? 25 : 0)) * 1000);   // give the server the first go
         }
         async function arSend(id, m, reply, meta) {
             // never talk over a human: skip if you already answered this owner after their message
@@ -2771,7 +2853,7 @@
                 auto: true, autoKind: meta.kind, ...(meta.kind === 'answer' ? { autoRule: meta.rule, autoScore: meta.score } : {}),
                 replyTo: { id, name: m.senderName || m.adminEmail, text: String(m.text || '').slice(0, 90) }
             });
-            arLogAdd({ action: meta.kind === 'answer' ? 'auto' : 'fallback', email: m.adminEmail, text: meta.text, rule: meta.rule, score: meta.score });
+            arLogAdd({ action: meta.kind === 'answer' ? 'auto' : 'fallback', email: m.adminEmail, text: meta.text, rule: meta.rule, score: meta.score }, id);
         }
         window.arCatchUp = function() {
             if (!AR.enabled) return;
@@ -2789,10 +2871,11 @@
             if (!skipForm && $('ar-on')) {
                 $('ar-on').checked = !!AR.enabled; $('ar-thr').value = AR.threshold; $('ar-guard').checked = AR.guard !== false;
                 $('ar-delay').value = String(AR.delay); $('ar-never').value = AR.never || ''; $('ar-fb').checked = AR.fallbackOn !== false;
-                $('ar-fbt').value = AR.fallbackText || ''; $('ar-ack').checked = !!AR.ackPlan; $('ar-ackt').value = AR.ackText || '';
+                $('ar-fbt').value = AR.fallbackText || ''; $('ar-ack').checked = !!AR.ackPlan; $('ar-ackt').value = AR.ackText || ''; $('ar-auto').checked = !!AR.autoApprove;
             }
             if ($('ar-thr-v')) $('ar-thr-v').textContent = AR.threshold + '%';
-            if ($('ar-src')) $('ar-src').innerHTML = arCloud ? '✓ Saved to the cloud, shared on every device.' : '⚠ Saved on this device only. To share it across devices, allow the super admin to read and write <code>superSettings</code> in your Firestore rules.';
+            if ($('ar-src')) $('ar-src').innerHTML = arCloud ? '✓ Your setup is stored in the cloud.' : '⚠ Not in the cloud yet. Press Save changes. If it fails, update your Firestore rules.';
+            if ($('ar-server')) { const on = _allMsgs.some((x) => x.server); $('ar-server').className = 'note-box' + (on ? '' : ' warn'); $('ar-server').textContent = on ? 'The server has sent replies, so auto-reply can work while this panel is closed.' : 'No server reply seen yet. Until the server function is deployed, this panel must stay open for auto-replies to go out.'; }
             const box = $('ar-rules');
             if (box) {
                 const log = arLogGet();
@@ -2803,13 +2886,13 @@
                         <div class="rp">${esc(r.reply)}</div></div>`;
                 }).join('') : '<div class="note-box">No rules yet. Tap <b>Add starter rules</b> for ready-made answers (pricing, free trial, download, password reset, upgrade, online store, printer), then edit them to your liking.</div>';
             }
-            arPaintLog();
+            arPaintLog(); arPaintLearned(); arPaintSave();
         }
         window.arSetting = function() {
             AR.enabled = $('ar-on').checked; AR.threshold = Number($('ar-thr').value) || 75; AR.guard = $('ar-guard').checked;
             AR.delay = Number($('ar-delay').value) || 0; AR.never = $('ar-never').value; AR.fallbackOn = $('ar-fb').checked;
-            AR.fallbackText = $('ar-fbt').value; AR.ackPlan = $('ar-ack').checked; AR.ackText = $('ar-ackt').value;
-            clearTimeout(arSetting.t); arSetting.t = setTimeout(arSave, 500);
+            AR.fallbackText = $('ar-fbt').value; AR.ackPlan = $('ar-ack').checked; AR.ackText = $('ar-ackt').value; AR.autoApprove = $('ar-auto').checked;
+            arDirty = true; arMsg = '';
             arPaint(true); arTest();
         };
         window.arToggleRule = function(id) { const r = AR.rules.find((x) => x.id === id); if (r) { r.enabled = r.enabled === false; arSave(); } };
@@ -2821,6 +2904,7 @@
             $('rl-name').value = r.name; $('rl-trg').value = (r.triggers || []).join('\n'); $('rl-rep').value = r.reply;
             $('rl-thr').value = r.threshold || ''; $('rl-on').checked = r.enabled !== false;
             $('rule-modal').dataset.id = id || '';
+            $('rule-modal').dataset.learned = '';
             $('rule-modal').style.display = 'flex';
         };
         window.arSaveRule = function() {
@@ -2830,7 +2914,8 @@
             const id = $('rule-modal').dataset.id, obj = { id: id || uid(), name, triggers, reply, threshold: thr, enabled: $('rl-on').checked };
             if (id) AR.rules = AR.rules.map((x) => x.id === id ? obj : x); else AR.rules.push(obj);
             $('rule-modal').style.display = 'none';
-            arSave();
+            const from = $('rule-modal').dataset.learned;
+            arSave().then(() => { if (from && !arDirty && arCloud) deleteDoc(doc(arCol('learned'), from)); });
         };
         const STARTER = [
             ['Pricing', ['how much is premium', 'price', 'pricing', 'magkano', 'plan price', 'how much is the plan'], 'Hi {name}! Our plans: Free ₱0, Partner 0.47% per completed sale, Premium ₱375/month (₱3,980 for 12 months + 3 months free), and Customize on quote. The Online Store add-on is ₱275/month. Full details: https://abande.site/jia-pos/home'],
@@ -3439,7 +3524,8 @@
         <!-- Auto-reply -->
         <section id="panel-autoreply" class="section-panel">
             <div class="section-head"><h2>Auto-reply</h2><div class="toolbar"><span id="ar-status" class="badge badge-pending">Off</span></div></div>
-            <div class="note-box warn">Auto-replies are sent by this panel, so it must stay open (a tab or the installed app) for them to go out. Messages that arrive while it is closed are not answered automatically.</div>
+            <div class="note-box warn" id="ar-server"></div>
+            <div class="toolbar" style="margin:12px 0;align-items:center"><button class="action-btn" id="ar-save" style="background:var(--accent-color);border-color:var(--accent-color)" onclick="arSaveNow()">Save changes</button><span id="ar-save-msg" role="status" style="font-size:13px;color:var(--text-muted)"></span></div>
             <div class="ar-grid">
                 <div class="panel-box fld">
                     <h3>Settings</h3>
@@ -3456,6 +3542,7 @@
                     <textarea id="ar-fbt" oninput="arSetting()"></textarea>
                     <label class="row-sw" style="margin-top:12px"><input type="checkbox" id="ar-ack" onchange="arSetting()"> Acknowledge plan requests sent from the POS</label>
                     <textarea id="ar-ackt" oninput="arSetting()"></textarea>
+                    <label class="row-sw" style="margin-top:12px"><input type="checkbox" id="ar-auto" onchange="arSetting()"> Use newly learned answers without asking me first</label>
                     <p class="hintline" id="ar-src"></p>
                 </div>
                 <div class="panel-box fld">
@@ -3469,6 +3556,8 @@
                 <div class="toolbar"><button class="action-btn" onclick="arStarter()">Add starter rules</button><button class="action-btn" style="background:var(--accent-color);border-color:var(--accent-color)" onclick="arEdit('')">+ Add rule</button></div>
             </div>
             <div id="ar-rules"></div>
+            <div class="section-head" style="margin-top:20px"><h2>Learned from your replies</h2></div>
+            <div id="ar-learned"></div>
             <div class="section-head" style="margin-top:20px"><h2>Recent activity</h2><div class="toolbar"><button class="action-btn ghost" onclick="arClearLog()">Clear</button></div></div>
             <div class="table-wrap"><table class="store-table"><thead><tr><th>When</th><th>Owner</th><th>Message</th><th>Result</th><th></th></tr></thead><tbody id="ar-log"></tbody></table></div>
         </section>
