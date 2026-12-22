@@ -2819,6 +2819,7 @@
 
         // called for each new owner message: returns 'auto' when it will be answered, otherwise 'route' (needs you) or 'off'
         function arHandle(id, m) {
+            return;   // replies now come from the Cloudflare Worker only
             if (!AR.enabled || _arSeen.has(id)) return 'off';
             _arSeen.add(id);
             const a = adminsMap[m.adminEmail] || {}, text = String(m.text || '').trim();
@@ -2871,11 +2872,12 @@
             if (!skipForm && $('ar-on')) {
                 $('ar-on').checked = !!AR.enabled; $('ar-thr').value = AR.threshold; $('ar-guard').checked = AR.guard !== false;
                 $('ar-delay').value = String(AR.delay); $('ar-never').value = AR.never || ''; $('ar-fb').checked = AR.fallbackOn !== false;
-                $('ar-fbt').value = AR.fallbackText || ''; $('ar-ack').checked = !!AR.ackPlan; $('ar-ackt').value = AR.ackText || ''; $('ar-auto').checked = !!AR.autoApprove;
+                $('ar-fbt').value = AR.fallbackText || ''; $('ar-ack').checked = !!AR.ackPlan; $('ar-ackt').value = AR.ackText || ''; $('ar-auto').checked = !!AR.autoApprove; $('ar-apply').checked = AR.autoApply !== false; $('ar-pay').value = AR.payText || '';
             }
             if ($('ar-thr-v')) $('ar-thr-v').textContent = AR.threshold + '%';
             if ($('ar-src')) $('ar-src').innerHTML = arCloud ? '✓ Your setup is stored in the cloud.' : '⚠ Not in the cloud yet. Press Save changes. If it fails, update your Firestore rules.';
-            if ($('ar-server')) { const on = _allMsgs.some((x) => x.server); $('ar-server').className = 'note-box' + (on ? '' : ' warn'); $('ar-server').textContent = on ? 'The server has sent replies, so auto-reply can work while this panel is closed.' : 'No server reply seen yet. Until the server function is deployed, this panel must stay open for auto-replies to go out.'; }
+            if ($('ar-server')) { const on = _allMsgs.some((x) => x.server); $('ar-server').className = 'note-box' + (on ? '' : ' warn'); $('ar-server').textContent = on ? 'The Cloudflare Worker is replying, with this panel open or closed.' : 'Replies are sent by your Cloudflare Worker. None seen yet.'; }
+            setTimeout(arFind);
             const box = $('ar-rules');
             if (box) {
                 const log = arLogGet();
@@ -2891,7 +2893,7 @@
         window.arSetting = function() {
             AR.enabled = $('ar-on').checked; AR.threshold = Number($('ar-thr').value) || 75; AR.guard = $('ar-guard').checked;
             AR.delay = Number($('ar-delay').value) || 0; AR.never = $('ar-never').value; AR.fallbackOn = $('ar-fb').checked;
-            AR.fallbackText = $('ar-fbt').value; AR.ackPlan = $('ar-ack').checked; AR.ackText = $('ar-ackt').value; AR.autoApprove = $('ar-auto').checked;
+            AR.fallbackText = $('ar-fbt').value; AR.ackPlan = $('ar-ack').checked; AR.ackText = $('ar-ackt').value; AR.autoApprove = $('ar-auto').checked; AR.autoApply = $('ar-apply').checked; AR.payText = $('ar-pay').value;
             arDirty = true; arMsg = '';
             arPaint(true); arTest();
         };
@@ -2901,17 +2903,21 @@
         window.arEdit = function(id) {
             const r = AR.rules.find((x) => x.id === id) || { id: '', name: '', triggers: [], reply: '', threshold: '', enabled: true };
             $('rl-title').textContent = id ? 'Edit rule' : 'New rule';
-            $('rl-name').value = r.name; $('rl-trg').value = (r.triggers || []).join('\n'); $('rl-rep').value = r.reply;
+            $('rl-probe').value = r.probe || ''; $('rl-name').value = r.name; $('rl-trg').value = (r.triggers || []).join('\n'); $('rl-rep').value = r.reply;
             $('rl-thr').value = r.threshold || ''; $('rl-on').checked = r.enabled !== false;
             $('rule-modal').dataset.id = id || '';
             $('rule-modal').dataset.learned = '';
             $('rule-modal').style.display = 'flex';
         };
+        window.arFind = function() {
+            const q = ($('ar-find') ? $('ar-find').value : '').trim().toLowerCase();
+            document.querySelectorAll('#ar-rules .rule, #ar-learned .rule').forEach((el) => { el.style.display = el.textContent.toLowerCase().includes(q) ? '' : 'none'; });
+        };
         window.arSaveRule = function() {
             const name = $('rl-name').value.trim(), triggers = $('rl-trg').value.split('\n').map((x) => x.trim()).filter(Boolean), reply = $('rl-rep').value.trim();
             if (!name || !triggers.length || !reply) { alert('Add a name, at least one phrase and the reply.'); return; }
             const thr = Math.floor(Number($('rl-thr').value)) || '';
-            const id = $('rule-modal').dataset.id, obj = { id: id || uid(), name, triggers, reply, threshold: thr, enabled: $('rl-on').checked };
+            const id = $('rule-modal').dataset.id, obj = { id: id || uid(), name, triggers, reply, threshold: thr, enabled: $('rl-on').checked, probe: $('rl-probe').value.trim() };
             if (id) AR.rules = AR.rules.map((x) => x.id === id ? obj : x); else AR.rules.push(obj);
             $('rule-modal').style.display = 'none';
             const from = $('rule-modal').dataset.learned;
@@ -3543,6 +3549,8 @@
                     <label class="row-sw" style="margin-top:12px"><input type="checkbox" id="ar-ack" onchange="arSetting()"> Acknowledge plan requests sent from the POS</label>
                     <textarea id="ar-ackt" oninput="arSetting()"></textarea>
                     <label class="row-sw" style="margin-top:12px"><input type="checkbox" id="ar-auto" onchange="arSetting()"> Use newly learned answers without asking me first</label>
+                    <label class="row-sw" style="margin-top:12px"><input type="checkbox" id="ar-apply" onchange="arSetting()"> Apply a plan as soon as the owner agrees (no payment check)</label>
+                    <div class="form-group"><label>Payment instructions sent after a plan is applied</label><textarea id="ar-pay" rows="3" oninput="arSetting()" placeholder="Please send payment to ... and reply with the reference number."></textarea></div>
                     <p class="hintline" id="ar-src"></p>
                 </div>
                 <div class="panel-box fld">
@@ -3555,6 +3563,7 @@
             <div class="section-head" style="margin-top:20px"><h2>Rules</h2>
                 <div class="toolbar"><button class="action-btn" onclick="arStarter()">Add starter rules</button><button class="action-btn" style="background:var(--accent-color);border-color:var(--accent-color)" onclick="arEdit('')">+ Add rule</button></div>
             </div>
+            <input type="search" id="ar-find" placeholder="Search rules by name, phrase or reply" oninput="arFind()" style="width:100%;margin-bottom:10px">
             <div id="ar-rules"></div>
             <div class="section-head" style="margin-top:20px"><h2>Learned from your replies</h2></div>
             <div id="ar-learned"></div>
@@ -3730,6 +3739,7 @@
     <div class="modal-content" style="max-width:520px">
         <h3 id="rl-title">Rule</h3>
         <div class="form-group" style="margin-top:12px"><label>Rule name</label><input type="text" id="rl-name" maxlength="50" placeholder="e.g. Pricing questions"></div>
+        <div class="form-group"><label>Probing question (blank = ask “are you asking about this rule?”)</label><input type="text" id="rl-probe" placeholder="Are you asking about printer setup?"></div>
         <div class="form-group"><label>What owners might say (one phrase per line)</label><textarea id="rl-trg" rows="6" placeholder="how much is premium&#10;price&#10;magkano"></textarea>
             <small style="color:var(--text-muted)">The match is how much of a phrase appears in the message (small typos allowed). Two or more phrases matching raises the percentage.</small></div>
         <div class="form-group"><label>Reply to send</label><textarea id="rl-rep" rows="6" placeholder="Hi {name}, ..."></textarea>
