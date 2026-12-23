@@ -186,6 +186,8 @@ const SCRIPTS = {
     left: ['Note shown when JIA leaves', 'JIA left the chat'],
     paid: ['Payment received', 'Thank you! We have received your payment for the {plan} plan.'],
     unpaid: ['Payment not received', 'We did not receive your payment, so the {plan} plan is cancelled.'],
+    greet: ['Greeting (hi, hello)', 'Hi {name}! How can I help you today?'], clarify: ['Owner is confused', 'Sorry for the confusion! Tell me in a few words what you need help with.'],
+    before_leave: ['Asked before JIA leaves', 'Before I leave, is there anything else I can help you with?'], leaving: ['Said when JIA leaves to the admin', 'Okay {name}, our admin will take it from here.'],
     term_ask: ['Plans: choose a term (the options are added below it)', 'Which term would you like?'], got_it: ['Owner sent the requested details', 'Thank you! I have passed this to our admin. They will reply here.'],
     probe_rule: ['Probing: confirm a rule', 'Just to make sure: are you asking about “{rule}”?'],
     probe_learned: ['Probing: confirm a learned answer', 'Are you asking: “{question}”?'],
@@ -264,6 +266,8 @@ function request(cfg, text) {
     const term = TERMS.findIndex((x) => x[0].toLowerCase() === label) + 1;
     return term ? say(termsOf(cfg, plan, term), 'agree', { plan, term, request: true }) : say(termList(cfg), 'term', { plan, request: true });
 }
+// hands the chat to the admin without closing it, so the owner still sees the reply
+const leave = (cfg) => ({ text: say_(cfg, 'leaving'), kind: 'answer', leave: true, state: { step: 'human' } });
 // what a fresh message starts
 function begin(cfg, learned, text, owner, st) {
     const t = flat(text), tier = tierOf(owner);
@@ -299,7 +303,14 @@ function next(cfg, learned, text, owner, st) {
     const agree = yes && !no && t.split(' ').length <= 7;
     const newTopic = RX.cancel.test(t) || RX.upgrade.test(t) || RX.account.test(t);
     const reask = (q) => st.asked ? forward(cfg, 'Could not understand the answer') : { text: q, kind: 'answer', state: Object.assign({}, st, { asked: true }) };
+    if (/^(hi|hello|hey|yo|good (morning|afternoon|evening|day)|kumusta|kamusta|magandang \w+)( po| jia| there| admin)*$/.test(t)) return say(say_(cfg, 'greet'), 'idle');
+    if (st.step === 'confirm' && /^(what|huh|ha|ano|anong)\b/.test(t) && t.split(' ').length <= 4) return say(say_(cfg, 'clarify'), 'probe');
     switch (st.step) {
+        case 'leaving':
+            if (no && t.split(' ').length > 3) return begin(cfg, learned, text.replace(/^\W*(no|nope|hindi)\W*/i, ''), owner, {});
+            if (no || /^(thanks|thank you|salamat|ok|okay|sige)( po)?$/.test(t)) return leave(cfg);
+            if (yes && t.split(' ').length < 3) return say(say_(cfg, 'what_else'), 'leaving');
+            return fresh();
         case 'more':
             if (no || /^(thanks|thank you|salamat)\b/.test(t)) return Object.assign(say(say_(cfg, 'goodbye'), 'idle'), { end: true });
             if (yes && t.split(' ').length < 3) return say(say_(cfg, 'what_else'), 'idle');
@@ -453,6 +464,16 @@ async function handle(db, cfg, learned, m, history, owner) {
         const n = out.apply ? { type: 'applied', note: out.note || '', plan: out.apply.plan, until: out.apply.premiumUntil, status: out.apply.plan === 'Premium' ? 'pending' : 'info' } : { type: 'cancel', plan: tierOf(owner), status: 'info' };
         await db.set(ROOT + '/notices/' + m.id, Object.assign(n, { id: m.id, email: m.adminEmail, ts: Date.now(), due: Date.now() + DAY, prevPlan: owner.plan || '', prevUntil: Number(owner.premiumUntil || 0) }));
     }
+    // something is already waiting for the admin: never close that chat
+    if (st.pending) {
+        if (out.end) out = leave(cfg);
+        else if (!out.leave) out.state.pending = true;
+    }
+    // always ask before leaving
+    if (out.forward) {
+        out.text += '\n\n' + say_(cfg, 'before_leave');
+        out.state = { step: 'leaving', pending: true };
+    }
     if (out.apply) await db.patch('admins/' + m.adminEmail, out.apply);
     const id = 'auto_' + m.id;
     const words = fill(out.text, owner).replace(/\s*\(\s*YES\s*\/\s*NO\s*\)/gi, '');
@@ -462,7 +483,7 @@ async function handle(db, cfg, learned, m, history, owner) {
     const pic = USED.map((k) => pics.find((x) => x.id === k)).find(Boolean);
     const sent = !repeat && await db.create('messages', id, {
         ...(pic ? { att: { url: pic.url, type: 'image', name: 'jia.jpg' } } : {}),
-        adminEmail: m.adminEmail, sender: 'super', senderName: 'JIA', timestamp: Date.now(), text: words, ...(out.end || out.forward ? { leftNote: say_(cfg, 'left'), end: !!out.end } : {}),
+        adminEmail: m.adminEmail, sender: 'super', senderName: 'JIA', timestamp: Date.now(), text: words, ...(out.end || out.leave ? { leftNote: say_(cfg, 'left'), end: !!out.end } : {}),
         auto: true, autoKind: out.kind, server: true,
         replyTo: { id: m.id, name: m.senderName || m.adminEmail, text: text.slice(0, 90) }
     });
@@ -490,7 +511,7 @@ async function handle(db, cfg, learned, m, history, owner) {
 }
 
 async function check(env) {
-    const out = ['Auto-reply self-check (version 7)'];
+    const out = ['Auto-reply self-check (version 8)'];
     const say = (t) => out.join('\n') + '\n' + t;
     if (!env.SERVICE_ACCOUNT) return say('PROBLEM: the SERVICE_ACCOUNT secret is missing. Add it in Settings > Variables and Secrets, then Deploy.');
     let sa;
