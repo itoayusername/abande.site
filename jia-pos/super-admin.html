@@ -2445,7 +2445,6 @@
                     if (c.type !== 'added' || _seenMsg.has(c.doc.id)) return;
                     _seenMsg.add(c.doc.id);
                     const m = c.doc.data();
-                    if (!first && m.sender === 'super' && !m.auto && !m.room) arLearn({ ...m, id: c.doc.id }).catch((e) => console.error('learn', e));
                     if (first || m.sender === 'super' || (m.recipient !== 'super-admin' && m.room !== 'central')) return;
                     let routed = false;
                     if (!m.room) {
@@ -2663,6 +2662,7 @@
                     renderSide();
                 } else { arCloud = false; arPaint(arDirty); }
             }, () => { arCloud = false; arPaint(arDirty); });
+            onSnapshot(query(arCol('cases'), orderBy('ts', 'desc'), limit(50)), (sn) => { CASES = sn.docs.map((d) => d.data()); arPaintCases(); }, (e) => console.error('cases', e.code));
             onSnapshot(arCol('learned'), (sn) => {
                 LEARNED = sn.docs.map((d) => ({ ...d.data(), id: d.id })).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
                 arPaint(true); arTest();
@@ -2725,7 +2725,7 @@
                 ? `<span class="badge badge-active">Auto-replied</span><div style="font-size:12px;color:var(--text-muted);margin-top:3px">${esc(x.rule || '')} · ${x.score}%</div>`
                 : x.action === 'fallback' ? `<span class="badge badge-building">Passed on</span><div style="font-size:12px;color:var(--text-muted);margin-top:3px">Owner told it was passed to you</div>`
                 : `<span class="badge badge-pending">Routed to you</span><div style="font-size:12px;color:var(--text-muted);margin-top:3px">${esc(x.reason || '')}${x.rule ? ' · best: ' + esc(x.rule) + ' ' + x.score + '%' : ''}</div>`;
-            return `<tr><td data-l="When" style="font-size:12px;white-space:nowrap">${esc(tmSA(x.ts))}</td><td data-l="Owner">${esc(ownerName(x.email))}</td><td data-l="Message" style="max-width:300px;font-size:12.5px">${esc(String(x.text || '').slice(0, 110))}</td><td data-l="Result">${res}</td><td class="actions"><button class="action-btn ghost" onclick="openChatModal(${ja(x.email)})">Open</button></td></tr>`;
+            return `<tr><td data-l="When" style="font-size:12px;white-space:nowrap">${esc(tmSA(x.ts))}</td><td data-l="Owner">${esc(ownerName(x.email))}</td><td data-l="Message" style="max-width:300px;font-size:12.5px">${esc(String(x.text || '').slice(0, 110))}</td><td data-l="Result">${res}</td><td class="actions"><button class="action-btn ghost" onclick="openChatModal(${ja(x.email)})">Open</button>${x.action === 'route' ? ' <button class="action-btn" onclick="arLearnPast(${ja(x.email)}, ${ja(x.text)})">Learn</button>' : ''}</td></tr>`;
         }
         function arPaintLog() { const tb = $('ar-log'); if (tb) { const L = arLogGet(); tb.innerHTML = L.length ? L.map(arLogRow).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:18px">No activity yet.</td></tr>'; } }
 
@@ -2789,7 +2789,7 @@
                 .sort((a, b) => a.timestamp - b.timestamp);
             const q = before[before.length - 1];
             if (!q || q.sender === 'super' || !q.text || reply.timestamp - q.timestamp > 48 * 3600000) return null;
-            if (REQ_FORM.test(q.text.trim()) || toks(q.text).length < 2 || q.text.length > 300) return null;
+            if (REQ_FORM.test(q.text.trim()) || !toks(q.text).length || q.text.length > 300) return null;
             return q;
         }
         // Folds one question + your answer into the learned list. Returns the entry to store, or null.
@@ -2798,7 +2798,7 @@
             let answer = reply.text.trim();
             const nm = String(firstName || '').trim().split(' ')[0];
             if (nm.length > 2) answer = answer.replace(new RegExp('\\b' + nm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'gi'), '{name}');
-            if (answer.length < 15) return null;
+            if (answer.length < 8) return null;
             // anything that looks private always waits for your approval
             const risky = /password|otp|\bpin\b|@|\d{6,}/i.test(answer);
             const approved = !!cfg.autoApprove && !risky;
@@ -2813,6 +2813,36 @@
                 sources: (l.sources || []).concat(reply.id).slice(-30), updatedAt: reply.timestamp
             });
         }
+// ---- editable wording (the Scripts tab). {name} {rule} {question} {plan} {price} {inclusions} {duration} {date}
+        const SCRIPTS = {
+            probe_rule: ['Probing: confirm a rule', 'Just to make sure: are you asking about “{rule}”? (YES / NO)'],
+            probe_learned: ['Probing: confirm a learned answer', 'Are you asking: “{question}”? (YES / NO)'],
+            probe_more: ['Probing: unclear message', 'I want to make sure I help with the right thing. Could you tell me more? For example: plans, your account, a printer, or your online store.'],
+            probe_retry: ['Probing: owner said NO', 'No problem. Could you describe it another way?'],
+            size_q: ['Plans: first question', 'Happy to help you pick a plan! About how many employees and products do you have?'],
+            offer: ['Plans: offer with closing', '{plan}: {price}\nIncludes {inclusions}.\n\nLet’s sign you up! Shall I show you the {plan} terms? (YES / NO)'],
+            offer_other: ['Plans: offering another', 'No problem! How about this one instead?'],
+            term_q: ['Plans: choose Premium term', 'Let’s sign you up! Which term would you like?\n1) 1 month\n2) 12 months + 3 free'],
+            terms: ['Plans: terms and confirmation', 'Here are the terms:\nPlan: {plan}\nPrice: {price}\nDuration: {duration}\nIncludes: {inclusions}\nIt starts today and replaces your current plan. Unused days are not carried over.\n\nReply YES to agree and I will apply it, or NO to decline.'],
+            agree_again: ['Plans: confirmation unclear', 'To apply the {plan} plan, please reply YES. Reply NO to leave your plan as it is.'],
+            applied: ['Plans: applied', 'Done! Your {plan} plan is active until {date}.'],
+            cancel_lead: ['Cancel: offer lower plan', 'Before you cancel, here is a lower-cost option.'],
+            custom_q: ['Upgrade: ask what to customize', 'The next step is Customize. Tell me what you would like to customize (businesses, branches, employees, products or features).'],
+            nochange: ['Declined', 'No problem. Nothing was changed.'],
+            more: ['After every answer', 'Is there anything else I can help you with?'],
+            what_else: ['Owner wants more help', 'Sure! What else can I help you with?'],
+            goodbye: ['Goodbye', 'You’re welcome, {name}! Have a great day.']
+        };
+        const PLAN_INFO = {
+            partnerPrice: ['Partner price', '0.47% per completed sale'],
+            partnerInc: ['Partner inclusions', 'up to 2 businesses, 2 branches, 5 employees, 100 products, Bluetooth receipt printing'],
+            premiumMonth: ['Premium, 1 month', '₱375'],
+            premiumYear: ['Premium, 12 months + 3 free', '₱3,980'],
+            premiumInc: ['Premium inclusions', 'up to 5 businesses (2 branches each), 15 employees, 300 products, Bluetooth receipt printing, files and polls in chat']
+        };
+        const say_ = (cfg, k, v) => String((cfg.scripts || {})[k] || SCRIPTS[k][1]).replace(/\{(rule|question|plan|price|inclusions|duration|date)\}/g, (x, n) => (v && v[n] !== undefined ? v[n] : x));
+        const info = (cfg, k) => String((cfg.plans || {})[k] || PLAN_INFO[k][1]);
+        
         const autoEval = (text) => evaluate(AR, LEARNED, text);
         const arFill = (t, a) => String(t || '').replace(/\{name\}/g, ((a.firstName || a.name || '').trim() || 'there').split(' ')[0]).replace(/\{plan\}/g, tierOf(a));
         const _arSeen = new Set();
@@ -2888,7 +2918,7 @@
                         <div class="rp">${esc(r.reply)}</div></div>`;
                 }).join('') : '<div class="note-box">No rules yet. Tap <b>Add starter rules</b> for ready-made answers (pricing, free trial, download, password reset, upgrade, online store, printer), then edit them to your liking.</div>';
             }
-            arPaintLog(); arPaintLearned(); arPaintSave();
+            arPaintLog(); arPaintLearned(); arPaintSave(); arPaintScripts();
         }
         window.arSetting = function() {
             AR.enabled = $('ar-on').checked; AR.threshold = Number($('ar-thr').value) || 75; AR.guard = $('ar-guard').checked;
@@ -2908,6 +2938,44 @@
             $('rule-modal').dataset.id = id || '';
             $('rule-modal').dataset.learned = '';
             $('rule-modal').style.display = 'flex';
+        };
+        window.arTab = (t) => {
+            document.querySelectorAll('#panel-autoreply [data-tab]').forEach((e) => { e.style.display = e.dataset.tab === t ? '' : 'none'; });
+            document.querySelectorAll('#ar-tabs .chip').forEach((c) => c.classList.toggle('on', c.dataset.t === t));
+        };
+        arTab('rules');
+        function arPaintScripts() {
+            const box = $('ar-scripts'); if (!box || box.contains(document.activeElement)) return;
+            const row = (group, k, def) => `<label>${esc(def[0])}</label><textarea rows="${Math.min(8, def[1].split('\n').length + 1)}" data-g="${group}" data-k="${k}" oninput="arScript(this)">${esc((AR[group] || {})[k] || def[1])}</textarea>`;
+            box.innerHTML = '<h3>Plan prices and inclusions</h3>' + Object.entries(PLAN_INFO).map(([k, d]) => row('plans', k, d)).join('') + '<h3>Messages</h3>' + Object.entries(SCRIPTS).map(([k, d]) => row('scripts', k, d)).join('');
+        }
+        window.arScript = (el) => {
+            const g = el.dataset.g, o = Object.assign({}, AR[g]);
+            if (el.value.trim()) o[el.dataset.k] = el.value; else delete o[el.dataset.k];
+            AR[g] = o; arDirty = true; arMsg = ''; arPaintSave();
+        };
+        let CASES = [];
+        function arPaintCases() {
+            const box = $('ar-cases'); if (!box) return;
+            box.innerHTML = CASES.length ? CASES.map((c) => `<div class="rule"><div class="top"><div><b>${esc(c.email)}</b> <span style="color:var(--text-muted);font-size:12px">· ${c.status === 'answered' ? 'answered' : 'waiting for you'} · ${esc(new Date(c.ts).toLocaleString())}</span></div>
+                <div style="display:flex;gap:6px"><button class="action-btn" onclick="arCaseRule(${ja(c.id)})">Make rule</button><button class="action-btn danger" onclick="arCaseDel(${ja(c.id)})">Delete</button></div></div>
+                <div class="rp">${(c.messages || []).map((x) => '<div><b>' + (x.from === 'owner' ? 'Owner' : x.from === 'admin' ? 'You' : 'Auto') + ':</b> ' + esc(x.text) + '</div>').join('')}</div></div>`).join('') : '<div class="note-box">Nothing forwarded yet.</div>';
+        }
+        window.arCaseRule = (id) => {
+            const c = CASES.find((x) => x.id === id); if (!c) return;
+            arEdit('');
+            $('rl-name').value = String((c.questions || [])[0] || '').slice(0, 50); $('rl-trg').value = (c.questions || []).join('\n');
+            $('rl-rep').value = (c.messages || []).filter((x) => x.from === 'admin').map((x) => x.text).join('\n');
+        };
+        window.arCaseDel = (id) => { if (confirm('Delete this record?')) deleteDoc(doc(arCol('cases'), id)).catch((e) => alert(fmsg(e))); };
+        // for chats forwarded before records existed
+        window.arLearnPast = async (email, text) => {
+            const hist = chanMsgs(email).slice().sort((a, b) => a.timestamp - b.timestamp);
+            const q = hist.filter((x) => x.sender !== 'super' && x.text === text).pop();
+            const r = q && hist.find((x) => x.sender === 'super' && !x.auto && x.timestamp > q.timestamp);
+            const e = r && learnEntry(AR, LEARNED, q, r, (adminsMap[email] || {}).firstName);
+            if (!e) { alert('Nothing new to learn: reply to this owner first (at least a short sentence).'); return; }
+            try { await setDoc(doc(arCol('learned'), e.id), e); arTab('learned'); } catch (x) { alert(fmsg(x)); }
         };
         window.arFind = function() {
             const q = ($('ar-find') ? $('ar-find').value : '').trim().toLowerCase();
@@ -3532,7 +3600,8 @@
             <div class="section-head"><h2>Auto-reply</h2><div class="toolbar"><span id="ar-status" class="badge badge-pending">Off</span></div></div>
             <div class="note-box warn" id="ar-server"></div>
             <div class="toolbar" style="margin:12px 0;align-items:center"><button class="action-btn" id="ar-save" style="background:var(--accent-color);border-color:var(--accent-color)" onclick="arSaveNow()">Save changes</button><span id="ar-save-msg" role="status" style="font-size:13px;color:var(--text-muted)"></span></div>
-            <div class="ar-grid">
+            <div class="toolbar" id="ar-tabs" style="margin:12px 0;flex-wrap:wrap"><button class="chip" data-t="rules" onclick="arTab('rules')">Rules</button><button class="chip" data-t="scripts" onclick="arTab('scripts')">Scripts</button><button class="chip" data-t="learned" onclick="arTab('learned')">Learned</button><button class="chip" data-t="chats" onclick="arTab('chats')">Conversations</button><button class="chip" data-t="settings" onclick="arTab('settings')">Settings</button></div>
+            <div data-tab="settings"><div class="ar-grid">
                 <div class="panel-box fld">
                     <h3>Settings</h3>
                     <label class="row-sw"><input type="checkbox" id="ar-on" onchange="arSetting()"> Turn auto-reply on</label>
@@ -3560,15 +3629,20 @@
                     <div id="ar-test-out"></div>
                 </div>
             </div>
-            <div class="section-head" style="margin-top:20px"><h2>Rules</h2>
+            </div></div>
+            <div data-tab="rules"><div class="section-head"><h2>Rules</h2>
                 <div class="toolbar"><button class="action-btn" onclick="arStarter()">Add starter rules</button><button class="action-btn" style="background:var(--accent-color);border-color:var(--accent-color)" onclick="arEdit('')">+ Add rule</button></div>
             </div>
             <input type="search" id="ar-find" placeholder="Search rules by name, phrase or reply" oninput="arFind()" style="width:100%;margin-bottom:10px">
             <div id="ar-rules"></div>
-            <div class="section-head" style="margin-top:20px"><h2>Learned from your replies</h2></div>
+            </div>
+            <div data-tab="scripts"><p class="hintline">What the auto-reply says. Keep words in {braces} and the YES / NO. Blank uses the default. A rule’s own probing question is edited in the Rules tab. Press Save changes when done.</p><div id="ar-scripts" class="fld"></div></div>
+            <div data-tab="learned"><div class="section-head"><h2>Learned from your replies</h2></div>
             <div id="ar-learned"></div>
+            </div>
+            <div data-tab="chats"><div class="section-head"><h2>Forwarded conversations</h2></div><div id="ar-cases"></div>
             <div class="section-head" style="margin-top:20px"><h2>Recent activity</h2><div class="toolbar"><button class="action-btn ghost" onclick="arClearLog()">Clear</button></div></div>
-            <div class="table-wrap"><table class="store-table"><thead><tr><th>When</th><th>Owner</th><th>Message</th><th>Result</th><th></th></tr></thead><tbody id="ar-log"></tbody></table></div>
+            <div class="table-wrap"><table class="store-table"><thead><tr><th>When</th><th>Owner</th><th>Message</th><th>Result</th><th></th></tr></thead><tbody id="ar-log"></tbody></table></div></div>
         </section>
 
 

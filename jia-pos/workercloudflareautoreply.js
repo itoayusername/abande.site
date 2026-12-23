@@ -61,7 +61,7 @@
                 .sort((a, b) => a.timestamp - b.timestamp);
             const q = before[before.length - 1];
             if (!q || q.sender === 'super' || !q.text || reply.timestamp - q.timestamp > 48 * 3600000) return null;
-            if (REQ_FORM.test(q.text.trim()) || toks(q.text).length < 2 || q.text.length > 300) return null;
+            if (REQ_FORM.test(q.text.trim()) || !toks(q.text).length || q.text.length > 300) return null;
             return q;
         }
         // Folds one question + your answer into the learned list. Returns the entry to store, or null.
@@ -70,7 +70,7 @@
             let answer = reply.text.trim();
             const nm = String(firstName || '').trim().split(' ')[0];
             if (nm.length > 2) answer = answer.replace(new RegExp('\\b' + nm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'gi'), '{name}');
-            if (answer.length < 15) return null;
+            if (answer.length < 8) return null;
             // anything that looks private always waits for your approval
             const risky = /password|otp|\bpin\b|@|\d{6,}/i.test(answer);
             const approved = !!cfg.autoApprove && !risky;
@@ -88,7 +88,7 @@
 
 // ---------------- Firestore over REST ----------------
 const WINDOW = 10 * 60000;   // only look at the last 10 minutes of messages
-const MAX = 4;               // messages per run, to stay under the free 50 subrequests
+const MAX = 3;               // messages per run, to stay under the free 50 subrequests
 let cached = null;
 
 const b64 = (x) => btoa(typeof x === 'string' ? x : String.fromCharCode(...new Uint8Array(x))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -174,12 +174,39 @@ async function run(env) {
 }
 
 // ---------------- conversation flow ----------------
-// Plan prices and inclusions. Edit here when they change.
-const PLANS = {
-    Partner: { price: '0.47% per completed sale', months: 12, inc: 'up to 2 businesses, 2 branches, 5 employees, 100 products, Bluetooth receipt printing' },
-    Premium: { price: '₱375 for 1 month, or ₱3,980 for 12 months + 3 months free', inc: 'up to 5 businesses (2 branches each), 15 employees, 300 products, Bluetooth receipt printing, files and polls in chat' }
+// ---- editable wording (the Scripts tab). {name} {rule} {question} {plan} {price} {inclusions} {duration} {date}
+const SCRIPTS = {
+    probe_rule: ['Probing: confirm a rule', 'Just to make sure: are you asking about “{rule}”? (YES / NO)'],
+    probe_learned: ['Probing: confirm a learned answer', 'Are you asking: “{question}”? (YES / NO)'],
+    probe_more: ['Probing: unclear message', 'I want to make sure I help with the right thing. Could you tell me more? For example: plans, your account, a printer, or your online store.'],
+    probe_retry: ['Probing: owner said NO', 'No problem. Could you describe it another way?'],
+    size_q: ['Plans: first question', 'Happy to help you pick a plan! About how many employees and products do you have?'],
+    offer: ['Plans: offer with closing', '{plan}: {price}\nIncludes {inclusions}.\n\nLet’s sign you up! Shall I show you the {plan} terms? (YES / NO)'],
+    offer_other: ['Plans: offering another', 'No problem! How about this one instead?'],
+    term_q: ['Plans: choose Premium term', 'Let’s sign you up! Which term would you like?\n1) 1 month\n2) 12 months + 3 free'],
+    terms: ['Plans: terms and confirmation', 'Here are the terms:\nPlan: {plan}\nPrice: {price}\nDuration: {duration}\nIncludes: {inclusions}\nIt starts today and replaces your current plan. Unused days are not carried over.\n\nReply YES to agree and I will apply it, or NO to decline.'],
+    agree_again: ['Plans: confirmation unclear', 'To apply the {plan} plan, please reply YES. Reply NO to leave your plan as it is.'],
+    applied: ['Plans: applied', 'Done! Your {plan} plan is active until {date}.'],
+    cancel_lead: ['Cancel: offer lower plan', 'Before you cancel, here is a lower-cost option.'],
+    custom_q: ['Upgrade: ask what to customize', 'The next step is Customize. Tell me what you would like to customize (businesses, branches, employees, products or features).'],
+    nochange: ['Declined', 'No problem. Nothing was changed.'],
+    more: ['After every answer', 'Is there anything else I can help you with?'],
+    what_else: ['Owner wants more help', 'Sure! What else can I help you with?'],
+    goodbye: ['Goodbye', 'You’re welcome, {name}! Have a great day.']
 };
-const MORE = 'Is there anything else I can help you with?';
+const PLAN_INFO = {
+    partnerPrice: ['Partner price', '0.47% per completed sale'],
+    partnerInc: ['Partner inclusions', 'up to 2 businesses, 2 branches, 5 employees, 100 products, Bluetooth receipt printing'],
+    premiumMonth: ['Premium, 1 month', '₱375'],
+    premiumYear: ['Premium, 12 months + 3 free', '₱3,980'],
+    premiumInc: ['Premium inclusions', 'up to 5 businesses (2 branches each), 15 employees, 300 products, Bluetooth receipt printing, files and polls in chat']
+};
+const say_ = (cfg, k, v) => String((cfg.scripts || {})[k] || SCRIPTS[k][1]).replace(/\{(rule|question|plan|price|inclusions|duration|date)\}/g, (x, n) => (v && v[n] !== undefined ? v[n] : x));
+const info = (cfg, k) => String((cfg.plans || {})[k] || PLAN_INFO[k][1]);
+const PLANS = (cfg) => ({
+    Partner: { price: info(cfg, 'partnerPrice'), inc: info(cfg, 'partnerInc') },
+    Premium: { price: info(cfg, 'premiumMonth') + ' for 1 month, or ' + info(cfg, 'premiumYear') + ' for 12 months + 3 months free', inc: info(cfg, 'premiumInc') }
+});
 const RX = {
     yes: /^(yes|yes po|yep|yeah|yup|oo|oo po|opo|sige|ok|okay|sure|correct|tama|agree|i agree|confirm|go|lets go|let s go|game)\b/,
     agree: /^(yes|yes po|oo|oo po|opo|agree|i agree|confirm|yes i agree)( po| please| pls)?$/,
@@ -193,47 +220,43 @@ const DAY = 86400000;
 const addMonths = (ms, n) => { const d = new Date(ms); d.setUTCMonth(d.getUTCMonth() + n); return d.getTime(); };
 const phDate = (ms) => new Date(Number(ms)).toLocaleDateString('en-US', { timeZone: 'Asia/Manila', year: 'numeric', month: 'long', day: 'numeric' });
 const firstName = (a) => String(a.firstName || a.name || '').trim().split(' ')[0] || 'there';
-const termsOf = (plan, term) => {
-    const p = PLANS[plan];
-    const price = plan === 'Premium' ? (term === 12 ? '₱3,980' : '₱375') : p.price;
-    const dur = plan === 'Premium' ? (term === 12 ? '15 months (12 + 3 free)' : '1 month') : '12 months';
-    return 'Here are the terms:\nPlan: ' + plan + '\nPrice: ' + price + '\nDuration: ' + dur + '\nIncludes: ' + p.inc +
-        '\nIt starts today and replaces your current plan. Unused days are not carried over.\n\nReply YES to agree and I will apply it, or NO to decline.';
-};
-const offer = (plan, lead) => (lead ? lead + '\n\n' : '') + plan + ': ' + PLANS[plan].price + '\nIncludes ' + PLANS[plan].inc + '.\n\nLet’s sign you up! Shall I show you the ' + plan + ' terms? (YES / NO)';
-const forward = (cfg, reason) => ({ text: (cfg.fallbackText || 'I have passed this to our team. They will reply here.') + '\n\n' + MORE, kind: 'fallback', state: { step: 'more' }, forward: reason });
+const vars = (cfg, plan) => ({ plan, price: PLANS(cfg)[plan].price, inclusions: PLANS(cfg)[plan].inc });
+const termsOf = (cfg, plan, term) => say_(cfg, 'terms', Object.assign(vars(cfg, plan), {
+    price: plan === 'Premium' ? info(cfg, term === 12 ? 'premiumYear' : 'premiumMonth') : PLANS(cfg)[plan].price,
+    duration: plan === 'Premium' ? (term === 12 ? '15 months (12 + 3 free)' : '1 month') : '12 months' }));
+const offer = (cfg, plan, lead) => (lead ? lead + '\n\n' : '') + say_(cfg, 'offer', vars(cfg, plan));
+const forward = (cfg, reason) => ({ text: (cfg.fallbackText || 'I have passed this to our team. They will reply here.') + '\n\n' + say_(cfg, 'more'), kind: 'fallback', state: { step: 'more' }, forward: reason });
 const say = (text, step, extra) => ({ text, kind: 'answer', state: Object.assign({ step }, extra) });
-const done = (text) => say(text + '\n\n' + MORE, 'more');
-
-function startOffer(plan, lead, queue) { return say(offer(plan, lead), 'offer', { plan, queue: queue || [] }); }
+const done = (cfg, text) => say(text + '\n\n' + say_(cfg, 'more'), 'more');
+function startOffer(cfg, plan, lead, queue) { return say(offer(cfg, plan, lead), 'offer', { plan, queue: queue || [] }); }
 
 // what a fresh message starts
 function begin(cfg, learned, text, owner, st) {
     const t = flat(text), tier = tierOf(owner);
     if (RX.cancel.test(t)) {
-        if (tier === 'Free') return done('You are on the Free plan, so there is nothing to cancel.');
-        if (tier === 'Premium') return say(offer('Partner', 'Before you cancel, here is a lower-cost option.'), 'offer', { plan: 'Partner', queue: [], cancelling: true });
+        if (tier === 'Free') return done(cfg, 'You are on the Free plan, so there is nothing to cancel.');
+        if (tier === 'Premium') return say(offer(cfg, 'Partner', say_(cfg, 'cancel_lead')), 'offer', { plan: 'Partner', queue: [], cancelling: true });
         return forward(cfg, 'Wants to cancel the ' + tier + ' plan');
     }
     if (RX.upgrade.test(t)) {
-        if (tier === 'Free') return startOffer('Premium', 'Great choice to upgrade!', ['Partner']);
-        if (tier === 'Partner') return startOffer('Premium', 'The next tier up for you is Premium.');
-        if (tier === 'Premium') return say('You are already on Premium. The next step is Customize. Tell me what you would like to customize (businesses, branches, employees, products or features).', 'custom');
+        if (tier === 'Free') return startOffer(cfg, 'Premium', 'Great choice to upgrade!', ['Partner']);
+        if (tier === 'Partner') return startOffer(cfg, 'Premium', 'The next tier up for you is Premium.');
+        if (tier === 'Premium') return say('You are already on Premium. ' + say_(cfg, 'custom_q'), 'custom');
         return say('You are on Customize. Tell me what you would like changed.', 'custom');
     }
     if (RX.account.test(t)) return { account: true };
-    if (RX.plans.test(t)) return say('Happy to help you pick a plan! About how many employees and products do you have?', 'size');
+    if (RX.plans.test(t)) return say(say_(cfg, 'size_q'), 'size');
     const ev = evaluate(cfg, learned, text);
     if (ev.decision === 'form') return { text: cfg.ackText || 'We received your request.', kind: 'ack', state: { step: 'idle' } };
     if (/^Contains/.test(ev.reason)) return forward(cfg, ev.reason);
     // probe the best rule before sending it
     if (ev.best && ev.best.score >= Math.min(40, ev.scores.length ? cfg.threshold : 40)) {
         const r = ev.best.r;
-        const q = r.probe || (/^Learned:/.test(r.name) ? 'Are you asking: “' + r.triggers[0] + '”?' : 'Just to make sure: are you asking about “' + r.name + '”?');
-        return say(q + ' (YES / NO)', 'confirm', { rule: r.id, probed: !!st.probed });
+        const q = r.probe ? r.probe + ' (YES / NO)' : /^Learned:/.test(r.name) ? say_(cfg, 'probe_learned', { question: r.triggers[0] }) : say_(cfg, 'probe_rule', { rule: r.name });
+        return say(q, 'confirm', { rule: r.id, probed: !!st.probed });
     }
     if (st.probed) return forward(cfg, 'No matching rule after probing');
-    return say('I want to make sure I help with the right thing. Could you tell me more? For example: plans, your account, a printer, or your online store.', 'probe', { probed: true });
+    return say(say_(cfg, 'probe_more'), 'probe', { probed: true });
 }
 
 // the next reply, given where the conversation is
@@ -243,17 +266,17 @@ function next(cfg, learned, text, owner, st) {
     const reask = (q) => st.asked ? forward(cfg, 'Could not understand the answer') : { text: q, kind: 'answer', state: Object.assign({}, st, { asked: true }) };
     switch (st.step) {
         case 'more':
-            if (no || /^(thanks|thank you|salamat)\b/.test(t)) return say('You’re welcome, ' + firstName(owner) + '! Have a great day.', 'idle');
-            if (yes && t.split(' ').length < 3) return say('Sure! What else can I help you with?', 'idle');
+            if (no || /^(thanks|thank you|salamat)\b/.test(t)) return say(say_(cfg, 'goodbye'), 'idle');
+            if (yes && t.split(' ').length < 3) return say(say_(cfg, 'what_else'), 'idle');
             return fresh();
         case 'probe':
             return begin(cfg, learned, text, owner, st);
         case 'confirm': {
             if (yes) {
                 const r = allRules(cfg, learned).find((x) => x.id === st.rule);
-                return r ? done(r.reply) : forward(cfg, 'The rule was removed');
+                return r ? done(cfg, r.reply) : forward(cfg, 'The rule was removed');
             }
-            if (no) return st.probed ? forward(cfg, 'Owner said the suggested topic was wrong') : say('No problem. Could you describe it another way?', 'probe', { probed: true });
+            if (no) return st.probed ? forward(cfg, 'Owner said the suggested topic was wrong') : say(say_(cfg, 'probe_retry'), 'probe', { probed: true });
             return begin(cfg, learned, text, owner, { probed: true });
         }
         case 'size': {
@@ -262,7 +285,7 @@ function next(cfg, learned, text, owner, st) {
             if (newTopic) return fresh();
             const small = nums.length && emp <= 5 && prod <= 100;
             const plan = small ? 'Partner' : 'Premium';
-            return startOffer(plan, 'Based on that, I recommend ' + plan + '.', [small ? 'Premium' : 'Partner']);
+            return startOffer(cfg, plan, 'Based on that, I recommend ' + plan + '.', [small ? 'Premium' : 'Partner']);
         }
         case 'offer': {
             if (newTopic && !no) return fresh();
@@ -270,34 +293,34 @@ function next(cfg, learned, text, owner, st) {
             if (no && !named) {
                 if (st.cancelling) return forward(cfg, 'Declined the lower plan and wants to cancel');
                 const other = (st.queue || []).find((p) => p !== tierOf(owner));
-                return other ? startOffer(other, 'No problem! How about this one instead?', st.queue.filter((p) => p !== other)) : done('No problem at all. You can ask about plans any time.');
+                return other ? startOffer(cfg, other, say_(cfg, 'offer_other'), st.queue.filter((p) => p !== other)) : done(cfg, 'No problem at all. You can ask about plans any time.');
             }
-            if (named && named !== st.plan) return startOffer(named, '', []);
+            if (named && named !== st.plan) return startOffer(cfg, named, '', []);
             if (yes || named) {
-                return st.plan === 'Premium' ? say('Let’s sign you up! Which term would you like?\n1) 1 month, ₱375\n2) 12 months + 3 free, ₱3,980', 'term', { plan: st.plan })
-                    : say(termsOf(st.plan, 12), 'agree', { plan: st.plan, term: 12, cancelling: st.cancelling });
+                return st.plan === 'Premium' ? say(say_(cfg, 'term_q'), 'term', { plan: st.plan })
+                    : say(termsOf(cfg, st.plan, 12), 'agree', { plan: st.plan, term: 12, cancelling: st.cancelling });
             }
             return reask('Shall I show you the ' + st.plan + ' terms? (YES / NO)');
         }
         case 'term': {
             const term = /^2\b|12|year|annual|3980|3 980/.test(t) ? 12 : /^1\b|month|375|buwan/.test(t) ? 1 : 0;
-            if (term) return say(termsOf(st.plan, term), 'agree', { plan: st.plan, term });
-            if (no) return done('No problem. Nothing was changed.');
+            if (term) return say(termsOf(cfg, st.plan, term), 'agree', { plan: st.plan, term });
+            if (no) return done(cfg, say_(cfg, 'nochange'));
             return reask('Please reply 1 for one month or 2 for 12 months.');
         }
         case 'agree': {
-            if (no) return st.cancelling ? forward(cfg, 'Declined the lower plan and wants to cancel') : done('No problem. Nothing was changed.');
-            if (!RX.agree.test(t)) return newTopic ? fresh() : reask('To apply the ' + st.plan + ' plan, please reply YES. Reply NO to leave your plan as it is.');
+            if (no) return st.cancelling ? forward(cfg, 'Declined the lower plan and wants to cancel') : done(cfg, say_(cfg, 'nochange'));
+            if (!RX.agree.test(t)) return newTopic ? fresh() : reask(say_(cfg, 'agree_again', { plan: st.plan }));
             if (tierOf(owner) === st.plan) return forward(cfg, 'Wants to extend or renew ' + st.plan);
             if (tierOf(owner) === 'Customize') return forward(cfg, 'Customize owner wants to change to ' + st.plan);
             if (cfg.autoApply === false) return Object.assign(forward(cfg, 'Agreed to ' + st.plan + ' (' + st.term + ' months). Waiting for you to apply it'), { kind: 'answer' });
             const until = addMonths(Date.now(), st.plan === 'Premium' && st.term === 12 ? 15 : st.term);
-            const r = done('Done! Your ' + st.plan + ' plan is active until ' + phDate(until) + '.' + (cfg.payText ? '\n\n' + cfg.payText : ''));
+            const r = done(cfg, say_(cfg, 'applied', { plan: st.plan, date: phDate(until) }) + (cfg.payText ? '\n\n' + cfg.payText : ''));
             r.apply = { plan: st.plan, premiumUntil: until, premiumSource: 'auto-reply', premiumNoticeFor: 0 };
             return r;
         }
         case 'custom':
-            if (no) return done('No problem. Nothing was changed.');
+            if (no) return done(cfg, say_(cfg, 'nochange'));
             return forward(cfg, 'Customize request: ' + text.slice(0, 200));
         default:
             return begin(cfg, learned, text, owner, st);
@@ -319,33 +342,57 @@ async function accountText(db, email, owner) {
     return lines.join('\n');
 }
 
+const line = (x) => ({ from: x.sender !== 'super' ? 'owner' : x.auto ? 'auto' : 'admin', text: String(x.text || '[attachment]').slice(0, 1500), ts: x.timestamp || Date.now() });
+const realQuestion = (t) => { const f = flat(t); return toks(t).length > 0 && !(f.split(' ').length < 4 && (RX.yes.test(f) || RX.no.test(f) || /^(thanks|thank you|salamat|hi|hello)\b/.test(f))); };
+async function openCase(db, st) {
+    const c = st.caseId && Date.now() - (st.caseAt || 0) < DAY ? await db.get(ROOT + '/cases/' + st.caseId) : null;
+    return c;
+}
 async function handle(db, cfg, learned, m, history, owner) {
     const stPath = ROOT + '/convo/' + m.adminEmail;
-    // your manual reply: record it, learn from it, and let you take over
+    const prev = (await db.get(stPath)) || {};
+    const c = await openCase(db, prev);
+    if (c && !c.messages.some((x) => x.ts === m.timestamp)) c.messages = c.messages.concat(line(m)).slice(-60);
+    // your manual reply: add it to the record and learn from it
     if (m.sender === 'super') {
-        const q = questionFor(history, m);
-        const e = q && learnEntry(cfg, learned, q, m, owner.firstName);
+        let e = null;
+        if (c) {
+            c.status = 'answered';
+            const answer = c.messages.filter((x) => x.from === 'admin').map((x) => x.text).join('\n');
+            const old = c.learnedId && learned.find((l) => l.id === c.learnedId);
+            if (old) e = Object.assign({}, old, { reply: answer, approved: false, updatedAt: m.timestamp });
+            else if (c.questions.length) {
+                e = learnEntry(cfg, learned, { id: c.id, text: c.questions[0] }, Object.assign({}, m, { text: answer }), owner.firstName);
+                if (e) e.triggers = [...new Set(e.triggers.concat(c.questions))].slice(-20);
+            }
+            if (e) c.learnedId = e.id;
+            await db.set(ROOT + '/cases/' + c.id, c);
+        } else {
+            const q = questionFor(history, m);
+            e = q && learnEntry(cfg, learned, q, m, owner.firstName);
+        }
         if (e) {
             await db.set(ROOT + '/learned/' + e.id, e);
             const i = learned.findIndex((l) => l.id === e.id);
             if (i < 0) learned.push(e); else learned[i] = e;
         }
-        await db.set(stPath, { step: 'idle', at: Date.now() });
+        await db.set(stPath, { step: 'idle', at: Date.now(), caseId: c ? c.id : '', caseAt: c ? prev.caseAt : 0 });
         return false;
     }
+    if (c) await db.set(ROOT + '/cases/' + c.id, c);
     if (!cfg.enabled) return false;
     const chat = history.filter((x) => !x.room);
     if (chat.some((x) => x.replyTo && x.replyTo.id === m.id)) return false;                    // already answered
     if (chat.some((x) => x.sender === 'super' && !x.auto && Date.now() - x.timestamp < 30 * 60000)) return false;   // you are chatting
 
     const text = String(m.text || '').trim();
-    let st = (await db.get(stPath)) || {};
+    let st = prev;
     if (!st.step || Date.now() - (st.at || 0) > DAY) st = { step: 'idle' };
     let out = !text ? forward(cfg, 'Attachment or poll, no text to read')
         : /^PLAN CANCELLATION REQUEST/i.test(text) ? begin(cfg, learned, 'cancel my plan', owner, {})
         : REQ_FORM.test(text) ? { text: cfg.ackText || 'We received your request.', kind: 'ack', state: { step: 'idle' } }
         : next(cfg, learned, text, owner, st);
-    if (out.account) out = done(await accountText(db, m.adminEmail, owner));
+    if (out.account) out = done(cfg, await accountText(db, m.adminEmail, owner));
 
     if (out.apply) await db.patch('admins/' + m.adminEmail, out.apply);
     const id = 'auto_' + m.id;
@@ -354,7 +401,21 @@ async function handle(db, cfg, learned, m, history, owner) {
         auto: true, autoKind: out.kind, server: true,
         replyTo: { id: m.id, name: m.senderName || m.adminEmail, text: text.slice(0, 90) }
     });
-    await db.set(stPath, Object.assign({ at: Date.now() }, out.state));
+    // what the owner has asked about in this topic
+    const fresh = st.step === 'idle' || st.step === 'more';
+    const topic = (fresh ? [] : st.topic || []).concat(realQuestion(text) ? [text] : []).slice(-6);
+    const since = fresh || !st.since ? m.timestamp : st.since;
+    let caseId = prev.caseId || '', caseAt = prev.caseAt || 0;
+    if (out.forward) {
+        const reply = line({ sender: 'super', auto: true, text: fill(out.text, owner), timestamp: Date.now() });
+        const rec = c || { id: m.id, email: m.adminEmail, ts: Date.now(), questions: [], messages: chat.filter((x) => x.timestamp >= since && x.id !== m.id && x.id !== id).sort((a, b) => a.timestamp - b.timestamp).map(line).concat(line(m)) };
+        rec.questions = [...new Set(rec.questions.concat(topic))].slice(-8);
+        rec.messages = rec.messages.concat(reply).slice(-60);
+        rec.reason = out.forward; rec.status = 'waiting';
+        caseId = rec.id; caseAt = Date.now();
+        await db.set(ROOT + '/cases/' + rec.id, rec);
+    }
+    await db.set(stPath, Object.assign({ at: Date.now(), topic, since, caseId, caseAt }, out.state));
     const action = out.apply ? 'applied' : out.forward ? 'route' : 'auto';
     await db.set(ROOT + '/log/' + m.id + '_' + action, {
         ts: Date.now(), action, email: m.adminEmail, text: text || '[attachment]',
@@ -364,7 +425,7 @@ async function handle(db, cfg, learned, m, history, owner) {
 }
 
 async function check(env) {
-    const out = ['Auto-reply self-check (version 3)'];
+    const out = ['Auto-reply self-check (version 4)'];
     const say = (t) => out.join('\n') + '\n' + t;
     if (!env.SERVICE_ACCOUNT) return say('PROBLEM: the SERVICE_ACCOUNT secret is missing. Add it in Settings > Variables and Secrets, then Deploy.');
     let sa;
