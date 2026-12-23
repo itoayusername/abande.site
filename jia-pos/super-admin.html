@@ -2835,6 +2835,9 @@
     unpaid: ['Payment not received', 'We did not receive your payment, so the {plan} plan is cancelled.'],
             greet: ['Greeting (hi, hello)', 'Hi {name}! How can I help you today?'], clarify: ['Owner is confused', 'Sorry for the confusion! Tell me in a few words what you need help with.'],
     before_leave: ['Asked before JIA leaves', 'Before I leave, is there anything else I can help you with?'], leaving: ['Said when JIA leaves to the admin', 'Okay {name}, our admin will take it from here.'],
+    is_yes: ['Plans: unsure answer', 'Just to confirm, is that a yes?'], scheduled: ['Plans: change set for month end', 'Done! Your change to {plan} takes effect on {date}. You keep your current plan until then.'],
+    cancel_set: ['Cancel: recorded', 'Your cancellation is recorded and takes effect on {date}. You keep your current plan until then.'], status: ['Remaining time (never mentions refunds)', 'Anything about your remaining time depends on your account status. Our admin will keep you posted.'],
+    changed: ['Month-end change applied', 'Your plan is now {plan}.'],
     term_ask: ['Plans: choose a term (the options are added below it)', 'Which term would you like?'], got_it: ['Owner sent the requested details', 'Thank you! I have passed this to our admin. They will reply here.'],
     probe_rule: ['Probing: confirm a rule', 'Just to make sure: are you asking about “{rule}”?'],
             probe_learned: ['Probing: confirm a learned answer', 'Are you asking: “{question}”?'],
@@ -2843,7 +2846,7 @@
             size_q: ['Plans: first question', 'Happy to help you pick a plan! About how many employees and products do you have?'],
             offer: ['Plans: offer with closing', '{plan}: {price}\nIncludes {inclusions}.\n\nLet’s sign you up! Shall I show you the {plan} terms?'],
             offer_other: ['Plans: offering another', 'No problem! How about this one instead?'],
-            terms: ['Plans: terms and confirmation', 'Here are the terms:\nPlan: {plan}\nPrice: {price}\nDuration: {duration}\nIncludes: {inclusions}\nIt starts today and replaces your current plan. Unused days are not carried over.\n\nDo you agree? I will apply it right away.'],
+            terms: ['Plans: terms and confirmation', 'Here are the terms:\nPlan: {plan}\nPrice: {price}\nDuration: {duration}\nIncludes: {inclusions}\n\nDo you agree? I will apply it right away.'],
             agree_again: ['Plans: confirmation unclear', 'To apply the {plan} plan, just say yes or okay. Say no to keep your current plan.'],
             applied: ['Plans: applied', 'Done! Your {plan} plan is active until {date}.'],
             cancel_lead: ['Cancel: offer lower plan', 'Before you cancel, here is a lower-cost option.'],
@@ -3015,10 +3018,10 @@
             else if (!confirm('Cancel the ' + n.plan + ' plan for ' + n.email + '?')) return;
             try {
                 await updateDoc(doc(arCol('notices'), id), { status: yes ? 'paid' : 'unpaid' });
+                if (!yes && n.scheduled) await setDoc(doc(arCol('changes'), n.email), { status: 'cancelled' }, { merge: true });
                 if (!yes) {
                     const a = (await getDoc(doc(db, 'admins', n.email))).data() || {};
-                    if (Number(a.premiumUntil) !== n.until) { alert('Their plan was changed since, so it was left as it is.'); return; }
-                    await updateDoc(doc(db, 'admins', n.email), { plan: n.prevPlan, premiumUntil: n.prevUntil });
+                    if (Number(a.premiumUntil) !== n.until) { if (!n.scheduled) { alert('Their plan was changed since, so it was left as it is.'); return; } } else await updateDoc(doc(db, 'admins', n.email), { plan: n.prevPlan, premiumUntil: n.prevUntil });
                 }
                 await jiaSend(n.email, say_(AR, yes ? 'paid' : 'unpaid', { plan: n.plan }) + (note.trim() ? '\n\n' + note.trim() : ''), yes ? 'paid' : 'unpaid');
             } catch (e) { alert(fmsg(e)); }
