@@ -1670,23 +1670,28 @@ async function sweepMsgs(){if(!U||SW||!M.length||!Object.keys(OW||{}).length)ret
  for(const m of old){try{await db.collection('messages').doc(m.id).delete();mAtts(m).forEach(a=>{if(a.path)ghDel(a.path)})}catch(e){}}SW=0}
 setInterval(sweepMsgs,30000);
 /* messages */
-function vMsg(){return`<div class="card">${isAd()?`<div class="chips"><button class="${chan==='team'?'on':''}" onclick="chan='team';render()">Team chat</button><button class="${chan==='super'?'on':''}" onclick="chan='super';render()">Support</button></div>`:''}<div id="mlog" style="height:46vh;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:6px 0"></div><div class="mfp"></div><form onsubmit="sendMsg(event)" class="act cpf" style="align-items:flex-end"><button type="button" class="ghost" style="flex:none" onclick="chatPick()" aria-label="Attach file or image">📎</button><span class="mfc"></span><textarea id="mi" rows="1" placeholder="Message…" maxlength="500" autocomplete="off" aria-label="Message" oninput="taGrow(this)" onkeydown="enterSend(event,sendMsg)" onpaste="chatPaste(event)"></textarea><button class="pri" style="flex:none">Send</button></form></div>`}
-const mname=m=>m.sender==='super'?(m.senderName||'Support'):m.senderName||m.senderEmail||'';
+function vMsg(){return`<div class="card">${isAd()?`<div class="chips"><button class="${chan==='team'?'on':''}" onclick="chan='team';render()">Team chat</button><button class="${chan==='super'?'on':''}" onclick="chan='super';JOPEN=Date.now();render()">Chat JIA</button></div>`:''}<div id="mlog" style="height:46vh;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:6px 0"></div><div class="mfp"></div><form onsubmit="sendMsg(event)" class="act cpf" style="align-items:flex-end"><button type="button" class="ghost" style="flex:none" onclick="chatPick()" aria-label="Attach file or image">📎</button><span class="mfc"></span><textarea id="mi" rows="1" placeholder="Message…" maxlength="500" autocomplete="off" aria-label="Message" oninput="taGrow(this)" onkeydown="enterSend(event,sendMsg)" onpaste="chatPaste(event)"></textarea><button class="pri" style="flex:none">Send</button></form></div>`}
+let JOPEN=Date.now(),JINTRO='Hi! I’m JIA, your JIA-POS assistant. Ask me about plans, your account or how to use the app. If I can’t help, I’ll pass you to our admin.',JSUB=0;
+function jiaSub(){if(JSUB)return;JSUB=1;db.collection('superSettings').doc('public').onSnapshot(d=>{const t=d.exists&&d.data().intro;if(t){JINTRO=t;msgLog()}},()=>{JSUB=0})}
+/* owners see only the current Chat JIA session: nothing before a chat that had already ended when they opened it */
+function jiaSession(L){jiaSub();const cut=Math.max(0,...L.filter(m=>m.end&&mt(m)<JOPEN).map(mt)),S=L.filter(m=>mt(m)>cut||!mt(m));
+ return[{id:'jia-intro',sender:'super',auto:true,text:JINTRO,timestamp:S.length?mt(S[0])-1:Date.now()},...S]}
+const mname=m=>m.sender==='super'?(m.auto?'JIA':'Admin'):m.senderName||m.senderEmail||'';
 let REPLY=null;
 const vkey=e=>String(e||'').toLowerCase().replace(/\./g,',');
-function avHtml(m){if(m.sender==='super')return`<span class="av" style="background:#2d5be8">S</span>`;if(m.senderPhoto&&/^(https:|data:image\/)/.test(m.senderPhoto))return`<img class="av" src="${esc(m.senderPhoto)}" alt="">`;const n=String(m.senderName||m.senderEmail||'?');return`<span class="av" style="background:${hue(n)}">${esc(n.trim().charAt(0).toUpperCase())}</span>`}
+function avHtml(m){if(m.sender==='super')return m.auto?`<img class="av" src="icon.png" alt="JIA">`:`<span class="av" style="background:#2d5be8">A</span>`;if(m.senderPhoto&&/^(https:|data:image\/)/.test(m.senderPhoto))return`<img class="av" src="${esc(m.senderPhoto)}" alt="">`;const n=String(m.senderName||m.senderEmail||'?');return`<span class="av" style="background:${hue(n)}">${esc(n.trim().charAt(0).toUpperCase())}</span>`}
 function pollHtml(m){const p=m.poll;if(!p||!Array.isArray(p.opts))return'';const v=m.votes||{},mv=v[vkey(U.email)],vals=Object.values(v),tot=vals.length;
  return`<div class="poll"><b>📊 ${esc(p.q)}</b>${p.opts.map((o,i)=>{const n=vals.filter(x=>x===i).length,pc=tot?Math.round(n*100/tot):0;return`<button type="button" class="po ${mv===i?'on':''}" onclick="votePoll('${esc(m.id)}',${i})"><span class="pb" style="width:${pc}%"></span><span class="pt">${esc(o)}</span><span class="pn">${n} · ${pc}%</span></button>`}).join('')}<small>${tot} vote${tot===1?'':'s'}${mv===undefined?' · tap an option to vote':''}</small></div>`}
 async function votePoll(id,i){try{await db.collection('messages').doc(id).update(new firebase.firestore.FieldPath('votes',vkey(U.email)),i)}catch(e){toast(fmsg(e))}}
 function prodHtml(m){const p=m.prod;if(!p)return'';const det=[p.category,p.business&&p.business!==CEN?p.business:'',p.branch,p.barcode?'Barcode '+p.barcode:'',p.fulfillmentType==='reservation_only'?'Reservation only':''].filter(Boolean).join(' · ');
  return`<div class="pcard">${p.image&&/^(https:|data:image\/)/.test(p.image)?`<img src="${esc(p.image)}" alt="" onclick="lbOpen(this.src)">`:''}<div><b>${esc(p.name)}</b><div>${esc(p.cur||'₱')}${Number(p.price||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2})}${Number.isFinite(p.stock)&&p.fulfillmentType!=='reservation_only'?' · Stock '+p.stock:''}</div>${det?`<small>${esc(det)}</small>`:''}${/^https:\/\//.test(p.url||'')?`<a href="${esc(p.url)}" target="_blank" rel="noopener" style="font-size:12px;font-weight:700">Open in store</a>`:''}${p.note?`<small>“${esc(p.note)}”</small>`:''}</div></div>`}
-function msgLog(){const el=$('mlog');if(!el)return;const L=M.filter(m=>inRoom(m,chan)&&(!mt(m)||Date.now()-mt(m)<=keepMs(m))).slice(-300);
+function msgLog(){const el=$('mlog');if(!el)return;let L=M.filter(m=>inRoom(m,chan)&&(!mt(m)||Date.now()-mt(m)<=keepMs(m))).slice(-300);if(chan===SUP&&isAd())L=jiaSession(L);
  const near=chatPrepScroll(el,chan),dk=m=>new Date(mt(m)||Date.now()).toDateString(),wk=m=>(m.senderEmail||m.sender||'?')+'|'+(m.sender||''),
   same=(a,b)=>!!(a&&b)&&wk(a)===wk(b)&&dk(a)===dk(b)&&Math.abs((mt(b)||Date.now())-(mt(a)||Date.now()))<3e5;
  el.innerHTML=L.map((m,i)=>{const p=L[i-1],n=L[i+1],mine=m.senderEmail===U.email,q=m.replyTo,A=mAtts(m),id=esc(m.id);
   const sep=(!p||dk(p)!==dk(m))?`<div class="msep">${esc(dayLbl(mt(m)))}</div>`:'';
   const rp=q?`<div class="mrp">${ic('reply',12)} ${esc(mine?'You':mname(m))} replied to ${esc(q.name===mname(m)?(mine?'yourself':'themselves'):(q.name||'a message'))}</div><div class="mq" onclick="jumpMsg('${esc(q.id||'')}')"><span>${esc(q.text||'')}</span></div>`:'';
-  const body=imgsHtml(A)+(m.text?`<div class="mb">${rich(m.text)}</div>`:'')+((m.poll||m.prod)?`<div class="mb mbx">${pollHtml(m)}${prodHtml(m)}</div>`:'');
+  const body=imgsHtml(A)+(m.text?`<div class="mb">${rich(m.text)}</div>`:'')+((m.poll||m.prod)?`<div class="mb mbx">${pollHtml(m)}${prodHtml(m)}</div>`:'')+(m.leftNote?`<div class="msep">${esc(m.leftNote)}</div>`:'');
   return mrow({sep,mine,gf:!same(p,m),gl:!same(m,n),ha:A.some(a=>a.type==='image'),id:'m-'+id,k:m.id,av:avHtml(m),name:mine?'':esc(mname(m))+(m.senderPremium?' <span class="pbd">★</span>':''),reply:rp,body,time:mdt(mt(m)),rb:`<button type="button" class="mrb" onclick="replyTo('${id}')" aria-label="Reply" title="Reply">${ic('reply',15)}</button>`})}).join('')||'<p class="mu" style="padding:8px">No messages yet.</p>';
  if(near)el.scrollTop=el.scrollHeight}
 function replyUI(){const r=$('rpl');if(!r)return;if(!REPLY){r.classList.add('hide');return}r.classList.remove('hide');$('rplt').innerHTML='<b>'+esc(REPLY.name)+'</b><span>'+esc(REPLY.text)+'</span>'}
@@ -1729,7 +1734,7 @@ async function sendMsg(e){if(e&&e.preventDefault)e.preventDefault();if(SENDING)r
  if(ok&&wasSup&&isAd())supAuto()}
 /* Support auto-reply fallback: the Cloud Function normally answers within seconds; if nothing arrived, the app posts the same System reply (max once per 4 hours). */
 const AUTO_TXT='Thank you for your message. We have received it and will reply as soon as we can. You can also visit www.abande.site. If it is urgent, please call or message 09662060108. For bug reports, feedback and suggestions, we appreciate it if you attach an image (screenshot).';
-function supAuto(){const t0=Date.now(),owner=me();setTimeout(async()=>{try{
+function supAuto(){return;/* JIA replies from the server */const t0=Date.now(),owner=me();setTimeout(async()=>{try{
  if(M.some(m=>m.adminEmail===owner&&roomOf(m)===SUP&&m.sender==='super'&&mt(m)>t0-4*36e5))return;
  await db.collection('messages').add({adminEmail:owner,sender:'super',senderName:'System',recipient:'super-admin',auto:true,timestamp:Date.now(),text:AUTO_TXT})}catch(e){console.warn('auto reply',e&&e.code)}},12000)}
 /* polls (Premium) */
@@ -2199,7 +2204,7 @@ const unreadIn=r=>{const s=seenMap()[r]||0;return M.filter(m=>m.senderEmail!==U.
 const unreadN=()=>U?myRooms().reduce((a,r)=>a+(muted(r)?0:unreadIn(r)),0):0;
 let chatOpen=false;
 function chatToggle(f){chatOpen=f===true?true:!chatOpen;if(chatOpen&&f!==true)chatView=myRooms().length>1?'list':'thread';if(chatOpen)placeCp();$('cp').classList.toggle('hide',!chatOpen);if(chatOpen){chatUI();setTimeout(()=>{const i=$('mi');i&&i.focus()},60)}chatRefresh()}
-const roomName=r=>r===SUP?'Support':r===CEN?'Owners Central':r;
+const roomName=r=>r===SUP?'Chat JIA':r===CEN?'Owners Central':r;
 let chatView='list';
 const muted=r=>!!(SET.muted&&SET.muted[r]);
 const chatAgo=t=>{if(!t)return'';const d=Date.now()-t;if(d<6e4)return'now';if(d<36e5)return Math.floor(d/6e4)+'m';if(d<864e5)return Math.floor(d/36e5)+'h';return new Date(t).toLocaleDateString('en-PH',{month:'short',day:'numeric'})};
@@ -2212,7 +2217,7 @@ function chatList(){const rooms=myRooms();
 function chatOpenRoom(r){chan=r;chatView='thread';chatUI();chatRefresh();setTimeout(()=>{const i=$('mi');i&&i.focus()},60)}
 function chatBack(){chatView='list';chatUI();chatRefresh()}
 function roomMute(){SET.muted=SET.muted||{};if(SET.muted[chan])delete SET.muted[chan];else SET.muted[chan]=true;saveLS();chatUI();chatRefresh();toast((muted(chan)?'Muted ':'Unmuted ')+roomName(chan))}
-function chatUI(){REPLY=null;replyUI();const rooms=myRooms();if(!rooms.includes(chan))chan=isAd()?(BIZ||SUP):(U.business||'');
+function chatUI(){JOPEN=Date.now();REPLY=null;replyUI();const rooms=myRooms();if(!rooms.includes(chan))chan=isAd()?(BIZ||SUP):(U.business||'');
  if(rooms.length<2)chatView='thread';
  const list=chatView==='list';
  $('cp').classList.toggle('listv',list);
@@ -2221,7 +2226,7 @@ function chatUI(){REPLY=null;replyUI();const rooms=myRooms();if(!rooms.includes(
  if(!rooms.length){$('cpc').innerHTML='<div class="mu" style="padding:14px">'+esc(U.business||'No business assigned')+' · no chat is available for your account.</div>';return}
  if(list){chatList();$('cpp').classList.add('hide');$('cpd').classList.add('hide');return}
  $('cpm').innerHTML=ic(muted(chan)?'bellOff':'bell',20);$('cpm').title=muted(chan)?'Unmute notifications':'Mute notifications';
- $('cpc').innerHTML=(chan===CEN?`<div class="mu" style="padding:6px 14px;font-size:12px">Business owners only. Messages are kept 30 days.${prem()?'':' <span class="lockn">Images, files and polls need Premium.</span>'}</div>`:chan===SUP?'<div class="mu" style="padding:6px 14px;font-size:12px">Support. Please attach a screenshot for bug reports. This chat stays until support clears it.</div>':'<div class="mu" style="padding:6px 14px;font-size:12px">'+(prem()?'Team chat is kept for 16 days. Share PDF, Word, Excel or Photoshop files up to 25 MB.':'Team chat is kept for 8 days. Premium keeps it 16 days and adds files, polls and up to 10 photos per message.')+'</div>');
+ $('cpc').innerHTML=(chan===CEN?`<div class="mu" style="padding:6px 14px;font-size:12px">Business owners only. Messages are kept 30 days.${prem()?'':' <span class="lockn">Images, files and polls need Premium.</span>'}</div>`:chan===SUP?'<div class="mu" style="padding:6px 14px;font-size:12px">Chat JIA. Please attach a screenshot for bug reports.</div>':'<div class="mu" style="padding:6px 14px;font-size:12px">'+(prem()?'Team chat is kept for 16 days. Share PDF, Word, Excel or Photoshop files up to 25 MB.':'Team chat is kept for 8 days. Premium keeps it 16 days and adds files, polls and up to 10 photos per message.')+'</div>');
  $('cpp').classList.toggle('hide',chan===SUP);$('cpd').classList.toggle('hide',chan===SUP||!prem());msgLog()}
 function chatRefresh(){if(!U)return;if(chatOpen){if(chatView==='thread'){markSeen(chan);msgLog()}else chatList()}
  const n=unreadN(),b=$('cfb');b.textContent=n>9?'9+':String(n);b.style.display=n?'':'none';$('cf').classList.toggle('pulse',n>0);nav()}

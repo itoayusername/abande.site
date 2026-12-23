@@ -2078,7 +2078,7 @@
         }
 
         function renderChat() {
-            renderInboxList();
+            renderInboxList(); saEndBtn();
             const log = $('mlog');
             if (!log) return;
 
@@ -2192,7 +2192,7 @@
             const key = activeChatEmail || CENTRAL;
             const base = key === CENTRAL
                 ? { room: 'central', recipient: 'central', business: CENTRAL, adminEmail: 'system', senderName: 'System' }
-                : { adminEmail: key, senderName: 'Support' };
+                : { adminEmail: key, senderName: 'Admin' };
             const rp = SAREPLY;
             saReply(null);
             await addDoc(collection(db, 'messages'), {
@@ -2663,6 +2663,11 @@
                 } else { arCloud = false; arPaint(arDirty); }
             }, () => { arCloud = false; arPaint(arDirty); });
             onSnapshot(query(arCol('cases'), orderBy('ts', 'desc'), limit(50)), (sn) => { CASES = sn.docs.map((d) => d.data()); arPaintCases(); }, (e) => console.error('cases', e.code));
+            onSnapshot(query(arCol('notices'), orderBy('ts', 'desc'), limit(30)), (sn) => {
+                NOTICES = sn.docs.map((d) => d.data()); arPaintNotices();
+                if (seenNotice) NOTICES.filter((n) => !seenNotice.has(n.id)).forEach((n) => chatBanner(n.email, (n.type === 'cancel' ? 'Wants to cancel ' : 'JIA applied ') + n.plan, ''));
+                seenNotice = new Set(NOTICES.map((n) => n.id));
+            }, (e) => console.error('notices', e.code));
             onSnapshot(arCol('learned'), (sn) => {
                 LEARNED = sn.docs.map((d) => ({ ...d.data(), id: d.id })).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
                 arPaint(true); arTest();
@@ -2677,6 +2682,7 @@
             arMsg = 'Saving…'; arPaintSave();
             try {
                 await setDoc(doc(db, 'superSettings', 'autoReply'), AR);
+                await setDoc(doc(db, 'superSettings', 'public'), { intro: say_(AR, 'intro') });
                 arCloud = true; arDirty = false; arMsg = 'Saved. All your devices and the server now use this setup.';
             } catch (e) { arCloud = false; arMsg = 'Not saved to the cloud (' + (e.code || 'error') + '). Check your Firestore rules, then press Save again.'; }
             arPaint(true);
@@ -2815,6 +2821,10 @@
         }
 // ---- editable wording (the Scripts tab). {name} {rule} {question} {plan} {price} {inclusions} {duration} {date}
         const SCRIPTS = {
+            intro: ['Chat JIA introduction (shown every time the chat opens)', 'Hi! I’m JIA, your JIA-POS assistant. Ask me about plans, your account or how to use the app. If I can’t help, I’ll pass you to our admin.'],
+    left: ['Note shown when JIA leaves', 'JIA left the chat'],
+    paid: ['Payment received', 'Thank you! We have received your payment for the {plan} plan.'],
+    unpaid: ['Payment not received', 'We did not receive your payment, so the {plan} plan is cancelled.'],
             probe_rule: ['Probing: confirm a rule', 'Just to make sure: are you asking about “{rule}”? (YES / NO)'],
             probe_learned: ['Probing: confirm a learned answer', 'Are you asking: “{question}”? (YES / NO)'],
             probe_more: ['Probing: unclear message', 'I want to make sure I help with the right thing. Could you tell me more? For example: plans, your account, a printer, or your online store.'],
@@ -2831,7 +2841,7 @@
             nochange: ['Declined', 'No problem. Nothing was changed.'],
             more: ['After every answer', 'Is there anything else I can help you with?'],
             what_else: ['Owner wants more help', 'Sure! What else can I help you with?'],
-            goodbye: ['Goodbye', 'You’re welcome, {name}! Have a great day.']
+            goodbye: ['Closing message (ends the chat)', 'You’re welcome, {name}! Have a great day.']
         };
         const PLAN_INFO = {
             partnerPrice: ['Partner price', '0.47% per completed sale'],
@@ -2954,7 +2964,45 @@
             if (el.value.trim()) o[el.dataset.k] = el.value; else delete o[el.dataset.k];
             AR[g] = o; arDirty = true; arMsg = ''; arPaintSave();
         };
-        let CASES = [];
+        let CASES = [], NOTICES = [], seenNotice = null;
+        const jiaSend = (email, text) => addDoc(collection(db, 'messages'), { adminEmail: email, sender: 'super', senderName: 'JIA', auto: true, autoKind: 'notice', timestamp: Date.now(), text });
+        function arPaintNotices() {
+            const box = $('ar-notices'); if (!box) return;
+            const label = { pending: 'waiting for payment', paid: 'paid', unpaid: 'not paid, cancelled', info: '' };
+            box.innerHTML = NOTICES.length ? NOTICES.map((n) => `<div class="rule"><b>${n.type === 'cancel' ? 'Wants to cancel' : 'JIA applied'} ${esc(n.plan)}</b> · ${esc(n.email)}
+                <div style="font-size:12px;color:var(--text-muted)">${esc(new Date(n.ts).toLocaleString())} ${label[n.status] || ''}</div>
+                ${n.status === 'pending' ? `<div style="display:flex;gap:6px;margin-top:6px"><button class="action-btn" onclick="arPaid(${ja(n.id)}, true)">Payment received</button><button class="action-btn danger" onclick="arPaid(${ja(n.id)}, false)">Not received</button></div>` : ''}</div>`).join('') : '<div class="note-box">No plan notices.</div>';
+            const c = document.querySelector('#ar-tabs [data-t="chats"]'), k = NOTICES.filter((n) => n.status === 'pending').length;
+            if (c) c.textContent = 'Conversations' + (k ? ' (' + k + ')' : '');
+        }
+        window.arPaid = async (id, yes) => {
+            const n = NOTICES.find((x) => x.id === id); if (!n || n.status !== 'pending') return;
+            let note = '';
+            if (yes) { note = prompt('Add a note for the owner (optional). Cancel to go back.', ''); if (note === null) return; }
+            else if (!confirm('Cancel the ' + n.plan + ' plan for ' + n.email + '?')) return;
+            try {
+                await updateDoc(doc(arCol('notices'), id), { status: yes ? 'paid' : 'unpaid' });
+                if (!yes) {
+                    const a = (await getDoc(doc(db, 'admins', n.email))).data() || {};
+                    if (Number(a.premiumUntil) !== n.until) { alert('Their plan was changed since, so it was left as it is.'); return; }
+                    await updateDoc(doc(db, 'admins', n.email), { plan: n.prevPlan, premiumUntil: n.prevUntil });
+                }
+                await jiaSend(n.email, say_(AR, yes ? 'paid' : 'unpaid', { plan: n.plan }) + (note.trim() ? '\n\n' + note.trim() : ''));
+            } catch (e) { alert(fmsg(e)); }
+        };
+        function saEndBtn() {
+            const input = $('chat-input'); if (!input) return;
+            let b = $('sa-end');
+            if (!b) {
+                b = document.createElement('button'); b.id = 'sa-end'; b.type = 'button'; b.className = 'action-btn danger'; b.textContent = 'End chat'; b.style.margin = '4px 8px';
+                b.onclick = async () => {
+                    if (!confirm('End this chat? The owner starts fresh next time. You keep the history.')) return;
+                    try { await addDoc(collection(db, 'messages'), { adminEmail: activeChatEmail, sender: 'super', senderName: 'JIA', auto: true, autoKind: 'notice', end: true, leftNote: 'Admin ended the chat', timestamp: Date.now(), text: say_(AR, 'goodbye').replace('{name}', (adminsMap[activeChatEmail] || {}).firstName || 'there') }); } catch (e) { alert(fmsg(e)); }
+                };
+                const row = input.closest('form') || input.parentElement; row.parentElement.insertBefore(b, row);
+            }
+            b.style.display = chatViewMode === 'thread' && activeChatEmail && activeChatEmail !== CENTRAL ? '' : 'none';
+        }
         function arPaintCases() {
             const box = $('ar-cases'); if (!box) return;
             box.innerHTML = CASES.length ? CASES.map((c) => `<div class="rule"><div class="top"><div><b>${esc(c.email)}</b> <span style="color:var(--text-muted);font-size:12px">· ${c.status === 'answered' ? 'answered' : 'waiting for you'} · ${esc(new Date(c.ts).toLocaleString())}</span></div>
@@ -3640,7 +3688,8 @@
             <div data-tab="learned"><div class="section-head"><h2>Learned from your replies</h2></div>
             <div id="ar-learned"></div>
             </div>
-            <div data-tab="chats"><div class="section-head"><h2>Forwarded conversations</h2></div><div id="ar-cases"></div>
+            <div data-tab="chats"><div class="section-head"><h2>Plan notices</h2></div><div id="ar-notices"></div>
+            <div class="section-head" style="margin-top:20px"><h2>Forwarded conversations</h2></div><div id="ar-cases"></div>
             <div class="section-head" style="margin-top:20px"><h2>Recent activity</h2><div class="toolbar"><button class="action-btn ghost" onclick="arClearLog()">Clear</button></div></div>
             <div class="table-wrap"><table class="store-table"><thead><tr><th>When</th><th>Owner</th><th>Message</th><th>Result</th><th></th></tr></thead><tbody id="ar-log"></tbody></table></div></div>
         </section>
