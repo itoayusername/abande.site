@@ -2083,8 +2083,12 @@
             if (!log) return;
 
             if (chatViewMode === 'thread' && activeChatEmail) {
-                const L = chanMsgs(activeChatEmail);
-                log.innerHTML = L.map((m) => {
+                let L = chanMsgs(activeChatEmail);
+                // show only the current session unless asked
+                const ends = L.filter((x) => x.end).map((x) => x.timestamp), prevEnd = ends.length && L[L.length - 1].end ? ends[ends.length - 2] : ends[ends.length - 1];
+                let hidden = 0;
+                if (window.saAll !== activeChatEmail) { const cur = L.filter((x) => !prevEnd || x.timestamp > prevEnd).slice(-30); hidden = L.length - cur.length; L = cur; }
+                log.innerHTML = (hidden ? `<button type="button" class="action-btn" onclick="saAll=activeChatEmailNow();saRepaint()">Show ${hidden} earlier messages</button>` : '') + L.map((m) => {
                     const mine = m.sender === 'super', q = m.replyTo;
                     const nm = mine ? (m.senderName || (activeChatEmail === CENTRAL ? 'System' : 'Support')) : (m.senderName || m.senderEmail || 'Owner');
                     return `<div class="mg ${mine ? 'me' : ''}"><small>${avSA(m)}<b>${esc(nm)}</b>${m.senderPremium ? '<span class="pbd2">★</span>' : ''}${m.auto ? '<span class="autotag">Auto' + (m.autoRule ? ': ' + esc(m.autoRule) + ' ' + (m.autoScore || '') + '%' : '') + '</span>' : ''} · ${tmSA(m.timestamp)}<button class="rb" onclick="saReply(${ja(m.id)})" title="Reply">↩</button></small>${q ? `<div class="mq"><b>${esc(q.name || '')}</b>${esc(q.text || '')}</div>` : ''}${bodySA(m)}</div>`;
@@ -2668,6 +2672,10 @@
                 if (seenNotice) NOTICES.filter((n) => !seenNotice.has(n.id)).forEach((n) => chatBanner(n.email, (n.type === 'cancel' ? 'Wants to cancel ' : 'JIA applied ') + n.plan, ''));
                 seenNotice = new Set(NOTICES.map((n) => n.id));
             }, (e) => console.error('notices', e.code));
+            onSnapshot(arCol('images'), (sn) => {
+                IMG = Object.fromEntries(sn.docs.map((d) => [d.id, d.data().url]));
+                arPaintScripts(); if ($('rl-img') && $('rule-modal').dataset.id) $('rl-img').innerHTML = picBtns('rule_' + $('rule-modal').dataset.id);
+            }, (e) => console.error('images', e.code));
             onSnapshot(arCol('learned'), (sn) => {
                 LEARNED = sn.docs.map((d) => ({ ...d.data(), id: d.id })).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
                 arPaint(true); arTest();
@@ -2682,7 +2690,7 @@
             arMsg = 'Saving…'; arPaintSave();
             try {
                 await setDoc(doc(db, 'superSettings', 'autoReply'), AR);
-                await setDoc(doc(db, 'superSettings', 'public'), { intro: say_(AR, 'intro') });
+                await setDoc(doc(db, 'superSettings', 'public'), { intro: say_(AR, 'intro'), img: IMG.intro || '' });
                 arCloud = true; arDirty = false; arMsg = 'Saved. All your devices and the server now use this setup.';
             } catch (e) { arCloud = false; arMsg = 'Not saved to the cloud (' + (e.code || 'error') + '). Check your Firestore rules, then press Save again.'; }
             arPaint(true);
@@ -2825,16 +2833,16 @@
     left: ['Note shown when JIA leaves', 'JIA left the chat'],
     paid: ['Payment received', 'Thank you! We have received your payment for the {plan} plan.'],
     unpaid: ['Payment not received', 'We did not receive your payment, so the {plan} plan is cancelled.'],
-            probe_rule: ['Probing: confirm a rule', 'Just to make sure: are you asking about “{rule}”? (YES / NO)'],
-            probe_learned: ['Probing: confirm a learned answer', 'Are you asking: “{question}”? (YES / NO)'],
+            term_ask: ['Plans: choose a term (the options are added below it)', 'Which term would you like?'], got_it: ['Owner sent the requested details', 'Thank you! I have passed this to our admin. They will reply here.'],
+    probe_rule: ['Probing: confirm a rule', 'Just to make sure: are you asking about “{rule}”?'],
+            probe_learned: ['Probing: confirm a learned answer', 'Are you asking: “{question}”?'],
             probe_more: ['Probing: unclear message', 'I want to make sure I help with the right thing. Could you tell me more? For example: plans, your account, a printer, or your online store.'],
             probe_retry: ['Probing: owner said NO', 'No problem. Could you describe it another way?'],
             size_q: ['Plans: first question', 'Happy to help you pick a plan! About how many employees and products do you have?'],
-            offer: ['Plans: offer with closing', '{plan}: {price}\nIncludes {inclusions}.\n\nLet’s sign you up! Shall I show you the {plan} terms? (YES / NO)'],
+            offer: ['Plans: offer with closing', '{plan}: {price}\nIncludes {inclusions}.\n\nLet’s sign you up! Shall I show you the {plan} terms?'],
             offer_other: ['Plans: offering another', 'No problem! How about this one instead?'],
-            term_q: ['Plans: choose Premium term', 'Let’s sign you up! Which term would you like?\n1) 1 month\n2) 12 months + 3 free'],
-            terms: ['Plans: terms and confirmation', 'Here are the terms:\nPlan: {plan}\nPrice: {price}\nDuration: {duration}\nIncludes: {inclusions}\nIt starts today and replaces your current plan. Unused days are not carried over.\n\nReply YES to agree and I will apply it, or NO to decline.'],
-            agree_again: ['Plans: confirmation unclear', 'To apply the {plan} plan, please reply YES. Reply NO to leave your plan as it is.'],
+            terms: ['Plans: terms and confirmation', 'Here are the terms:\nPlan: {plan}\nPrice: {price}\nDuration: {duration}\nIncludes: {inclusions}\nIt starts today and replaces your current plan. Unused days are not carried over.\n\nDo you agree? I will apply it right away.'],
+            agree_again: ['Plans: confirmation unclear', 'To apply the {plan} plan, just say yes or okay. Say no to keep your current plan.'],
             applied: ['Plans: applied', 'Done! Your {plan} plan is active until {date}.'],
             cancel_lead: ['Cancel: offer lower plan', 'Before you cancel, here is a lower-cost option.'],
             custom_q: ['Upgrade: ask what to customize', 'The next step is Customize. Tell me what you would like to customize (businesses, branches, employees, products or features).'],
@@ -2848,7 +2856,8 @@
             partnerInc: ['Partner inclusions', 'up to 2 businesses, 2 branches, 5 employees, 100 products, Bluetooth receipt printing'],
             premiumMonth: ['Premium, 1 month', '₱375'],
             premiumYear: ['Premium, 12 months + 3 free', '₱3,980'],
-            premiumInc: ['Premium inclusions', 'up to 5 businesses (2 branches each), 15 employees, 300 products, Bluetooth receipt printing, files and polls in chat']
+            pass8: ['Premium 8-Day Pass', '₱98'], premium3: ['Premium, 3 months', '₱998'], premiumStore: ['Premium 12 months + Online Store', '₱6,767'],
+    premiumInc: ['Premium inclusions', 'up to 5 businesses (2 branches each), 15 employees, 300 products, Bluetooth receipt printing, files and polls in chat']
         };
         const say_ = (cfg, k, v) => String((cfg.scripts || {})[k] || SCRIPTS[k][1]).replace(/\{(rule|question|plan|price|inclusions|duration|date)\}/g, (x, n) => (v && v[n] !== undefined ? v[n] : x));
         const info = (cfg, k) => String((cfg.plans || {})[k] || PLAN_INFO[k][1]);
@@ -2947,6 +2956,7 @@
             $('rl-thr').value = r.threshold || ''; $('rl-on').checked = r.enabled !== false;
             $('rule-modal').dataset.id = id || '';
             $('rule-modal').dataset.learned = '';
+            $('rl-img').innerHTML = id ? picBtns('rule_' + id) : '<p class="hintline">Save the rule first, then edit it to attach an image.</p>';
             $('rule-modal').style.display = 'flex';
         };
         window.arTab = (t) => {
@@ -2956,7 +2966,7 @@
         arTab('rules');
         function arPaintScripts() {
             const box = $('ar-scripts'); if (!box || box.contains(document.activeElement)) return;
-            const row = (group, k, def) => `<label>${esc(def[0])}</label><textarea rows="${Math.min(8, def[1].split('\n').length + 1)}" data-g="${group}" data-k="${k}" oninput="arScript(this)">${esc((AR[group] || {})[k] || def[1])}</textarea>`;
+            const row = (group, k, def) => `<label>${esc(def[0])}</label><textarea rows="${Math.min(8, def[1].split('\n').length + 1)}" data-g="${group}" data-k="${k}" oninput="arScript(this)">${esc((AR[group] || {})[k] || def[1])}</textarea>${group === 'scripts' && k !== 'left' ? picBtns(k) : ''}`;
             box.innerHTML = '<h3>Plan prices and inclusions</h3>' + Object.entries(PLAN_INFO).map(([k, d]) => row('plans', k, d)).join('') + '<h3>Messages</h3>' + Object.entries(SCRIPTS).map(([k, d]) => row('scripts', k, d)).join('');
         }
         window.arScript = (el) => {
@@ -2964,12 +2974,33 @@
             if (el.value.trim()) o[el.dataset.k] = el.value; else delete o[el.dataset.k];
             AR[g] = o; arDirty = true; arMsg = ''; arPaintSave();
         };
+        let IMG = {};
+        const picBtns = (k) => `<div style="margin:2px 0 10px;display:flex;gap:8px;align-items:center">${IMG[k] ? `<img src="${esc(IMG[k])}" alt="" style="height:44px;border-radius:6px"><button type="button" class="action-btn danger" onclick="arImg(${ja(k)}, true)">Remove image</button>` : ''}<button type="button" class="action-btn" onclick="arImg(${ja(k)})">${IMG[k] ? 'Change image' : 'Attach image'}</button></div>`;
+        async function arStore(k, url) {
+            if (url) await setDoc(doc(arCol('images'), k), { url }); else await deleteDoc(doc(arCol('images'), k));
+            if (k === 'intro') await setDoc(doc(db, 'superSettings', 'public'), { intro: say_(AR, 'intro'), img: url || '' });
+        }
+        window.arImg = (k, remove) => {
+            if (remove) { arStore(k, '').catch((e) => alert(fmsg(e))); return; }
+            const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*';
+            f.onchange = () => {
+                const im = new Image();
+                im.onload = () => {
+                    const s = Math.min(1, 800 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+                    c.width = im.width * s; c.height = im.height * s; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+                    arStore(k, c.toDataURL('image/jpeg', 0.72)).catch((e) => alert(fmsg(e)));
+                    URL.revokeObjectURL(im.src);
+                };
+                im.src = URL.createObjectURL(f.files[0]);
+            };
+            f.click();
+        };
         let CASES = [], NOTICES = [], seenNotice = null;
-        const jiaSend = (email, text) => addDoc(collection(db, 'messages'), { adminEmail: email, sender: 'super', senderName: 'JIA', auto: true, autoKind: 'notice', timestamp: Date.now(), text });
+        const jiaSend = (email, text, k) => addDoc(collection(db, 'messages'), { ...(IMG[k] ? { att: { url: IMG[k], type: 'image', name: 'jia.jpg' } } : {}), adminEmail: email, sender: 'super', senderName: 'JIA', auto: true, autoKind: 'notice', timestamp: Date.now(), text });
         function arPaintNotices() {
             const box = $('ar-notices'); if (!box) return;
             const label = { pending: 'waiting for payment', paid: 'paid', unpaid: 'not paid, cancelled', info: '' };
-            box.innerHTML = NOTICES.length ? NOTICES.map((n) => `<div class="rule"><b>${n.type === 'cancel' ? 'Wants to cancel' : 'JIA applied'} ${esc(n.plan)}</b> · ${esc(n.email)}
+            box.innerHTML = NOTICES.length ? NOTICES.map((n) => `<div class="rule"><b>${n.type === 'cancel' ? 'Wants to cancel' : 'JIA applied'} ${esc(n.plan)}</b> · ${esc(n.email)} ${n.note ? '<div>' + esc(n.note) + '</div>' : ''}
                 <div style="font-size:12px;color:var(--text-muted)">${esc(new Date(n.ts).toLocaleString())} ${label[n.status] || ''}</div>
                 ${n.status === 'pending' ? `<div style="display:flex;gap:6px;margin-top:6px"><button class="action-btn" onclick="arPaid(${ja(n.id)}, true)">Payment received</button><button class="action-btn danger" onclick="arPaid(${ja(n.id)}, false)">Not received</button></div>` : ''}</div>`).join('') : '<div class="note-box">No plan notices.</div>';
             const c = document.querySelector('#ar-tabs [data-t="chats"]'), k = NOTICES.filter((n) => n.status === 'pending').length;
@@ -2987,9 +3018,11 @@
                     if (Number(a.premiumUntil) !== n.until) { alert('Their plan was changed since, so it was left as it is.'); return; }
                     await updateDoc(doc(db, 'admins', n.email), { plan: n.prevPlan, premiumUntil: n.prevUntil });
                 }
-                await jiaSend(n.email, say_(AR, yes ? 'paid' : 'unpaid', { plan: n.plan }) + (note.trim() ? '\n\n' + note.trim() : ''));
+                await jiaSend(n.email, say_(AR, yes ? 'paid' : 'unpaid', { plan: n.plan }) + (note.trim() ? '\n\n' + note.trim() : ''), yes ? 'paid' : 'unpaid');
             } catch (e) { alert(fmsg(e)); }
         };
+        window.saRepaint = () => renderChat();
+        window.activeChatEmailNow = () => activeChatEmail;
         function saEndBtn() {
             const input = $('chat-input'); if (!input) return;
             let b = $('sa-end');
@@ -3005,9 +3038,11 @@
         }
         function arPaintCases() {
             const box = $('ar-cases'); if (!box) return;
-            box.innerHTML = CASES.length ? CASES.map((c) => `<div class="rule"><div class="top"><div><b>${esc(c.email)}</b> <span style="color:var(--text-muted);font-size:12px">· ${c.status === 'answered' ? 'answered' : 'waiting for you'} · ${esc(new Date(c.ts).toLocaleString())}</span></div>
+            const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 60 ? m + ' min' : m < 1440 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' d'; };
+            const open = new Set([...box.querySelectorAll('details[open]')].map((d) => d.dataset.id));
+            box.innerHTML = CASES.length ? CASES.slice().sort((a, b) => (a.status === 'answered') - (b.status === 'answered') || b.ts - a.ts).map((c) => `<div class="rule"><div class="top"><div><b>${esc(c.email)}</b> <span style="color:var(--text-muted);font-size:12px">· ${c.status === 'answered' ? 'answered' : 'waiting for you'} · ${ago(c.ts)} ago</span></div>
                 <div style="display:flex;gap:6px"><button class="action-btn" onclick="arCaseRule(${ja(c.id)})">Make rule</button><button class="action-btn danger" onclick="arCaseDel(${ja(c.id)})">Delete</button></div></div>
-                <div class="rp">${(c.messages || []).map((x) => '<div><b>' + (x.from === 'owner' ? 'Owner' : x.from === 'admin' ? 'You' : 'Auto') + ':</b> ' + esc(x.text) + '</div>').join('')}</div></div>`).join('') : '<div class="note-box">Nothing forwarded yet.</div>';
+                <div>${esc((c.questions || []).join(' / ').slice(0, 100))}</div><details data-id="${esc(c.id)}" ${open.has(c.id) ? 'open' : ''}><summary>Read conversation (${(c.messages || []).length})</summary><div class="rp">${(c.messages || []).map((x) => '<div><b>' + (x.from === 'owner' ? 'Owner' : x.from === 'admin' ? 'You' : 'Auto') + ':</b> ' + esc(x.text) + '</div>').join('')}</div></details></div>`).join('') : '<div class="note-box">Nothing forwarded yet.</div>';
         }
         window.arCaseRule = (id) => {
             const c = CASES.find((x) => x.id === id); if (!c) return;
@@ -3677,14 +3712,14 @@
                     <div id="ar-test-out"></div>
                 </div>
             </div>
-            </div></div>
+            </div>
             <div data-tab="rules"><div class="section-head"><h2>Rules</h2>
                 <div class="toolbar"><button class="action-btn" onclick="arStarter()">Add starter rules</button><button class="action-btn" style="background:var(--accent-color);border-color:var(--accent-color)" onclick="arEdit('')">+ Add rule</button></div>
             </div>
             <input type="search" id="ar-find" placeholder="Search rules by name, phrase or reply" oninput="arFind()" style="width:100%;margin-bottom:10px">
             <div id="ar-rules"></div>
             </div>
-            <div data-tab="scripts"><p class="hintline">What the auto-reply says. Keep words in {braces} and the YES / NO. Blank uses the default. A rule’s own probing question is edited in the Rules tab. Press Save changes when done.</p><div id="ar-scripts" class="fld"></div></div>
+            <div data-tab="scripts"><p class="hintline">What the auto-reply says. Keep words in {braces} Blank uses the default. A rule’s own probing question is edited in the Rules tab. Press Save changes when done.</p><div id="ar-scripts" class="fld"></div></div>
             <div data-tab="learned"><div class="section-head"><h2>Learned from your replies</h2></div>
             <div id="ar-learned"></div>
             </div>
@@ -3863,6 +3898,7 @@
         <h3 id="rl-title">Rule</h3>
         <div class="form-group" style="margin-top:12px"><label>Rule name</label><input type="text" id="rl-name" maxlength="50" placeholder="e.g. Pricing questions"></div>
         <div class="form-group"><label>Probing question (blank = ask “are you asking about this rule?”)</label><input type="text" id="rl-probe" placeholder="Are you asking about printer setup?"></div>
+        <div id="rl-img"></div>
         <div class="form-group"><label>What owners might say (one phrase per line)</label><textarea id="rl-trg" rows="6" placeholder="how much is premium&#10;price&#10;magkano"></textarea>
             <small style="color:var(--text-muted)">The match is how much of a phrase appears in the message (small typos allowed). Two or more phrases matching raises the percentage.</small></div>
         <div class="form-group"><label>Reply to send</label><textarea id="rl-rep" rows="6" placeholder="Hi {name}, ..."></textarea>

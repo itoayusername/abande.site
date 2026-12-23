@@ -1671,11 +1671,11 @@ async function sweepMsgs(){if(!U||SW||!M.length||!Object.keys(OW||{}).length)ret
 setInterval(sweepMsgs,30000);
 /* messages */
 function vMsg(){return`<div class="card">${isAd()?`<div class="chips"><button class="${chan==='team'?'on':''}" onclick="chan='team';render()">Team chat</button><button class="${chan==='super'?'on':''}" onclick="chan='super';JOPEN=Date.now();render()">Chat JIA</button></div>`:''}<div id="mlog" style="height:46vh;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:6px 0"></div><div class="mfp"></div><form onsubmit="sendMsg(event)" class="act cpf" style="align-items:flex-end"><button type="button" class="ghost" style="flex:none" onclick="chatPick()" aria-label="Attach file or image">📎</button><span class="mfc"></span><textarea id="mi" rows="1" placeholder="Message…" maxlength="500" autocomplete="off" aria-label="Message" oninput="taGrow(this)" onkeydown="enterSend(event,sendMsg)" onpaste="chatPaste(event)"></textarea><button class="pri" style="flex:none">Send</button></form></div>`}
-let JOPEN=Date.now(),JINTRO='Hi! I’m JIA, your JIA-POS assistant. Ask me about plans, your account or how to use the app. If I can’t help, I’ll pass you to our admin.',JSUB=0;
-function jiaSub(){if(JSUB)return;JSUB=1;db.collection('superSettings').doc('public').onSnapshot(d=>{const t=d.exists&&d.data().intro;if(t){JINTRO=t;msgLog()}},()=>{JSUB=0})}
+let JOPEN=Date.now(),JINTRO='Hi! I’m JIA, your JIA-POS assistant. Ask me about plans, your account or how to use the app. If I can’t help, I’ll pass you to our admin.',JSUB=0,JIMG='';
+function jiaSub(){if(JSUB)return;JSUB=1;db.collection('superSettings').doc('public').onSnapshot(d=>{const t=d.exists&&d.data().intro;if(t){JINTRO=t;JIMG=d.data().img||'';msgLog()}},()=>{JSUB=0})}
 /* owners see only the current Chat JIA session: nothing before a chat that had already ended when they opened it */
 function jiaSession(L){jiaSub();const cut=Math.max(0,...L.filter(m=>m.end&&mt(m)<JOPEN).map(mt)),S=L.filter(m=>mt(m)>cut||!mt(m));
- return[{id:'jia-intro',sender:'super',auto:true,text:JINTRO,timestamp:S.length?mt(S[0])-1:Date.now()},...S]}
+ return[{id:'jia-intro',sender:'super',auto:true,text:JINTRO,...(JIMG?{att:{url:JIMG,type:'image',name:'jia.jpg'}}:{}),timestamp:S.length?mt(S[0])-1:Date.now()},...S]}
 const mname=m=>m.sender==='super'?(m.auto?'JIA':'Admin'):m.senderName||m.senderEmail||'';
 let REPLY=null;
 const vkey=e=>String(e||'').toLowerCase().replace(/\./g,',');
