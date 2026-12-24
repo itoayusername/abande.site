@@ -139,7 +139,7 @@ async function connect(env) {
         where: async (col, field, value) => (await call(':runQuery', 'POST', { structuredQuery: { from: [{ collectionId: col }], where: { fieldFilter: { field: { fieldPath: field }, op: 'EQUAL', value: enc(value) } } } }))
             .filter((x) => x.document).map((x) => toDoc(x.document)),
         create: (col, id, o) => call('/' + col + '?documentId=' + encodeURIComponent(id), 'POST', { fields: encFields(o) }, 409),
-        query: async (field, op, value) => (await call(':runQuery', 'POST', { structuredQuery: { from: [{ collectionId: 'messages' }], where: { fieldFilter: { field: { fieldPath: field }, op, value: enc(value) } } } }))
+        query: async (field, op, value) => (await call(':runQuery', 'POST', { structuredQuery: { select: { fields: ['adminEmail', 'sender', 'senderName', 'recipient', 'text', 'timestamp', 'auto', 'autoKind', 'end', 'room', 'replyTo'].map((fieldPath) => ({ fieldPath })) }, from: [{ collectionId: 'messages' }], where: { fieldFilter: { field: { fieldPath: field }, op, value: enc(value) } } } }))
             .filter((x) => x.document).map((x) => toDoc(x.document)),
         pending: async () => (await call('/' + ROOT + ':runQuery', 'POST', { structuredQuery: { from: [{ collectionId: 'notices' }], where: { fieldFilter: { field: { fieldPath: 'status' }, op: 'EQUAL', value: enc('pending') } } } }))
             .filter((x) => x.document).map((x) => toDoc(x.document)),
@@ -169,15 +169,18 @@ async function run(env, look) {
     if (!saved) return 'no setup saved yet: press Save changes in the panel';
     const cfg = Object.assign({ threshold: 75, rules: [] }, saved);
     const learned = await db.list(ROOT + '/learned');
-    let sent = 0;
+    let sent = 0, failed = null;
 
     for (const m of todo) {
         if (used > 34) break;      // leave the rest for the next tick
         const history = await db.query('adminEmail', 'EQUAL', m.adminEmail);
         const owner = (await db.get('admins/' + m.adminEmail)) || {};
-        await handle(db, cfg, learned, m, history, owner) && sent++;
-        await db.set(ROOT + '/done/' + m.id, { at: Date.now() });
+        try {
+            await handle(db, cfg, learned, m, history, owner) && sent++;
+            await db.set(ROOT + '/done/' + m.id, { at: Date.now() });
+        } catch (e) { failed = e; }      // retried on the next check; others still go out
     }
+    if (failed) throw failed;
     return 'checked ' + todo.length + ', sent ' + sent;
 }
 
@@ -188,7 +191,7 @@ const SCRIPTS = {
     left: ['Note shown when JIA leaves', 'JIA left the chat'],
     paid: ['Payment received', 'Thank you! We have received your payment for the {plan} plan.'],
     unpaid: ['Payment not received', 'We did not receive your payment, so the {plan} plan is cancelled.'],
-    greet: ['Greeting (hi, hello)', 'Hi {name}! How can I help you today?'], clarify: ['Owner is confused', 'Sorry for the confusion! Tell me in a few words what you need help with.'],
+    greet: ['Greeting (hi, hello)', 'Hi {name}! What can I help you with?'], clarify: ['Owner is confused', 'My bad! What do you need help with?'],
     before_leave: ['Asked before JIA leaves', 'Before I leave, is there anything else I can help you with?'], leaving: ['Said when JIA leaves to the admin', 'Okay {name}, our admin will take it from here.'],
     is_yes: ['Plans: unsure answer', 'Just to confirm, is that a yes?'], scheduled: ['Plans: change set for month end', 'Done! Your change to {plan} takes effect on {date}. You keep your current plan until then.'],
     cancel_set: ['Cancel: recorded', 'Your cancellation is recorded and takes effect on {date}. You keep your current plan until then.'], status: ['Remaining time (never mentions refunds)', 'Anything about your remaining time depends on your account status. Our admin will keep you posted.'],
@@ -197,13 +200,15 @@ const SCRIPTS = {
     reminder: ['Renewal reminder (3, 2, 1 days)', 'Reminder: your {plan} plan renews on {date}. Amount due: {price}.'],
     renewed: ['Renewed, payment due', 'Your {plan} plan has renewed. Amount due: {price}. Please pay within 7 days, or a ₱30 late fee is added and your plan is suspended.'],
     suspended: ['Suspended for non-payment', 'Your {plan} plan is suspended because payment was not received within 7 days of renewal. Amount due with the ₱30 late fee: {price}.'],
+    can_do: ['Asked what JIA can do', 'I can help with your plan, payments, account details and how to use the app. What do you need?'],
+    again: ['Answer unclear, 1st time', 'Sorry, I missed that.'], again2: ['Answer unclear, 2nd time', 'Let me try once more.'],
     term_ask: ['Plans: choose a term (the options are added below it)', 'Which term would you like?'], got_it: ['Owner sent the requested details', 'Thank you! I have passed this to our admin. They will reply here.'],
-    probe_rule: ['Probing: confirm a rule', 'Just to make sure: are you asking about “{rule}”?'],
-    probe_learned: ['Probing: confirm a learned answer', 'Are you asking: “{question}”?'],
-    probe_more: ['Probing: unclear message', 'I want to make sure I help with the right thing. Could you tell me more? For example: plans, your account, a printer, or your online store.'],
-    probe_retry: ['Probing: owner said NO', 'No problem. Could you describe it another way?'],
-    size_q: ['Plans: first question', 'Happy to help you pick a plan! About how many employees and products do you have?'],
-    offer: ['Plans: offer with closing', '{plan}: {price}\nIncludes {inclusions}.\n\nLet’s sign you up! Shall I show you the {plan} terms?'],
+    probe_rule: ['Probing: confirm a rule', 'Got it. This is about {rule}, right?'],
+    probe_learned: ['Probing: confirm a learned answer', 'Do you mean this: “{question}”?'],
+    probe_more: ['Probing: unclear message', 'Sorry, I didn’t quite get that. What do you need help with?'],
+    probe_retry: ['Probing: owner said NO', 'Hmm, I’m still not following. Can you give me a bit more detail, like what you were trying to do in the app?'],
+    size_q: ['Plans: first question', 'Sure! Roughly how many employees and products do you have?'],
+    offer: ['Plans: offer with closing', '{plan}: {price}\nIncludes {inclusions}.\n\nLet’s sign you up! Want to see the terms?'],
     offer_other: ['Plans: offering another', 'No problem! How about this one instead?'],
     terms: ['Plans: terms and confirmation', 'Here are the terms:\nPlan: {plan}\nPrice: {price}\nDuration: {duration}\nIncludes: {inclusions}\n\nDo you agree? I will apply it right away.'],
     agree_again: ['Plans: confirmation unclear', 'To apply the {plan} plan, just say yes or okay. Say no to keep your current plan.'],
@@ -211,8 +216,8 @@ const SCRIPTS = {
     cancel_lead: ['Cancel: offer lower plan', 'Before you cancel, here is a lower-cost option.'],
     custom_q: ['Upgrade: ask what to customize', 'The next step is Customize. Tell me what you would like to customize (businesses, branches, employees, products or features).'],
     nochange: ['Declined', 'No problem. Nothing was changed.'],
-    more: ['After every answer', 'Is there anything else I can help you with?'],
-    what_else: ['Owner wants more help', 'Sure! What else can I help you with?'],
+    more: ['After every answer', 'Anything else you need?'],
+    what_else: ['Owner wants more help', 'Sure, what else do you need?'],
     goodbye: ['Closing message (ends the chat)', 'You’re welcome, {name}! Have a great day.']
 };
 const PLAN_INFO = {
@@ -301,6 +306,10 @@ function prorated(cfg, plan, from) {
 const peso = (n) => '₱' + Number(n).toLocaleString('en-US');
 const TERM_PRICE = (cfg, term) => Number(info(cfg, TERMS[term - 1][1]).replace(/[^\d.]/g, ''));
 const chargeFor = (cfg, plan, term, from) => (plan !== 'Premium' ? 0 : term === 2 ? prorated(cfg, plan, from) : TERM_PRICE(cfg, term));
+function unclear(cfg, st, skip) {
+    const n = st.tries || 0;
+    return n >= 2 ? forward(cfg, 'Still unclear after two tries') : say(say_(cfg, n ? 'probe_retry' : 'probe_more'), 'probe', { tries: n + 1, skip: skip || st.skip });
+}
 // what a fresh message starts
 function begin(cfg, learned, text, owner, st) {
     const t = flat(text), tier = tierOf(owner);
@@ -321,13 +330,12 @@ function begin(cfg, learned, text, owner, st) {
     if (ev.decision === 'form') return { text: cfg.ackText || 'We received your request.', kind: 'ack', state: { step: 'idle' } };
     if (/^Contains/.test(ev.reason)) return forward(cfg, ev.reason);
     // probe the best rule before sending it
-    if (ev.best && ev.best.score >= Math.min(40, ev.scores.length ? cfg.threshold : 40)) {
+    if (ev.best && ev.best.r.id !== st.skip && ev.best.score >= Math.min(40, ev.scores.length ? cfg.threshold : 40)) {
         const r = ev.best.r;
         const q = r.probe ? r.probe + ' (YES / NO)' : /^Learned:/.test(r.name) ? say_(cfg, 'probe_learned', { question: r.triggers[0] }) : say_(cfg, 'probe_rule', { rule: r.name });
-        return say(q, 'confirm', { rule: r.id, probed: !!st.probed });
+        return say(q, 'confirm', { rule: r.id, tries: st.tries || 0 });
     }
-    if (st.probed) return forward(cfg, 'No matching rule after probing');
-    return say(say_(cfg, 'probe_more'), 'probe', { probed: true });
+    return unclear(cfg, st);
 }
 
 // the next reply, given where the conversation is
@@ -335,9 +343,10 @@ function next(cfg, learned, text, owner, st) {
     const t = flat(text), yes = RX.yes.test(t), no = RX.no.test(t), fresh = () => begin(cfg, learned, text, owner, {});
     const agree = yes && !no && t.split(' ').length <= 7;
     const newTopic = RX.cancel.test(t) || RX.upgrade.test(t) || RX.account.test(t);
-    const reask = (q) => st.asked ? forward(cfg, 'Could not understand the answer') : { text: q, kind: 'answer', state: Object.assign({}, st, { asked: true }) };
+    const reask = (q) => (st.asked || 0) >= 2 ? forward(cfg, 'Could not understand the answer') : { text: say_(cfg, st.asked ? 'again2' : 'again') + ' ' + q, kind: 'answer', state: Object.assign({}, st, { asked: (st.asked || 0) + 1 }) };
     if (/^(hi|hello|hey|yo|good (morning|afternoon|evening|day)|kumusta|kamusta|magandang \w+)( po| jia| there| admin)*$/.test(t)) return say(say_(cfg, 'greet'), 'idle');
     if (st.step === 'confirm' && /^(what|huh|ha|ano|anong)\b/.test(t) && t.split(' ').length <= 4) return say(say_(cfg, 'clarify'), 'probe');
+    if (/^(what|ano)\b.*\b(you|mo)\b.*\b(do|fo|help|offer)\b|^help( me)?( po)?$/.test(t)) return say(say_(cfg, 'can_do'), 'idle');
     switch (st.step) {
         case 'leaving':
             if (no && t.split(' ').length > 3) return begin(cfg, learned, text.replace(/^\W*(no|nope|hindi)\W*/i, ''), owner, {});
@@ -355,12 +364,12 @@ function next(cfg, learned, text, owner, st) {
                 const r = allRules(cfg, learned).find((x) => x.id === st.rule);
                 return r ? answerRule(cfg, r) : forward(cfg, 'The rule was removed');
             }
-            if (no && t.split(' ').length > 3) return begin(cfg, learned, text.replace(/^\W*(no|nope|hindi)\W*/i, ''), owner, { probed: true });
-            if (no) return st.probed ? forward(cfg, 'Owner said the suggested topic was wrong') : say(say_(cfg, 'probe_retry'), 'probe', { probed: true });
+            if (no && t.split(' ').length > 3) return begin(cfg, learned, text.replace(/^\W*(no|nope|hindi)\W*/i, ''), owner, { tries: st.tries || 0, skip: st.skip });
+            if (no) return unclear(cfg, st, st.rule);
             // naming the same topic again counts as yes
             const again = evaluate(cfg, learned, text).best;
             const same = again && again.r.id === st.rule && again.score >= 40 && allRules(cfg, learned).find((x) => x.id === st.rule);
-            return same ? answerRule(cfg, same) : begin(cfg, learned, text, owner, { probed: true });
+            return same ? answerRule(cfg, same) : begin(cfg, learned, text, owner, { tries: st.tries || 0, skip: st.skip });
         }
         case 'await':
             if (newTopic) return fresh();
@@ -545,8 +554,8 @@ async function handle(db, cfg, learned, m, history, owner) {
     const words = fill(out.text, owner).replace(/\s*\(\s*YES\s*\/\s*NO\s*\)/gi, '');
     const last = chat.filter((x) => x.auto && x.sender === 'super').sort((a, b) => a.timestamp - b.timestamp).pop();
     const repeat = !out.apply && !out.forward && last && last.text === words && Date.now() - last.timestamp < 10 * 60000;
-    const pics = repeat ? [] : await db.list(ROOT + '/images');
-    const pic = USED.map((k) => pics.find((x) => x.id === k)).find(Boolean);
+    let pic = null;
+    for (const k of repeat ? [] : [...new Set(USED)].slice(0, 3)) { pic = await db.get(ROOT + '/images/' + k); if (pic) break; }
     const sent = !repeat && await db.create('messages', id, {
         ...(pic ? { att: { url: pic.url, type: 'image', name: 'jia.jpg' } } : {}),
         adminEmail: m.adminEmail, sender: 'super', senderName: 'JIA', timestamp: Date.now(), text: words, ...(out.end || out.leave ? { leftNote: say_(cfg, 'left'), end: !!out.end } : {}),
@@ -577,7 +586,7 @@ async function handle(db, cfg, learned, m, history, owner) {
 }
 
 async function check(env) {
-    const out = ['Auto-reply self-check (version 10)'];
+    const out = ['Auto-reply self-check (version 11)'];
     const say = (t) => out.join('\n') + '\n' + t;
     if (!env.SERVICE_ACCOUNT) return say('PROBLEM: the SERVICE_ACCOUNT secret is missing. Add it in Settings > Variables and Secrets, then Deploy.');
     let sa;
@@ -591,7 +600,11 @@ async function check(env) {
         if (!cfg) return say('PROBLEM: no auto-reply setup saved. Press Save changes in the panel.');
         out.push('OK: setup found. Auto-reply is ' + (cfg.enabled ? 'ON' : 'OFF') + ', rules: ' + (cfg.rules || []).length);
         await db.query('timestamp', 'GREATER_THAN', Date.now() - WINDOW);
-        return say('OK: messages can be read. The Worker is ready.');
+        const health = await db.get(ROOT + '/state/health');
+        if (!health) return say('OK: messages can be read. The timer has not reported yet: wait 2 minutes and reload.');
+        const ago = Math.round((Date.now() - health.at) / 1000);
+        if (ago > 180) return say('PROBLEM: the timer last finished ' + ago + ' seconds ago. Check Settings > Trigger events, and Observability for "Exceeded CPU".');
+        return say(health.problem ? 'PROBLEM in the last run, ' + health.problem : 'OK: timer ran ' + ago + ' seconds ago with no errors. The Worker is ready.');
     } catch (e) { return say('PROBLEM: ' + String(e.message).slice(0, 300)); }
 }
 
@@ -664,15 +677,19 @@ export default {
     async scheduled(event, env, ctx) {
         used = 2;    // sign-in
         const start = Date.now();
-        await expire(env);
-        if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() === 0) await billing(env);
+        let problem = '';
+        const safely = async (name, job) => { try { return await job(); } catch (e) { problem = name + ': ' + String(e && e.message || e).slice(0, 300); console.log(problem); } };
         for (let i = 0; i < CHECKS && used < 46; i++) {
             const wait = start + i * EVERY - Date.now();
             if (wait > 0) await new Promise((r) => setTimeout(r, wait));
             // the first check looks back 10 minutes for anything missed, the others only 90 seconds
-            const result = await run(env, i ? 90000 : WINDOW);
-            if (result !== 'nothing new') console.log(result);
+            const result = await safely('replying', () => run(env, i ? 90000 : WINDOW));
+            if (result && result !== 'nothing new') console.log(result);
         }
+        // extras run after replies, so they can never hold a reply back
+        await safely('month-end and payment checks', () => expire(env));
+        if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() === 0) await safely('billing', () => billing(env));
+        await safely('status', async () => (await connect(env)).set(ROOT + '/state/health', { at: Date.now(), problem }));
     },
     // open the Worker's link to see what is wrong (never shows the key or any messages)
     async fetch(req, env) { return new Response(await check(env)); }
