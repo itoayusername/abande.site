@@ -2676,6 +2676,7 @@
                 IMG = Object.fromEntries(sn.docs.map((d) => [d.id, d.data().url]));
                 arPaintScripts(); if ($('rl-img') && $('rule-modal').dataset.id) $('rl-img').innerHTML = picBtns('rule_' + $('rule-modal').dataset.id);
             }, (e) => console.error('images', e.code));
+            onSnapshot(arCol('billing'), (sn) => { BILLS = sn.docs.map((d) => d.data()); arPaintBills(); }, (e) => console.error('billing', e.code));
             onSnapshot(arCol('learned'), (sn) => {
                 LEARNED = sn.docs.map((d) => ({ ...d.data(), id: d.id })).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
                 arPaint(true); arTest();
@@ -2838,6 +2839,10 @@
     is_yes: ['Plans: unsure answer', 'Just to confirm, is that a yes?'], scheduled: ['Plans: change set for month end', 'Done! Your change to {plan} takes effect on {date}. You keep your current plan until then.'],
     cancel_set: ['Cancel: recorded', 'Your cancellation is recorded and takes effect on {date}. You keep your current plan until then.'], status: ['Remaining time (never mentions refunds)', 'Anything about your remaining time depends on your account status. Our admin will keep you posted.'],
     changed: ['Month-end change applied', 'Your plan is now {plan}.'],
+    renew_terms: ['Terms: auto-renewal (added to all plan terms)', 'All plans renew automatically every month. Payment is due upon renewal. If unpaid for 7 days, a ₱30 late fee is added and the plan is suspended.'],
+    reminder: ['Renewal reminder (3, 2, 1 days)', 'Reminder: your {plan} plan renews on {date}. Amount due: {price}.'],
+    renewed: ['Renewed, payment due', 'Your {plan} plan has renewed. Amount due: {price}. Please pay within 7 days, or a ₱30 late fee is added and your plan is suspended.'],
+    suspended: ['Suspended for non-payment', 'Your {plan} plan is suspended because payment was not received within 7 days of renewal. Amount due with the ₱30 late fee: {price}.'],
     term_ask: ['Plans: choose a term (the options are added below it)', 'Which term would you like?'], got_it: ['Owner sent the requested details', 'Thank you! I have passed this to our admin. They will reply here.'],
     probe_rule: ['Probing: confirm a rule', 'Just to make sure: are you asking about “{rule}”?'],
             probe_learned: ['Probing: confirm a learned answer', 'Are you asking: “{question}”?'],
@@ -3002,6 +3007,26 @@
         };
         let CASES = [], NOTICES = [], seenNotice = null;
         const jiaSend = (email, text, k) => addDoc(collection(db, 'messages'), { ...(IMG[k] ? { att: { url: IMG[k], type: 'image', name: 'jia.jpg' } } : {}), adminEmail: email, sender: 'super', senderName: 'JIA', auto: true, autoKind: 'notice', timestamp: Date.now(), text });
+        let BILLS = [];
+        function arPaintBills() {
+            const box = $('ar-billing'); if (!box) return;
+            box.innerHTML = BILLS.length ? BILLS.map((b) => `<div class="rule"><b>${esc(b.plan || 'Free')}</b> · ${esc(b.email)} · ${esc(b.status)}
+                <div style="font-size:13px">Renews ${esc(new Date(b.until).toLocaleDateString())}${b.next ? ' · follow-on: ' + esc(b.next.plan || 'cancel') + ' ₱' + (b.next.amount || 0) : ''}${b.due ? ' · <b>due ₱' + b.due.amount + '</b>' : ''}${b.paidNext ? ' · paid in advance' : ''}</div>
+                <button class="action-btn" onclick="arBillPaid(${ja(b.email)})">Payment received</button></div>`).join('') : '<div class="note-box">No monthly billing yet.</div>';
+        }
+        window.arBillPaid = async (email) => {
+            const b = BILLS.find((x) => x.email === email); if (!b || !confirm('Record a payment from ' + email + '?')) return;
+            try {
+                const change = b.due ? { due: null } : { paidNext: true };
+                if (b.status === 'suspended') {
+                    const d = new Date(), until = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime();
+                    await updateDoc(doc(db, 'admins', email), { plan: b.plan, premiumUntil: until, jiaNote: 'Renews automatically every month.' });
+                    Object.assign(change, { status: 'active', until });
+                }
+                await updateDoc(doc(arCol('billing'), email), change);
+                await jiaSend(email, say_(AR, 'paid', { plan: b.plan }), 'paid');
+            } catch (e) { alert(fmsg(e)); }
+        };
         function arPaintNotices() {
             const box = $('ar-notices'); if (!box) return;
             const label = { pending: 'waiting for payment', paid: 'paid', unpaid: 'not paid, cancelled', info: '' };
@@ -3729,6 +3754,7 @@
             <div id="ar-learned"></div>
             </div>
             <div data-tab="chats"><div class="section-head"><h2>Plan notices</h2></div><div id="ar-notices"></div>
+            <div class="section-head" style="margin-top:20px"><h2>Monthly billing</h2></div><div id="ar-billing"></div>
             <div class="section-head" style="margin-top:20px"><h2>Forwarded conversations</h2></div><div id="ar-cases"></div>
             <div class="section-head" style="margin-top:20px"><h2>Recent activity</h2><div class="toolbar"><button class="action-btn ghost" onclick="arClearLog()">Clear</button></div></div>
             <div class="table-wrap"><table class="store-table"><thead><tr><th>When</th><th>Owner</th><th>Message</th><th>Result</th><th></th></tr></thead><tbody id="ar-log"></tbody></table></div></div>

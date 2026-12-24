@@ -193,6 +193,10 @@ const SCRIPTS = {
     is_yes: ['Plans: unsure answer', 'Just to confirm, is that a yes?'], scheduled: ['Plans: change set for month end', 'Done! Your change to {plan} takes effect on {date}. You keep your current plan until then.'],
     cancel_set: ['Cancel: recorded', 'Your cancellation is recorded and takes effect on {date}. You keep your current plan until then.'], status: ['Remaining time (never mentions refunds)', 'Anything about your remaining time depends on your account status. Our admin will keep you posted.'],
     changed: ['Month-end change applied', 'Your plan is now {plan}.'],
+    renew_terms: ['Terms: auto-renewal (added to all plan terms)', 'All plans renew automatically every month. Payment is due upon renewal. If unpaid for 7 days, a ₱30 late fee is added and the plan is suspended.'],
+    reminder: ['Renewal reminder (3, 2, 1 days)', 'Reminder: your {plan} plan renews on {date}. Amount due: {price}.'],
+    renewed: ['Renewed, payment due', 'Your {plan} plan has renewed. Amount due: {price}. Please pay within 7 days, or a ₱30 late fee is added and your plan is suspended.'],
+    suspended: ['Suspended for non-payment', 'Your {plan} plan is suspended because payment was not received within 7 days of renewal. Amount due with the ₱30 late fee: {price}.'],
     term_ask: ['Plans: choose a term (the options are added below it)', 'Which term would you like?'], got_it: ['Owner sent the requested details', 'Thank you! I have passed this to our admin. They will reply here.'],
     probe_rule: ['Probing: confirm a rule', 'Just to make sure: are you asking about “{rule}”?'],
     probe_learned: ['Probing: confirm a learned answer', 'Are you asking: “{question}”?'],
@@ -284,8 +288,19 @@ function refundNote(owner, at) {
 // say plainly when the plan will start, before they agree
 function when(owner, plan) {
     const now = tierOf(owner);
-    return now === 'Free' ? 'It starts today.' : now === plan ? 'It is added after your current plan ends on ' + phDate(owner.premiumUntil) + '.' : 'It takes effect at the end of the month, on ' + endDay(changeDate(owner)) + '.';
+    return now === 'Free' ? 'It starts today.' : now === plan ? 'It is added after your current plan ends on ' + phDate(owner.premiumUntil) + '.' : 'It starts when your current term ends, on ' + phDate(owner.premiumUntil) + '.';
 }
+// ---- monthly billing
+const nextEnd = (ms) => { const d = new Date(ms + 8 * 3600000 + 1000); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) - 8 * 3600000; };
+const monthly = (cfg, plan) => (plan === 'Premium' ? Number(info(cfg, 'premiumMonth').replace(/[^\d.]/g, '')) : 0);
+// charge from a start date to the end of that month
+function prorated(cfg, plan, from) {
+    const end = nextEnd(from), d = new Date(end - 1000 + 8 * 3600000).getUTCDate(), days = Math.min(d, Math.round((end - from) / DAY));
+    return Math.round(monthly(cfg, plan) * days / d);
+}
+const peso = (n) => '₱' + Number(n).toLocaleString('en-US');
+const TERM_PRICE = (cfg, term) => Number(info(cfg, TERMS[term - 1][1]).replace(/[^\d.]/g, ''));
+const chargeFor = (cfg, plan, term, from) => (plan !== 'Premium' ? 0 : term === 2 ? prorated(cfg, plan, from) : TERM_PRICE(cfg, term));
 // what a fresh message starts
 function begin(cfg, learned, text, owner, st) {
     const t = flat(text), tier = tierOf(owner);
@@ -389,14 +404,19 @@ function next(cfg, learned, text, owner, st) {
             const x = TERMS[(st.term || 4) - 1], label = st.plan === 'Premium' ? x[0] : '12 months';
             if (cfg.autoApply === false) return forward(cfg, 'Agreed to ' + st.plan + ' (' + label + '). Waiting for you to apply it');
             const from = renew ? Math.max(Date.now(), Number(owner.premiumUntil)) : Date.now();
-            const length = (start) => (st.plan !== 'Premium' ? addMonths(start, 12) : x[2] ? start + x[2] * DAY : addMonths(start, x[3]));
+            const length = (start) => (st.plan !== 'Premium' || st.term === 2 ? nextEnd(start) : x[2] ? start + x[2] * DAY : addMonths(start, x[3]));
             const pay = cfg.payText ? '\n\n' + cfg.payText : '';
             let r;
             if (now !== 'Free' && !renew) {
-                const at = changeDate(owner);
+                const at = Number(owner.premiumUntil);
                 r = done(cfg, say_(cfg, 'scheduled', { plan: st.plan, date: endDay(at) }) + ' ' + say_(cfg, 'status') + pay);
                 r.schedule = { plan: st.plan, effective: at, until: length(at) };
-                r.note = refundNote(owner, at);
+                const amount = chargeFor(cfg, st.plan, st.term, at), bill = st.bill || {};
+                const old = bill.next, diff = old && bill.paidNext ? amount - old.amount : 0;
+                r.schedule.amount = amount;
+                r.text = r.text.replace(say_(cfg, 'more'), (amount ? 'Amount for this change: ' + peso(amount) + (st.term === 2 ? ' (prorated to the end of the month, then ' + peso(monthly(cfg, st.plan)) + ' monthly)' : '') + '.' : '') + (diff > 0 ? ' Please pay the difference of ' + peso(diff) + '.' : '') + '\n\n' + say_(cfg, 'more'));
+                if (diff < 0) r.note = 'Replaced a paid follow-on plan with a lower one. Credit owner ' + peso(-diff) + '.';
+                if (diff > 0) r.note = 'Follow-on upgraded. Collect the difference ' + peso(diff) + '.';
             } else {
                 r = done(cfg, say_(cfg, 'applied', { plan: st.plan, date: phDate(length(from)) }) + pay);
                 r.apply = { plan: st.plan, premiumUntil: length(from), premiumSource: 'auto-reply', premiumNoticeFor: 0 };
@@ -485,7 +505,8 @@ async function handle(db, cfg, learned, m, history, owner) {
         : /^PLAN CANCELLATION REQUEST/i.test(text) ? begin(cfg, learned, 'cancel my plan', owner, {})
         : REQ_FORM.test(text) ? request(cfg, text)
         : next(cfg, learned, text, owner, st);
-    if (out.state && out.state.step === 'agree' && !out.state.sure && !out.state.asked) out.text = when(owner, out.state.plan) + '\n\n' + out.text.replace(/\n?It starts today and replaces[^\n]*/i, '');
+    if (out.state && out.state.step === 'agree') out.state.bill = await db.get(ROOT + '/billing/' + m.adminEmail);
+    if (out.state && out.state.step === 'agree' && !out.state.sure && !out.state.asked) out.text = (out.state.bill && out.state.bill.next ? 'You already have a follow-on plan: ' + (out.state.bill.next.plan || 'cancellation') + ' from ' + phDate(out.state.bill.next.at) + '. Agreeing will replace it.\n\n' : '') + when(owner, out.state.plan) + (out.state.plan === 'Premium' && out.state.term && !['Free', 'Premium'].includes(tierOf(owner)) ? ' Amount for this change: ' + peso(chargeFor(cfg, 'Premium', out.state.term, Number(owner.premiumUntil))) + (out.state.term === 2 ? ' (prorated to the end of that month, then ' + peso(monthly(cfg, 'Premium')) + ' monthly).' : '.') : '') + '\n\n' + say_(cfg, 'renew_terms') + '\n\n' + out.text.replace(/\n?It starts today and replaces[^\n]*/i, '');
     if (out.account) out = done(cfg, await accountText(db, m.adminEmail, owner));
 
     // something is already waiting for the admin: never close that chat
@@ -510,7 +531,14 @@ async function handle(db, cfg, learned, m, history, owner) {
     if (move) {
         // only Premium is paid up front, so only Premium waits for payment
         if (out.schedule) await change(out.schedule);
-        await notice({ type: 'applied', scheduled: !!out.schedule, plan: move.plan, until: out.apply ? move.premiumUntil : move.until, status: move.plan === 'Premium' ? 'pending' : 'info', note: out.note || '' });
+        await notice({ type: 'applied', scheduled: !!out.schedule, plan: move.plan, until: out.apply ? move.premiumUntil : move.until, status: move.plan === 'Premium' && !out.schedule ? 'pending' : 'info', note: out.note || '' });
+    }
+    if (move && move.plan) {
+        const bill = st.bill || {}, at = out.schedule ? move.effective : 0;
+        const rec = out.schedule ? Object.assign({ email: m.adminEmail, plan: tierOf(owner), until: Number(owner.premiumUntil) }, bill, { next: { plan: move.plan, at, amount: move.amount || 0 }, status: 'active' })
+            : { email: m.adminEmail, plan: move.plan, until: move.premiumUntil, status: 'active', alerted: [] };
+        await db.set(ROOT + '/billing/' + m.adminEmail, rec);
+        await db.patch('admins/' + m.adminEmail, { jiaNote: out.schedule ? 'Follow-on plan: ' + move.plan + ' from ' + phDate(at) + (move.amount ? ', ' + peso(move.amount) : '') + '. Renews automatically every month.' : 'Renews automatically every month.' });
     }
     if (out.apply) await db.patch('admins/' + m.adminEmail, out.apply);
     const id = 'auto_' + m.id;
@@ -549,7 +577,7 @@ async function handle(db, cfg, learned, m, history, owner) {
 }
 
 async function check(env) {
-    const out = ['Auto-reply self-check (version 9)'];
+    const out = ['Auto-reply self-check (version 10)'];
     const say = (t) => out.join('\n') + '\n' + t;
     if (!env.SERVICE_ACCOUNT) return say('PROBLEM: the SERVICE_ACCOUNT secret is missing. Add it in Settings > Variables and Secrets, then Deploy.');
     let sa;
@@ -578,6 +606,11 @@ async function expire(env) {
             await db.create('messages', 'changed_' + c.email + '_' + c.effective, { adminEmail: c.email, sender: 'super', senderName: 'JIA', auto: true, autoKind: 'notice', server: true, timestamp: Date.now(), text: say_(cf, 'changed', { plan: c.plan || 'Free' }) });
         }
         await db.set(ROOT + '/changes/' + c.email, Object.assign(c, { status: same ? 'done' : 'skipped' }));
+        if (same) {
+            const b = (await db.get(ROOT + '/billing/' + c.email)) || {};
+            await db.set(ROOT + '/billing/' + c.email, { email: c.email, plan: c.plan, until: c.until, alerted: [], status: c.plan ? 'active' : 'ended', due: c.plan && c.amount && !b.paidNext ? { amount: c.amount, since: Date.now() } : null });
+            await db.patch('admins/' + c.email, { jiaNote: c.plan ? 'Renews automatically every month.' : '' });
+        }
     }
     const late = (await db.pending()).filter((n) => n.due < Date.now()).slice(0, 2);
     if (!late.length) return;
@@ -598,11 +631,41 @@ async function expire(env) {
     }
 }
 
+async function billing(env) {
+    const db = await connect(env), cfg = (await db.get(ROOT)) || {};
+    let acted = 0;
+    for (const b of await db.list(ROOT + '/billing')) {
+        if (acted >= 5 || b.status !== 'active') continue;
+        const left = Math.ceil((b.until - Date.now()) / DAY), path = ROOT + '/billing/' + b.email;
+        const tell = (id, key, amount) => db.create('messages', id + '_' + b.email + '_' + b.until, { adminEmail: b.email, sender: 'super', senderName: 'JIA', auto: true, autoKind: 'notice', server: true, timestamp: Date.now(), text: say_(cfg, key, { plan: b.plan, price: peso(amount), date: phDate(b.until) }) });
+        const price = prorated(cfg, b.plan, b.until);
+        if (b.due && Date.now() - b.due.since > 7 * DAY) {
+            const amount = b.due.amount + 30;
+            await db.patch('admins/' + b.email, { premiumUntil: Date.now(), jiaNote: 'Plan suspended: payment of ' + peso(amount) + ' was not received.' });
+            await tell('suspend', 'suspended', amount);
+            await db.set(path, Object.assign(b, { status: 'suspended', due: { amount, since: b.due.since } }));
+        } else if (b.until <= Date.now() && !b.next && ['Premium', 'Partner'].includes(b.plan)) {
+            const owner = await db.get('admins/' + b.email);
+            if (!owner) continue;
+            if (Number(owner.premiumUntil) > b.until + DAY) { await db.set(path, Object.assign(b, { until: Number(owner.premiumUntil), alerted: [] })); continue; }
+            const until = nextEnd(b.until), owed = b.paidNext ? 0 : price;
+            await db.patch('admins/' + b.email, { plan: b.plan, premiumUntil: until, premiumNoticeFor: 0 });
+            if (owed) await tell('renew', 'renewed', owed);
+            await db.set(path, Object.assign(b, { until, paidNext: false, alerted: [], due: b.due || (owed ? { amount: owed, since: Date.now() } : null) }));
+        } else if (left >= 1 && left <= 3 && !b.paidNext && !b.next && price && !(b.alerted || []).includes(left)) {
+            await tell('remind' + left, 'reminder', price);
+            await db.set(path, Object.assign(b, { alerted: (b.alerted || []).concat(left) }));
+        } else continue;
+        acted++;
+    }
+}
+
 export default {
     async scheduled(event, env, ctx) {
         used = 2;    // sign-in
         const start = Date.now();
         await expire(env);
+        if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() === 0) await billing(env);
         for (let i = 0; i < CHECKS && used < 46; i++) {
             const wait = start + i * EVERY - Date.now();
             if (wait > 0) await new Promise((r) => setTimeout(r, wait));
