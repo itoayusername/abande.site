@@ -1748,7 +1748,7 @@ function lbClose(){$('lb').classList.add('hide');$('lb').classList.remove('z');$
 function lbZoom(e){e.stopPropagation();const l=$('lb');l.classList.toggle('z');if(l.classList.contains('z'))setTimeout(()=>{l.scrollLeft=(l.scrollWidth-l.clientWidth)/2;l.scrollTop=(l.scrollHeight-l.clientHeight)/2},0)}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('lb').classList.contains('hide'))lbClose()});
 const premToast=f=>toast(f+' is a Premium feature. Redeem a coupon in Settings, or contact Support.');
-function msgBase(){if(!myRooms().includes(chan))chan=isAd()?(BIZ||SUP):(U.business||'');if(!myRooms().includes(chan))return null;
+function msgBase(){if(!(isAd()&&chan===SUP)){const R=myRooms();if(!R.includes(chan))chan=isAd()?(R.includes(BIZ)?BIZ:CEN):(U.business||'');if(!R.includes(chan))return null}
  return{senderEmail:U.email,senderName:U.name,sender:isAd()?'admin':'staff',business:chan,branch:U.branch||'',recipient:chan===SUP?'super-admin':chan===CEN?'central':'team',...(chan===CEN?{room:'central'}:{}),adminEmail:me(),createdAt:FV.serverTimestamp(),timestamp:Date.now(),...(prem()?{senderPremium:true}:{}),...(isAd()&&prem()&&OW.photoUrl&&String(OW.photoUrl).length<30000?{senderPhoto:OW.photoUrl}:{})}}
 async function postMsg(extra){const b=msgBase();if(!b){toast('No chat is available for your account.');return false}try{await db.collection('messages').add({...b,...extra});return true}catch(err){toast(fmsg(err));return false}}
 let SENDING=0;
@@ -2241,7 +2241,12 @@ function notify(kind,title,body,go){beep(kind);try{if(!SET.mute&&navigator.vibra
 const SUP='__support';
 const CEN='__central';
 const roomOf=m=>m.room==='central'?CEN:(m.recipient==='super-admin'||m.sender==='super')?SUP:(m.business||'');
-const myRooms=()=>isAd()?[...(partnerUp()?[...B.map(b=>b.name),CEN]:[]),SUP]:(partnerUp()&&U.business&&U.chatEnabled!==false?[U.business,...B.map(b=>b.name).filter(n=>n&&n!==U.business)]:[]);
+/* Free owners see Chat JIA only while a conversation is running: a request or a JIA notice, until it ends */
+function jiaOpen(){const S=M.filter(m=>m.adminEmail===me()&&roomOf(m)===SUP&&m.senderName!=='System');
+ const cut=Math.max(0,...S.filter(m=>m.end&&mt(m)<JOPEN).map(mt)),L=S.filter(m=>mt(m)>cut||!mt(m));if(!L.length)return false;
+ const keep=L.some(m=>m.autoKind==='notice'&&!m.end)?7:1;return Date.now()-Math.max(...L.map(m=>mt(m)||Date.now()))<keep*864e5}
+/* Owners Central is open to every owner, whatever the plan */
+const myRooms=()=>isAd()?[...(partnerUp()?B.map(b=>b.name):[]),CEN,...(partnerUp()||jiaOpen()?[SUP]:[])]:(partnerUp()&&U.business&&U.chatEnabled!==false?[U.business,...B.map(b=>b.name).filter(n=>n&&n!==U.business)]:[]);
 const inRoom=(m,r)=>r===CEN?m.room==='central':(m.adminEmail===me()&&roomOf(m)===r);
 const chanOK=m=>m.room==='central'?isAd():(m.adminEmail===me()&&myRooms().includes(roomOf(m)));
 const seenMap=()=>{try{return JSON.parse(localStorage.getItem('jia-ms2-'+(U?U.email:''))||'{}')}catch(e){return{}}};
@@ -2263,7 +2268,7 @@ function chatList(){const rooms=myRooms();
 function chatOpenRoom(r){chan=r;chatView='thread';chatUI();chatRefresh();setTimeout(()=>{const i=$('mi');i&&i.focus()},60)}
 function chatBack(){chatView='list';chatUI();chatRefresh()}
 function roomMute(){SET.muted=SET.muted||{};if(SET.muted[chan])delete SET.muted[chan];else SET.muted[chan]=true;saveLS();chatUI();chatRefresh();toast((muted(chan)?'Muted ':'Unmuted ')+roomName(chan))}
-function chatUI(){JOPEN=Date.now();REPLY=null;replyUI();const rooms=myRooms();if(!rooms.includes(chan))chan=isAd()?(BIZ||SUP):(U.business||'');
+function chatUI(){JOPEN=Date.now();REPLY=null;replyUI();const rooms=myRooms();if(!rooms.includes(chan))chan=isAd()?(rooms.includes(BIZ)?BIZ:rooms.includes(SUP)?SUP:CEN):(U.business||'');
  if(rooms.length<2)chatView='thread';
  const list=chatView==='list';
  $('cp').classList.toggle('listv',list);
