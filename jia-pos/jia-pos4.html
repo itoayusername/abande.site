@@ -806,7 +806,7 @@ function start(){
  boot=false;AD={};OW={};PREMLAST=null;M0=[];MC=[];M=[];QU=[];NTS=[];PQC=null;SEEN.o=0;SEEN.n=0;SEEN.m=0;SEEN.mc=0;HOL=[];SL=[];PAYOUTS=[];MYPO=null;PAYSET=null;PAYDED=null;HM=-1;
  try{const sv=JSON.parse(localStorage.getItem('jia-cart')||'null');if(sv&&sv.u===U.email){cart=sv.cart||[];disc=sv.disc||'none';cust=sv.cust||'';held=sv.held||[];curTask=sv.ct||'';curOrder=sv.co||'';CUSID=sv.cu||''}}catch(e){}
  const er=e=>toast(fmsg(e)),col=n=>db.collection(n),ad=isAd(),mk=s=>s.docs.map(d=>({id:d.id,...d.data()}));
- unsub.push(col('products').where('adminEmail','==',me()).onSnapshot(s=>{PR=mk(s);refilter();lowCheck();upd('reg','stock','prod','store','rep')},er));
+ unsub.push(col('products').where('adminEmail','==',me()).onSnapshot(s=>{RPR=mk(s);keepApply();refilter();lowCheck();upd('reg','stock','prod','store','rep')},er));
  if(isMgr())unsub.push(db.collection('costs').where('adminEmail','==',me()).onSnapshot(s=>{CO={};s.forEach(d=>{CO[d.id]=d.data()});upd('prod','rep','sales')},er));
  const ae=[U.email,U.adminEmail].filter((v,i,a)=>v&&a.indexOf(v)===i);
  unsub.push(col('tasks').where('adminEmail','==',me()).onSnapshot(s=>{const all=mk(s),oldQ=new Set(QU.map(x=>x.id)),oldO=new Set(O.map(x=>x.id)),oldOA=Object.fromEntries(O.map(x=>[x.id,x.assignee])),oldRA=Object.fromEntries(RS.map(x=>[x.id,x.assignee])),oldT=Object.fromEntries(TK.map(x=>[x.id,x.assignee])),fo=!SEEN.o;SEEN.o=1;
@@ -832,15 +832,15 @@ function start(){
   CCL=1;nav();ccRefresh();rrAssign();ccPurge()},er));
  if(ad)unsub.push(col('messages').where('room','==','central').onSnapshot(s=>msgSnap(s,1),er));
  if(ad){
-  unsub.push(db.collection('admins').doc(U.email).onSnapshot(s=>{AD=s.data()||{};OW=AD;premSync();upd('store');scSub();syncStoreUrl();pubOwnStores()},er));
+  unsub.push(db.collection('admins').doc(U.email).onSnapshot(s=>{AD=s.data()||{};OW=AD;premSync();keepApply();upd('store');scSub();syncStoreUrl();pubOwnStores()},er));
   unsub.push(col('listings').where('adminEmail','==',U.email).onSnapshot(s=>{LS=mk(s).sort((a,b)=>String(a.title||'').localeCompare(String(b.title||'')));upd('store')},er));
-  unsub.push(col('businesses').where('adminEmail','==',U.email).onSnapshot(s=>{B=mk(s);if(s.empty&&!boot){boot=true;db.collection('businesses').add({name:(String(U.name).split(' ')[0]||'My')+' Business',description:'',branches:['Main Branch'],adminEmail:U.email,createdAt:FV.serverTimestamp()}).catch(()=>{})}if(!B.some(b=>b.name===BIZ))BIZ=B[0]?B[0].name:'';refilter();if(tab!=='msg')render()},er));
-  unsub.push(col('staff').where('adminEmail','==',U.email).onSnapshot(s=>{ST=mk(s);STL=1;upd('staff');rrAssign();syncStoreUrl()},er));
+  unsub.push(col('businesses').where('adminEmail','==',U.email).onSnapshot(s=>{RB=mk(s);keepApply();if(s.empty&&!boot){boot=true;db.collection('businesses').add({name:(String(U.name).split(' ')[0]||'My')+' Business',description:'',branches:['Main Branch'],adminEmail:U.email,createdAt:FV.serverTimestamp()}).catch(()=>{})}if(!B.some(b=>b.name===BIZ))BIZ=B[0]?B[0].name:'';refilter();if(tab!=='msg')render()},er));
+  unsub.push(col('staff').where('adminEmail','==',U.email).onSnapshot(s=>{RST=mk(s);keepApply();STL=1;upd('staff');rrAssign();syncStoreUrl()},er));
   unsub.push(col('categories').where('adminEmail','==',U.email).onSnapshot(s=>{CT=mk(s)},er));
   unsub.push(col('attendance').where('adminEmail','==',U.email).onSnapshot(s=>attSnap(mk(s)),er));
  }
- if(!ad)unsub.push(col('staff').where('adminEmail','==',me()).onSnapshot(s=>{ST=mk(s);STL=1;rrAssign()},er));
- if(!ad)unsub.push(col('businesses').where('adminEmail','==',me()).onSnapshot(s=>{B=mk(s);chatRefresh()},er));
+ if(!ad)unsub.push(col('staff').where('adminEmail','==',me()).onSnapshot(s=>{RST=mk(s);keepApply();STL=1;rrAssign()},er));
+ if(!ad)unsub.push(col('businesses').where('adminEmail','==',me()).onSnapshot(s=>{RB=mk(s);keepApply();chatRefresh()},er));
  unsub.push(db.collection('loyaltyCfg').doc(me()).onSnapshot(s=>{LC=s.data()||{};cuRefresh()},()=>{}));
  unsub.push(col('loyalty').where('adminEmail','==',me()).onSnapshot(s=>{LY=mk(s);cuRefresh()},()=>{}));
  if(isRev())unsub.push(col('custVerify').where('adminEmail','==',me()).onSnapshot(s=>{const old=new Set(CV.filter(v=>v.status==='pending').map(v=>v.id+'|'+v.submittedAt));CV=mk(s);
@@ -859,7 +859,7 @@ function start(){
   if(!devOK(d)&&prem()){toast('This device is no longer approved for your account.');auth.signOut();return}
   const ch=U.chatEnabled!==d.chatEnabled||U.canAddProducts!==d.canAddProducts||U.role!==d.role||U.canVerify!==d.canVerify;Object.assign(U,{chatEnabled:d.chatEnabled,canAddProducts:d.canAddProducts,canVerify:d.canVerify,role:d.role,deviceLock:d.deviceLock,devices:d.devices});
   if(ch){$('cf').classList.toggle('hide',!(U.business&&U.chatEnabled!==false));if(U.chatEnabled===false){chatOpen=false;$('cp').classList.add('hide')}render()}},()=>{}));
- if(!ad)unsub.push(db.collection('admins').doc(U.adminEmail).onSnapshot(s=>{OW=s.data()||{};premSync()},()=>{}));
+ if(!ad)unsub.push(db.collection('admins').doc(U.adminEmail).onSnapshot(s=>{OW=s.data()||{};premSync();keepApply()},()=>{}));
  unsub.push(col('packages').where('adminEmail','==',me()).onSnapshot(s=>{PK=mk(s);upd('reg','prod','store')},er));
  unsub.push((isMgr()?col('expenses').where('adminEmail','==',me()):col('expenses').where('adminEmail','==',me()).where('by','==',U.email)).onSnapshot(s=>{EX=mk(s).sort((a,b)=>b.tsMs-a.tsMs);upd('exp','rep')},er));
  if(isAd()||(U.business&&U.chatEnabled!==false))$('cf').classList.remove('hide');chatRefresh();
@@ -1199,6 +1199,52 @@ const PLAN_STYLE={Free:{ic:'sprout',c1:'#65a30d',c2:'#84cc16',tx:'#fff'},Partner
 const planIcon=(t,sz)=>ic((PLAN_STYLE[t]||PLAN_STYLE.Free).ic,sz||13);
 const planGrad=t=>{const x=PLAN_STYLE[t]||PLAN_STYLE.Free;return`linear-gradient(135deg,${x.c1},${x.c2})`};
 function planLim(){const t=planTier();if(t==='Customize'){const c=(OW||{}).customLimits||{},n=v=>Number.isFinite(Number(v))&&Number(v)>0?Number(v):Infinity;return{biz:n(c.biz),br:n(c.br),brEach:n(c.brEach),emp:n(c.emp),prod:n(c.prod)}}return PLAN_LIM[t]||PLAN_LIM.Free}
+/* ===== keep-what: over the plan limit, the owner picks what stays usable. Nothing is deleted. ===== */
+let RB=[],RST=[],RPR=[],KBR={},KSIG='';
+const kKeep=()=>(OW||{}).planKeep||{};
+const kLow=s=>String(s.status||'Active').toLowerCase()!=='inactive';
+function kCalc(){
+ const L=planLim(),k=kKeep(),pick=(all,ids)=>all.filter(x=>(ids||[]).includes(x.id));
+ const ok=(all,ids,max)=>{const n=pick(all,ids).length;return n>0&&n<=max};
+ const need={biz:RB.length>L.biz&&!ok(RB,k.biz,L.biz),emp:RST.length>L.emp&&!ok(RST,k.emp,L.emp),prod:RPR.length>L.prod&&!ok(RPR,k.prod,L.prod),br:false};
+ const bz=RB.length>L.biz?pick(RB,k.biz):RB,total=bz.reduce((n,b)=>n+(b.branches||[]).length,0);
+ const overBr=bz.some(b=>(b.branches||[]).length>(L.brEach||Infinity))||total>(L.br||Infinity);
+ const brs=b=>(b.branches||[]).filter(n=>(k.br||[]).includes(b.id+'|'+n));
+ const brOk=bz.every(b=>brs(b).length<=(L.brEach||Infinity))&&bz.reduce((n,b)=>n+brs(b).length,0)<=(L.br||Infinity)&&bz.some(b=>brs(b).length);
+ need.br=!need.biz&&overBr&&!brOk;
+ return{L,k,bz,overBr,brs,need,any:need.biz||need.br||need.emp||need.prod}}
+function keepApply(){
+ const c=kCalc(),{L,k}=c,only=(all,ids,max)=>all.length>max&&!c.any?all.filter(x=>(ids||[]).includes(x.id)):all;
+ KBR={};B=(c.any?RB:c.bz).map(b=>{if(c.any||!c.overBr)return b;const v=c.brs(b);KBR[b.id]=(b.branches||[]).filter(n=>!v.includes(n));return{...b,branches:v}});
+ ST=only(RST,k.emp,L.emp);PR=only(RPR,k.prod,L.prod);
+ const sig=[planTier(),B.length,ST.length,PR.length,c.any].join();if(sig!==KSIG){KSIG=sig;if(U){refilter();upd('reg','stock','prod','store','rep','staff','biz')}}
+ keepGate(c)}
+function keepGate(c){
+ let g=$('keepgate');c=c||kCalc();
+ const staffOut=U&&!isAd()&&RST.length>c.L.emp&&!(c.k.emp||[]).includes(U.email);
+ if(!U||!Object.keys(OW||{}).length||!(c.any||staffOut)||chatOpen){if(g)g.remove();return}
+ const sig=JSON.stringify([isAd(),planTier(),c.need,RB.length,RST.length,RPR.length,(c.k.biz||[]).length]);
+ if(g&&g.dataset.sig===sig)return;
+ if(!g){g=document.createElement('div');g.id='keepgate';g.style.cssText='position:fixed;inset:0;z-index:99999;background:var(--bg,#fff);color:var(--tx,#222);overflow:auto;padding:20px 16px 40px';document.body.appendChild(g)}
+ g.dataset.sig=sig;
+ const out='<button class="btn" style="margin-top:10px" onclick="auth.signOut()">Sign out</button>';
+ if(!isAd()){g.innerHTML='<h3>Not available yet</h3><p>'+(c.any?'The owner needs to choose what to keep on the '+esc(planTier())+' plan. Please ask them to open the app.':'Your account is not included in the current plan. Please ask the owner.')+'</p>'+out;return}
+ const sec=(cat,title,max,items)=>`<h4 style="margin:16px 0 4px">${title}: keep up to ${max}</h4>`+items.map(([id,name])=>`<label style="display:flex;gap:10px;padding:8px 0"><input type="checkbox" data-c="${cat}" value="${esc(id)}" ${(c.k[cat]||[]).includes(id)?'checked':''}>${esc(name)}</label>`).join('');
+ let h=`<h3>Choose what to keep</h3><p>Your plan is now <b>${esc(planTier())}</b>. Pick what stays active. Nothing is deleted: everything returns when you upgrade.</p>`;
+ if(c.need.biz)h+=sec('biz','Businesses',c.L.biz,RB.map(b=>[b.id,b.name]));
+ else if(c.need.br)h+=sec('br','Branches',c.L.brEach?c.L.brEach+' per business':c.L.br,c.bz.flatMap(b=>(b.branches||[]).map(n=>[b.id+'|'+n,b.name+' · '+n])));
+ if(c.need.emp)h+=sec('emp','Employees',c.L.emp,RST.map(s=>[s.id,(s.name||s.id)+(kLow(s)?'':' (inactive)')]));
+ if(c.need.prod)h+=sec('prod','Products',c.L.prod,RPR.map(p=>[p.id,p.name]));
+ g.innerHTML=h+'<p id="kmsg" style="color:#c0392b"></p><button class="btn pri" onclick="keepSave()">Save my choice</button> <button class="btn" onclick="$(\'keepgate\').remove();$(\'cf\').click()">Chat JIA to upgrade</button><br>'+out}
+async function keepSave(){
+ const c=kCalc(),g=$('keepgate'),k={...c.k},say=t=>{$('kmsg').textContent=t};
+ for(const cat of ['biz','br','emp','prod']){const all=g.querySelectorAll(`input[data-c="${cat}"]`);if(!all.length)continue;
+  const v=[...all].filter(x=>x.checked).map(x=>x.value);if(!v.length)return say('Pick at least one in each list.');
+  if(cat==='br'){const per={};v.forEach(x=>{const b=x.split('|')[0];per[b]=(per[b]||0)+1});if((c.L.brEach&&Object.values(per).some(n=>n>c.L.brEach))||(c.L.br&&v.length>c.L.br))return say('Too many branches selected.')}
+  else if(v.length>c.L[cat])return say('You can keep only '+c.L[cat]+' '+({biz:'businesses',emp:'employees',prod:'products'})[cat]+'.');
+  k[cat]=v}
+ try{await db.collection('admins').doc(U.email).update({planKeep:k});g.remove()}catch(e){say(fmsg(e))}}
+setInterval(()=>{if(U&&(RB.length||RST.length))keepApply()},3000);
 const brTotal=()=>B.reduce((a,b)=>a+((b.branches||[]).length||1),0);
 const limTxt=n=>n===Infinity?'custom':String(n);
 function planBlock(k,biz){const t=planTier(),L=planLim(),up=' Upgrade your plan to add more (Settings, or tap your plan badge).';
@@ -1549,7 +1595,7 @@ async function bizEditGo(id){const b=B.find(x=>x.id===id);if(!b)return;const old
  try{let tot=0;
   for(const p of pairs)for(const c of REN_COLS){pg.textContent='Updating '+c+'...';tot+=await bulkPatch(c,[['business',old],['branch',p[0]]],{branch:p[1]})}
   if(renB)for(const c of REN_COLS){pg.textContent='Updating '+c+'...';tot+=await bulkPatch(c,[['business',old]],{business:nn})}
-  await db.collection('businesses').doc(id).update({name:nn,description:desc,branches:brs});
+  await db.collection('businesses').doc(id).update({name:nn,description:desc,branches:[...new Set([...brs,...(KBR[id]||[])])]});
   if(BIZ===old)BIZ=nn;refilter();closeM();toast('Saved'+(tot?' ('+tot+' records updated)':''));render()}
  catch(e){btn.disabled=false;pg.textContent='';toast(fmsg(e)+' Nothing is lost: open Edit and Save again to finish.')}}
 function delBiz(id){ask('Delete this business? Its products and staff are not deleted.',null,async()=>{try{await db.collection('businesses').doc(id).delete()}catch(e){toast(fmsg(e))}},null,'Delete')}

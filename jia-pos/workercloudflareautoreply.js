@@ -90,8 +90,9 @@
 const WINDOW = 10 * 60000;   // only look at the last 10 minutes of messages
 const MAX = 2;               // messages per run, to stay under the free 50 subrequests
 let cached = null;
+let pausedUntil = 0;         // stop asking for a while once the daily quota is used up
 let used = 0;                // requests made in this run (the free plan allows 50)
-const EVERY = 10000, CHECKS = 6;   // check every 10 seconds, 6 times per one-minute tick
+const EVERY = 20000, CHECKS = 3;   // check every 10 seconds, 6 times per one-minute tick
 
 const b64 = (x) => btoa(typeof x === 'string' ? x : String.fromCharCode(...new Uint8Array(x))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 async function token(sa) {
@@ -145,6 +146,9 @@ async function connect(env) {
             .filter((x) => x.document).map((x) => toDoc(x.document)),
         scheduled: async () => (await call('/' + ROOT + ':runQuery', 'POST', { structuredQuery: { from: [{ collectionId: 'changes' }], where: { fieldFilter: { field: { fieldPath: 'status' }, op: 'EQUAL', value: enc('scheduled') } } } }))
             .filter((x) => x.document).map((x) => toDoc(x.document)),
+        history: async (email) => (await call(':runQuery', 'POST', { structuredQuery: { select: { fields: ['adminEmail', 'sender', 'senderName', 'recipient', 'text', 'timestamp', 'auto', 'autoKind', 'end', 'room', 'replyTo'].map((fieldPath) => ({ fieldPath })) },
+            from: [{ collectionId: 'messages' }], where: { fieldFilter: { field: { fieldPath: 'adminEmail' }, op: 'EQUAL', value: enc(email) } }, orderBy: [{ field: { fieldPath: 'timestamp' }, direction: 'DESCENDING' }], limit: 30 } }))
+            .filter((x) => x.document).map((x) => toDoc(x.document)),
         existing: async (paths) => new Set((await call(':batchGet', 'POST', { documents: paths.map((p) => root + '/' + p) }))
             .filter((x) => x.found).map((x) => x.found.name.split('/').pop()))
     };
@@ -173,7 +177,7 @@ async function run(env, look) {
 
     for (const m of todo) {
         if (used > 34) break;      // leave the rest for the next tick
-        const history = await db.query('adminEmail', 'EQUAL', m.adminEmail);
+        const history = await db.history(m.adminEmail);
         const owner = (await db.get('admins/' + m.adminEmail)) || {};
         try {
             await handle(db, cfg, learned, m, history, owner) && sent++;
@@ -586,7 +590,7 @@ async function handle(db, cfg, learned, m, history, owner) {
 }
 
 async function check(env) {
-    const out = ['Auto-reply self-check (version 11)'];
+    const out = ['Auto-reply self-check (version 12)'];
     const say = (t) => out.join('\n') + '\n' + t;
     if (!env.SERVICE_ACCOUNT) return say('PROBLEM: the SERVICE_ACCOUNT secret is missing. Add it in Settings > Variables and Secrets, then Deploy.');
     let sa;
@@ -604,8 +608,9 @@ async function check(env) {
         if (!health) return say('OK: messages can be read. The timer has not reported yet: wait 2 minutes and reload.');
         const ago = Math.round((Date.now() - health.at) / 1000);
         if (ago > 180) return say('PROBLEM: the timer last finished ' + ago + ' seconds ago. Check Settings > Trigger events, and Observability for "Exceeded CPU".');
+        try { await db.history('index-check'); } catch (e) { return say('PROBLEM: create the index. Open the link in this message, tap Create, wait a few minutes:\n' + String(e.message).slice(0, 900)); }
         return say(health.problem ? 'PROBLEM in the last run, ' + health.problem : 'OK: timer ran ' + ago + ' seconds ago with no errors. The Worker is ready.');
-    } catch (e) { return say('PROBLEM: ' + String(e.message).slice(0, 300)); }
+    } catch (e) { return say(/Firestore 429/.test(e.message) ? 'PROBLEM: the free daily Firebase limit is used up. It resets at 4:00 PM Philippine time.' : 'PROBLEM: ' + String(e.message).slice(0, 900)); }
 }
 
 async function expire(env) {
@@ -675,11 +680,12 @@ async function billing(env) {
 
 export default {
     async scheduled(event, env, ctx) {
+        if (Date.now() < pausedUntil) return;
         used = 2;    // sign-in
         const start = Date.now();
         let problem = '';
-        const safely = async (name, job) => { try { return await job(); } catch (e) { problem = name + ': ' + String(e && e.message || e).slice(0, 300); console.log(problem); } };
-        for (let i = 0; i < CHECKS && used < 46; i++) {
+        const safely = async (name, job) => { try { return await job(); } catch (e) { problem = name + ': ' + String(e && e.message || e).slice(0, 900); console.log(problem); if (/Firestore 429/.test(problem)) pausedUntil = Date.now() + 10 * 60000; } };
+        for (let i = 0; i < CHECKS && used < 46 && Date.now() >= pausedUntil; i++) {
             const wait = start + i * EVERY - Date.now();
             if (wait > 0) await new Promise((r) => setTimeout(r, wait));
             // the first check looks back 10 minutes for anything missed, the others only 90 seconds
@@ -687,7 +693,7 @@ export default {
             if (result && result !== 'nothing new') console.log(result);
         }
         // extras run after replies, so they can never hold a reply back
-        await safely('month-end and payment checks', () => expire(env));
+        if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() % 10 === 0) await safely('month-end and payment checks', () => expire(env));
         if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() === 0) await safely('billing', () => billing(env));
         await safely('status', async () => (await connect(env)).set(ROOT + '/state/health', { at: Date.now(), problem }));
     },
