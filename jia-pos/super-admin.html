@@ -1417,6 +1417,7 @@ function startOffer(cfg, plan, lead, queue) { return say(offer(cfg, plan, lead),
 // a reply that asks for details waits for them instead of offering more help
 function answerRule(cfg, r) {
     USED.push('rule_' + r.id);
+    if (/anything else/i.test(r.reply)) return say(r.reply, 'more');
     return /reply with|send (us|me)|tell (us|me)|please (send|provide|share)|\?\s*$/i.test(r.reply) ? say(r.reply, 'await', { about: r.name }) : done(cfg, r.reply);
 }
 // "Plan request" sent by the POS
@@ -1496,6 +1497,15 @@ function next(cfg, learned, text, owner, st) {
     if (/^(hi|hello|hey|yo|good (morning|afternoon|evening|day)|kumusta|kamusta|magandang \w+)( po| jia| there| admin)*$/.test(t)) return say(say_(cfg, 'greet'), 'idle');
     if (st.step === 'confirm' && /^(what|huh|ha|ano|anong)\b/.test(t) && t.split(' ').length <= 4) return say(say_(cfg, 'clarify'), 'probe');
     if (/^(what|ano)\b.*\b(you|mo)\b.*\b(do|fo|help|offer)\b|^help( me)?( po)?$/.test(t)) return say(say_(cfg, 'can_do'), 'idle');
+    const said = t.replace(/( po| please| jia)+$/, '');
+    if (!yes && !no && !/^\d+$/.test(t) && !RX.cancel.test(t) && !RX.upgrade.test(t) && !RX.account.test(t) && !RX.plans.test(t)) {
+        const exact = allRules(cfg, learned).find((r) => r.enabled !== false && (r.triggers || []).some((p) => flat(p) === t || flat(p) === said));
+        if (exact) {
+            // mid conversation: answer and stay on the same step so they can continue
+            if (!['idle', 'more', 'probe', 'confirm'].includes(st.step)) return { text: exact.reply, kind: 'answer', hold: true, state: st };
+            return answerRule(cfg, exact);
+        }
+    }
     switch (st.step) {
         case 'leaving':
             if (no && t.split(' ').length > 3) return begin(cfg, learned, text.replace(/^\W*(no|nope|hindi)\W*/i, ''), owner, {});
@@ -1665,7 +1675,7 @@ async function handle(db, cfg, learned, m, history, owner) {
         : REQ_FORM.test(text) ? request(cfg, text)
         : next(cfg, learned, text, owner, st);
     if (out.state && out.state.step === 'agree') out.state.bill = await db.get(ROOT + '/billing/' + m.adminEmail);
-    if (out.state && out.state.step === 'agree' && !out.state.sure && !out.state.asked) out.text = (out.state.bill && out.state.bill.next ? 'You already have a follow-on plan: ' + (out.state.bill.next.plan || 'cancellation') + ' from ' + phDate(out.state.bill.next.at) + '. Agreeing will replace it.\n\n' : '') + when(owner, out.state.plan) + (out.state.plan === 'Premium' && out.state.term && !['Free', 'Premium'].includes(tierOf(owner)) ? ' Amount for this change: ' + peso(chargeFor(cfg, 'Premium', out.state.term, Number(owner.premiumUntil))) + (out.state.term === 2 ? ' (prorated to the end of that month, then ' + peso(monthly(cfg, 'Premium')) + ' monthly).' : '.') : '') + '\n\n' + say_(cfg, 'renew_terms') + '\n\n' + out.text.replace(/\n?It starts today and replaces[^\n]*/i, '');
+    if (!out.hold && out.state && out.state.step === 'agree' && !out.state.sure && !out.state.asked) out.text = (out.state.bill && out.state.bill.next ? 'You already have a follow-on plan: ' + (out.state.bill.next.plan || 'cancellation') + ' from ' + phDate(out.state.bill.next.at) + '. Agreeing will replace it.\n\n' : '') + when(owner, out.state.plan) + (out.state.plan === 'Premium' && out.state.term && !['Free', 'Premium'].includes(tierOf(owner)) ? ' Amount for this change: ' + peso(chargeFor(cfg, 'Premium', out.state.term, Number(owner.premiumUntil))) + (out.state.term === 2 ? ' (prorated to the end of that month, then ' + peso(monthly(cfg, 'Premium')) + ' monthly).' : '.') : '') + '\n\n' + say_(cfg, 'renew_terms') + '\n\n' + out.text.replace(/\n?It starts today and replaces[^\n]*/i, '');
     if (out.account) out = done(cfg, await accountText(db, m.adminEmail, owner));
 
     // something is already waiting for the admin: never close that chat
