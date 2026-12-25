@@ -1353,6 +1353,9 @@ const SCRIPTS = {
     again: ['Answer unclear, 1st time', 'Sorry, I missed that.'], again2: ['Answer unclear, 2nd time', 'Let me try once more.'],
     idle_ask: ['Idle for 5 minutes', 'I haven’t heard from you in a while. Are you still with me?'], idle_close: ['Idle for another 5 minutes (closes the chat)', 'It seems you are away, so I will close the chat now. Just send a message here when you need help again. Have a nice day!'],
     still_here: ['Owner comes back after being idle', 'Good to have you back! Let’s continue.'],
+    want_admin: ['Owner asks for the admin (first time)', 'Sure, I understand you’d like to speak with our admin. Can I try to help first? What is it about?'],
+    admin_topic: ['Owner agrees to tell JIA', 'Thanks! What do you need help with?'], guide_which: ['How-to: topic unclear', 'Happy to show you. Which part do you need help with?'],
+    guide_tip: ['Added after how-to steps', 'You can also tap the ? button at the top and the app will walk you through it.'],
     term_ask: ['Plans: choose a term (the options are added below it)', 'Which term would you like?'], got_it: ['Owner sent the requested details', 'Thank you! I have passed this to our admin. They will reply here.'],
     probe_rule: ['Probing: confirm a rule', 'Got it. This is about {rule}, right?'],
     probe_learned: ['Probing: confirm a learned answer', 'Do you mean this: “{question}”?'],
@@ -1438,9 +1441,10 @@ const monthEnd = () => { const d = new Date(Date.now() + 8 * 3600000); return Da
 const changeDate = (owner) => Math.min(monthEnd(), Number(owner.premiumUntil));
 const endDay = (ms) => phDate(ms - 1000);
 // for the admin only: unused time after the change
-function refundNote(owner, at) {
+function refundNote(cfg, owner, at) {
     const days = Math.ceil((Number(owner.premiumUntil) - at) / DAY);
-    return 'Takes effect ' + endDay(at) + '.' + (days > 0 ? ' ' + days + ' days remain after that. Possible refund of the remaining time ONLY if already paid. Check payment and keep the owner posted.' : '');
+    const value = days > 0 ? unusedValue(cfg, tierOf(owner), at, Number(owner.premiumUntil)) : 0;
+    return 'Takes effect ' + endDay(at) + '.' + (value ? ' Estimated prorated value: ' + peso(value) + ' (monthly price ÷ days in the month × unused days).' : '') + (days > 0 ? ' ' + days + ' days remain after that. Possible refund of the remaining time ONLY if already paid. Check payment and keep the owner posted.' : '');
 }
 // say plainly when the plan will start, before they agree
 function when(owner, plan) {
@@ -1452,7 +1456,7 @@ const nextEnd = (ms) => { const d = new Date(ms + 8 * 3600000 + 1000); return Da
 const monthly = (cfg, plan) => (plan === 'Premium' ? Number(info(cfg, 'premiumMonth').replace(/[^\d.]/g, '')) : 0);
 // charge from a start date to the end of that month
 function prorated(cfg, plan, from) {
-    const end = nextEnd(from), d = new Date(end - 1000 + 8 * 3600000).getUTCDate(), days = Math.min(d, Math.round((end - from) / DAY));
+    const end = nextEnd(from), d = new Date(end - 1000 + 8 * 3600000).getUTCDate(), days = Math.min(d, Math.ceil((end - from) / DAY - 0.01));
     return Math.round(monthly(cfg, plan) * days / d);
 }
 const peso = (n) => '₱' + Number(n).toLocaleString('en-US');
@@ -1461,6 +1465,25 @@ const chargeFor = (cfg, plan, term, from) => (plan !== 'Premium' ? 0 : term === 
 function unclear(cfg, st, skip) {
     const n = st.tries || 0;
     return n >= 2 ? forward(cfg, 'Still unclear after two tries') : say(say_(cfg, n ? 'probe_retry' : 'probe_more'), 'probe', { tries: n + 1, skip: skip || st.skip });
+}
+// how-to answers, taken from the POS setup guide
+const GUIDE = [{"t": "Add a product", "k": "add (a |new )?(product|item)|new (product|item)|product|barcode|stock|paninda", "s": ["Tap Products.", "Tap New product.", "Type a name, for example \"Iced Coffee\", then tap Done.", "Enter the price customers pay, then tap Done.", "Enter what you paid for one item, then tap Done.", "How many do you have? Enter it, then tap Done.", "Tap Save to add it to your catalog."]}, {"t": "Make a sale", "k": "make a sale|sell|checkout|receive payment|benta", "s": ["Tap Register.", "Tap a product to put it in the order.", "Tap + to add one more of the same item.", "Tap Clear to start fresh."]}, {"t": "Apply a discount", "k": "discount", "s": ["Tap Register.", "Tap a product to put it in the order.", "Open the Discount list and choose Senior / PWD 20%.", "Tap Clear to start fresh."]}, {"t": "Hold and resume an order", "k": "hold (an |the )?order|resume", "s": ["Tap Register.", "Tap a product to put it in the order.", "A customer stepped away? Tap Hold to park this order and serve the next customer.", "Tap Clear to start fresh."]}, {"t": "Search and scan items", "k": "search|scan", "s": ["Tap Register.", "Type part of an item name, then tap Done.", "Erase the search box.", "Tap this button to scan barcodes with your phone camera. Each scan adds the item to the order."]}, {"t": "Customer desk", "k": "customer desk|online order|reservation|booking|task", "s": ["Tap Customer desk.", "Tap Customer chats.", "Tap Online orders.", "Tap Tasks.", "Tap Reservations.", "Tap Queue.", "Tap Customers."]}, {"t": "Record an expense", "k": "expense|gastos", "s": ["Tap Sales & finance.", "Tap Expenses.", "Type what it was for, for example \"Ice\", then tap Done. Nothing is saved yet.", "Enter the amount, choose a category and tap Add expense to record it. Expenses are subtracted from your profit in reports."]}, {"t": "Sales history and Z-read", "k": "sales history|z ?read|transaction|refund a sale", "s": ["Tap Sales & finance.", "Tap Sales.", "Today's sales, number of transactions, average sale and VAT collected. Tap any sale in the list below to see its receipt.", "Tap Pick dates to look at any day or date range.", "Z-read prints the end-of-day summary: transactions, discounts, VAT and totals per payment method."]}, {"t": "Reports and profit", "k": "report|profit|kita", "s": ["Tap Sales & finance.", "Tap Reports & profit.", "Pick Today, 7 days, 30 days, All time or your own dates.", "Sales, cost of goods, gross profit, expenses and net profit for the period. Cost comes from the cost you set on each product."]}, {"t": "Enroll a payout method", "k": "payout|payroll|sahod", "s": ["Tap Time clock.", "Tap Enroll payout method and choose Cash, E-wallet or Bank. Payroll sends your salary here and you get a notification when it is sent."]}, {"t": "Time clock", "k": "time ?(in|out|clock)|attendance|break", "s": ["Tap Time clock.", "Tap Time in when your shift starts, Start lunch or Start break when you pause, and Time out when you finish. Your hours are used for payroll."]}, {"t": "Notepad and reminders", "k": "note|reminder", "s": ["Tap the note icon at the top.", "Write a note, choose who can see it, and optionally set a reminder time. You get an alert when it is due.", "Tap the X."]}, {"t": "Settings", "k": "setting|printer|bluetooth|receipt|dark mode", "s": ["Tap the gear.", "Connect a Bluetooth receipt printer here. It works on Android and Windows.", "Choose light mode, dark mode or follow your device.", "Tap Close."]}];
+const HOW = /\b(how|paano|pano|where|saan|help me|can i|guide|tutorial|use)\b/;
+const HUMAN = /\b(speak|talk|chat|transfer|connect|call|need|want|get|kausap\w*|makausap)\b.*\b(admin|human|agent|person|someone|representative|tao)\b|^(admin|agent|human|representative|transfer)( po| please| pls)?$/;
+function howTo(cfg, t) {
+    if (!HOW.test(t) || RX.cancel.test(t) || RX.upgrade.test(t) || RX.account.test(t) || /\b(plan|premium|partner|subscription|magkano)\b/.test(t)) return null;
+    const g = GUIDE.find((x) => new RegExp('\\b(' + x.k + ')').test(t));
+    if (g) return done(cfg, 'Here’s how: ' + g.t + '\n' + g.s.map((x, i) => (i + 1) + '. ' + x).join('\n') + '\n\n' + say_(cfg, 'guide_tip'));
+    return /\b(pos|app|system)\b/.test(t) ? say(say_(cfg, 'guide_which') + '\n' + GUIDE.map((x) => '• ' + x.t).join('\n'), 'idle') : null;
+}
+// unused days after a change, priced per day of each month
+function unusedValue(cfg, plan, from, until) {
+    let t = from, sum = 0;
+    while (t < until - 3600000) {
+        const end = nextEnd(t), days = new Date(end - 1000 + 8 * 3600000).getUTCDate(), stop = Math.min(end, until);
+        sum += monthly(cfg, plan) * Math.round((stop - t) / DAY) / days; t = end;
+    }
+    return Math.round(sum);
 }
 // what a fresh message starts
 function begin(cfg, learned, text, owner, st) {
@@ -1508,6 +1531,15 @@ function next(cfg, learned, text, owner, st) {
             return answerRule(cfg, exact);
         }
     }
+    if (st.step !== 'leaving' && HUMAN.test(t)) return st.adminAsked || st.step === 'admin_offer' ? forward(cfg, 'Owner asked for the admin') : say(say_(cfg, 'want_admin'), 'admin_offer', { adminAsked: true });
+    if (st.step === 'admin_offer') {
+        if (no || /\b(admin|transfer)\b/.test(t)) return forward(cfg, 'Owner asked for the admin');
+        if (yes && t.split(' ').length < 3) return say(say_(cfg, 'admin_topic'), 'admin_offer', { adminAsked: true });
+        const r = begin(cfg, learned, text, owner, { tries: 2, adminAsked: true });
+        return howTo(cfg, t) || r;
+    }
+    const guide = ['idle', 'more', 'probe', 'confirm'].includes(st.step) && !(evaluate(cfg, learned, text).decision === 'auto') && howTo(cfg, t);
+    if (guide) return guide;
     switch (st.step) {
         case 'leaving':
             if (no && t.split(' ').length > 3) return begin(cfg, learned, text.replace(/^\W*(no|nope|hindi)\W*/i, ''), owner, {});
@@ -1581,7 +1613,9 @@ function next(cfg, learned, text, owner, st) {
                 const at = Number(owner.premiumUntil);
                 r = done(cfg, say_(cfg, 'scheduled', { plan: st.plan, date: endDay(at) }) + ' ' + say_(cfg, 'status') + pay);
                 r.schedule = { plan: st.plan, effective: at, until: length(at) };
-                const amount = chargeFor(cfg, st.plan, st.term, at), bill = st.bill || {};
+                const last = length(at), end = st.plan === 'Premium' && st.term >= 3 ? nextEnd(last - 2000) : last;
+                r.schedule.until = end;
+                const amount = chargeFor(cfg, st.plan, st.term, at) + (st.plan === 'Premium' && st.term >= 3 ? unusedValue(cfg, 'Premium', last, end) : 0), bill = st.bill || {};
                 const old = bill.next, diff = old && bill.paidNext ? amount - old.amount : 0;
                 r.schedule.amount = amount;
                 r.text = r.text.replace(say_(cfg, 'more'), (amount ? 'Amount for this change: ' + peso(amount) + (st.term === 2 ? ' (prorated to the end of the month, then ' + peso(monthly(cfg, st.plan)) + ' monthly)' : '') + '.' : '') + (diff > 0 ? ' Please pay the difference of ' + peso(diff) + '.' : '') + '\n\n' + say_(cfg, 'more'));
@@ -1589,7 +1623,13 @@ function next(cfg, learned, text, owner, st) {
                 if (diff > 0) r.note = 'Follow-on upgraded. Collect the difference ' + peso(diff) + '.';
             } else {
                 r = done(cfg, say_(cfg, 'applied', { plan: st.plan, date: phDate(length(from)) }) + pay);
-                r.apply = { plan: st.plan, premiumUntil: length(from), premiumSource: 'auto-reply', premiumNoticeFor: 0 };
+                // longer terms also run to the end of their last month, charged per day
+                const raw = length(from), until = st.plan === 'Premium' && st.term >= 3 ? nextEnd(raw - 2000) : raw;
+                const extra = st.plan !== 'Premium' || st.term < 3 ? 0 : unusedValue(cfg, 'Premium', raw, until);
+                const amount = st.plan === 'Premium' ? chargeFor(cfg, 'Premium', st.term, from) + extra : 0;
+                r = done(cfg, say_(cfg, 'applied', { plan: st.plan, date: phDate(until - 1000) }) + (amount ? '\nAmount due now: ' + peso(amount) + (st.term === 2 ? ' (prorated to the end of the month, then ' + peso(monthly(cfg, 'Premium')) + ' every month).' : extra ? ' (includes ' + peso(extra) + ' to reach the end of the month).' : '.') : '') + pay);
+                if (amount) r.note = 'Collect ' + peso(amount) + '.';
+                r.apply = { plan: st.plan, premiumUntil: until, premiumSource: 'auto-reply', premiumNoticeFor: 0 };
             }
             if (st.plan === 'Premium' && st.term === 5) r.note = (r.note ? r.note + ' ' : '') + 'Set up their Online Store.';
             return r;
@@ -1681,7 +1721,8 @@ async function handle(db, cfg, learned, m, history, owner) {
         : REQ_FORM.test(text) ? request(cfg, text)
         : next(cfg, learned, text, owner, st);
     if (out.state && out.state.step === 'agree') out.state.bill = await db.get(ROOT + '/billing/' + m.adminEmail);
-    if (!out.hold && out.state && out.state.step === 'agree' && !out.state.sure && !out.state.asked) out.text = (out.state.bill && out.state.bill.next ? 'You already have a follow-on plan: ' + (out.state.bill.next.plan || 'cancellation') + ' from ' + phDate(out.state.bill.next.at) + '. Agreeing will replace it.\n\n' : '') + when(owner, out.state.plan) + (out.state.plan === 'Premium' && out.state.term && !['Free', 'Premium'].includes(tierOf(owner)) ? ' Amount for this change: ' + peso(chargeFor(cfg, 'Premium', out.state.term, Number(owner.premiumUntil))) + (out.state.term === 2 ? ' (prorated to the end of that month, then ' + peso(monthly(cfg, 'Premium')) + ' monthly).' : '.') : '') + '\n\n' + say_(cfg, 'renew_terms') + '\n\n' + out.text.replace(/\n?It starts today and replaces[^\n]*/i, '');
+    if (!out.hold && out.state && out.state.step === 'agree' && !out.state.sure && !out.state.asked) out.text = (out.state.bill && out.state.bill.next ? 'You already have a follow-on plan: ' + (out.state.bill.next.plan || 'cancellation') + ' from ' + phDate(out.state.bill.next.at) + '. Agreeing will replace it.\n\n' : '') + when(owner, out.state.plan) + (out.state.plan === 'Premium' && out.state.term && tierOf(owner) !== 'Premium' ? ' Amount for this change: ' + peso(chargeFor(cfg, 'Premium', out.state.term, tierOf(owner) === 'Free' ? Date.now() : Number(owner.premiumUntil))) + (out.state.term === 2 ? ' (prorated to the end of the month, then ' + peso(monthly(cfg, 'Premium')) + ' monthly).' : '.') : '') + '\n\n' + say_(cfg, 'renew_terms') + '\n\n' + out.text.replace(/\n?It starts today and replaces[^\n]*/i, '');
+    if (st.adminAsked && !out.end && !out.forward && out.state) out.state.adminAsked = true;
     if (out.account) out = done(cfg, await accountText(db, m.adminEmail, owner));
 
     // something is already waiting for the admin: never close that chat
@@ -1700,7 +1741,7 @@ async function handle(db, cfg, learned, m, history, owner) {
         const at = changeDate(owner);
         out.text = say_(cfg, 'cancel_set', { date: endDay(at) }) + ' ' + say_(cfg, 'status') + '\n\n' + say_(cfg, 'before_leave');
         await change({ plan: '', effective: at, until: at });
-        await notice({ type: 'cancel', plan: tierOf(owner), status: 'info', note: refundNote(owner, at) });
+        await notice({ type: 'cancel', plan: tierOf(owner), status: 'info', note: refundNote(cfg, owner, at) });
     }
     const move = out.apply || out.schedule;
     if (move) {
@@ -3567,6 +3608,9 @@ window.JiaEngine = { run, expire, billing, WINDOW };
     again: ['Answer unclear, 1st time', 'Sorry, I missed that.'], again2: ['Answer unclear, 2nd time', 'Let me try once more.'],
     idle_ask: ['Idle for 5 minutes', 'I haven’t heard from you in a while. Are you still with me?'], idle_close: ['Idle for another 5 minutes (closes the chat)', 'It seems you are away, so I will close the chat now. Just send a message here when you need help again. Have a nice day!'],
     still_here: ['Owner comes back after being idle', 'Good to have you back! Let’s continue.'],
+    want_admin: ['Owner asks for the admin (first time)', 'Sure, I understand you’d like to speak with our admin. Can I try to help first? What is it about?'],
+    admin_topic: ['Owner agrees to tell JIA', 'Thanks! What do you need help with?'], guide_which: ['How-to: topic unclear', 'Happy to show you. Which part do you need help with?'],
+    guide_tip: ['Added after how-to steps', 'You can also tap the ? button at the top and the app will walk you through it.'],
     term_ask: ['Plans: choose a term (the options are added below it)', 'Which term would you like?'], got_it: ['Owner sent the requested details', 'Thank you! I have passed this to our admin. They will reply here.'],
     probe_rule: ['Probing: confirm a rule', 'Got it. This is about {rule}, right?'],
             probe_learned: ['Probing: confirm a learned answer', 'Do you mean this: “{question}”?'],
