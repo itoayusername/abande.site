@@ -1351,6 +1351,8 @@ const SCRIPTS = {
     suspended: ['Suspended for non-payment', 'Your {plan} plan is suspended because payment was not received within 7 days of renewal. Amount due with the ₱30 late fee: {price}.'],
     can_do: ['Asked what JIA can do', 'I can help with your plan, payments, account details and how to use the app. What do you need?'],
     again: ['Answer unclear, 1st time', 'Sorry, I missed that.'], again2: ['Answer unclear, 2nd time', 'Let me try once more.'],
+    idle_ask: ['Idle for 5 minutes', 'I haven’t heard from you in a while. Are you still with me?'], idle_close: ['Idle for another 5 minutes (closes the chat)', 'It seems you are away, so I will close the chat now. Just send a message here when you need help again. Have a nice day!'],
+    still_here: ['Owner comes back after being idle', 'Good to have you back! Let’s continue.'],
     term_ask: ['Plans: choose a term (the options are added below it)', 'Which term would you like?'], got_it: ['Owner sent the requested details', 'Thank you! I have passed this to our admin. They will reply here.'],
     probe_rule: ['Probing: confirm a rule', 'Got it. This is about {rule}, right?'],
     probe_learned: ['Probing: confirm a learned answer', 'Do you mean this: “{question}”?'],
@@ -1656,6 +1658,7 @@ async function handle(db, cfg, learned, m, history, owner) {
     if (c) await db.set(ROOT + '/cases/' + c.id, c);
     if (!cfg.enabled) return false;
     const chat = history.filter((x) => !x.room);
+    if (chat.some((x) => x.end && x.timestamp >= m.timestamp)) return false;
     if (chat.some((x) => x.replyTo && x.replyTo.id === m.id)) return false;                    // already answered
     const endedAt = Math.max(0, ...chat.filter((x) => x.end).map((x) => x.timestamp));
     const asked = Math.max(0, ...chat.filter((x) => x.sender !== 'super' && REQ_FORM.test(String(x.text || '').trim())).map((x) => x.timestamp));
@@ -1670,7 +1673,10 @@ async function handle(db, cfg, learned, m, history, owner) {
         st = { step: 'idle' };
     }
     USED = [];
-    let out = !text ? forward(cfg, 'Attachment or poll, no text to read')
+    const before = chat.filter((x) => x.sender === 'super' && x.timestamp < m.timestamp).sort((a, b) => a.timestamp - b.timestamp).pop();
+    const back = before && before.autoKind === 'idle' && (RX.yes.test(flat(text)) || /^(still |i m |im )?(here|andito|nandito)\b/.test(flat(text)));
+    let out = back ? { text: say_(cfg, 'still_here') + (st.step === 'agree' ? ' ' + say_(cfg, 'agree_again', { plan: st.plan }) : ''), kind: 'answer', hold: true, state: st }
+        : !text ? forward(cfg, 'Attachment or poll, no text to read')
         : /^PLAN CANCELLATION REQUEST/i.test(text) ? begin(cfg, learned, 'cancel my plan', owner, {})
         : REQ_FORM.test(text) ? request(cfg, text)
         : next(cfg, learned, text, owner, st);
@@ -2993,6 +2999,26 @@ window.JiaEngine = { run, expire, billing, WINDOW };
             pending: async () => jDocs(await getDocs(query(collection(db, 'superSettings', 'autoReply', 'notices'), where('status', '==', 'pending')))),
             scheduled: async () => jDocs(await getDocs(query(collection(db, 'superSettings', 'autoReply', 'changes'), where('status', '==', 'scheduled'))))
         };
+        // 5 minutes without a reply: ask. Another 5: close (or just leave, if the admin still owes an answer).
+        async function jiaIdle() {
+            if (!arLoaded || !AR.enabled) return;
+            const lastBy = new Map();
+            _allMsgs.filter((m) => !m.room && m.adminEmail && isSupportMsg(m) && m.autoKind !== 'notice').sort((a, b) => a.timestamp - b.timestamp).forEach((m) => lastBy.set(m.adminEmail, m));
+            for (const [email, m] of lastBy) {
+                const age = Date.now() - m.timestamp;
+                // only when JIA is the one waiting, and never for old chats
+                if (!m.auto || m.sender !== 'super' || m.end || m.leftNote || age < 5 * 60000 || age > 60 * 60000) continue;
+                const path = 'superSettings/autoReply/convo/' + email, st = (await jiaDb.get(path)) || {};
+                if (st.step === 'human') continue;
+                const closing = m.autoKind === 'idle', stay = closing && st.pending;
+                const name = String((adminsMap[email] || {}).firstName || 'there').split(' ')[0];
+                const msg = { adminEmail: email, sender: 'super', senderName: 'JIA', auto: true, server: true, autoKind: closing ? 'idle_end' : 'idle', timestamp: Date.now(),
+                    text: say_(AR, stay ? 'leaving' : closing ? 'idle_close' : 'idle_ask').replace(/\{name\}/g, name) };
+                if (closing) Object.assign(msg, { leftNote: say_(AR, 'left'), end: !stay });
+                const sent = await jiaDb.create('messages', (closing ? 'idleend_' : 'idle_') + m.id, msg);
+                if (sent && closing) await jiaDb.set(path, { step: stay ? 'human' : 'idle', at: msg.timestamp });
+            }
+        }
         async function jiaWork() {
             const E = window.JiaEngine;
             if (jiaBusy) { jiaAgain = true; return; }
@@ -3005,6 +3031,7 @@ window.JiaEngine = { run, expire, billing, WINDOW };
                     const result = await E.run(jiaDb, E.WINDOW);
                     if (result && result !== 'nothing new') { jiaLast = result + ' at ' + new Date().toLocaleTimeString(); jiaBeat = 0; }
                 });
+                await safely(jiaIdle);
                 if (Date.now() - jiaTen > 10 * 60000) { jiaTen = Date.now(); await safely(() => E.expire(jiaDb)); }
                 if (Date.now() - jiaHour > 3600000) { jiaHour = Date.now(); await safely(() => E.billing(jiaDb)); }
                 if (Date.now() - jiaBeat > 60000) { jiaBeat = Date.now(); await safely(() => setDoc(doc(db, 'superSettings', 'autoReply', 'state', 'health'), { at: Date.now(), problem: jiaProblem, last: jiaLast })); }
@@ -3538,6 +3565,8 @@ window.JiaEngine = { run, expire, billing, WINDOW };
     suspended: ['Suspended for non-payment', 'Your {plan} plan is suspended because payment was not received within 7 days of renewal. Amount due with the ₱30 late fee: {price}.'],
     can_do: ['Asked what JIA can do', 'I can help with your plan, payments, account details and how to use the app. What do you need?'],
     again: ['Answer unclear, 1st time', 'Sorry, I missed that.'], again2: ['Answer unclear, 2nd time', 'Let me try once more.'],
+    idle_ask: ['Idle for 5 minutes', 'I haven’t heard from you in a while. Are you still with me?'], idle_close: ['Idle for another 5 minutes (closes the chat)', 'It seems you are away, so I will close the chat now. Just send a message here when you need help again. Have a nice day!'],
+    still_here: ['Owner comes back after being idle', 'Good to have you back! Let’s continue.'],
     term_ask: ['Plans: choose a term (the options are added below it)', 'Which term would you like?'], got_it: ['Owner sent the requested details', 'Thank you! I have passed this to our admin. They will reply here.'],
     probe_rule: ['Probing: confirm a rule', 'Got it. This is about {rule}, right?'],
             probe_learned: ['Probing: confirm a learned answer', 'Do you mean this: “{question}”?'],
@@ -3752,12 +3781,12 @@ window.JiaEngine = { run, expire, billing, WINDOW };
             const input = $('chat-input'); if (!input) return;
             let b = $('sa-end');
             if (!b) {
-                b = document.createElement('button'); b.id = 'sa-end'; b.type = 'button'; b.className = 'action-btn danger'; b.textContent = 'End chat'; b.style.margin = '4px 8px';
+                b = document.createElement('button'); b.id = 'sa-end'; b.type = 'button'; b.className = 'action-btn danger'; b.textContent = 'End chat'; b.style.cssText = 'margin:6px 10px;align-self:flex-end;flex:none';
                 b.onclick = async () => {
                     if (!confirm('End this chat? The owner starts fresh next time. You keep the history.')) return;
                     try { await addDoc(collection(db, 'messages'), { adminEmail: activeChatEmail, sender: 'super', senderName: 'JIA', auto: true, autoKind: 'notice', end: true, leftNote: 'Admin ended the chat', timestamp: Date.now(), text: say_(AR, 'goodbye').replace('{name}', (adminsMap[activeChatEmail] || {}).firstName || 'there') }); } catch (e) { alert(fmsg(e)); }
                 };
-                const row = input.closest('form') || input.parentElement; row.parentElement.insertBefore(b, row);
+                $('chat-thread').prepend(b);
             }
             b.style.display = chatViewMode === 'thread' && activeChatEmail && activeChatEmail !== CENTRAL ? '' : 'none';
         }
