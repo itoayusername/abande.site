@@ -1700,6 +1700,7 @@ async function handle(db, cfg, learned, m, history, owner) {
         await db.patch('admins/' + m.adminEmail, { jiaNote: out.schedule ? 'Follow-on plan: ' + move.plan + ' from ' + phDate(at) + (move.amount ? ', ' + peso(move.amount) : '') + '. Renews automatically every month.' : 'Renews automatically every month.' });
     }
     if (out.apply) await db.patch('admins/' + m.adminEmail, out.apply);
+    if (move && move.plan) await db.patch('admins/' + m.adminEmail, Object.assign({ planReqDone: Date.now() }, st.term === 5 ? {} : { premiumRequested: false }));
     const id = 'auto_' + m.id;
     const words = fill(out.text, owner).replace(/\s*\(\s*YES\s*\/\s*NO\s*\)/gi, '');
     const last = chat.filter((x) => x.auto && x.sender === 'super').sort((a, b) => a.timestamp - b.timestamp).pop();
@@ -2950,7 +2951,7 @@ window.JiaEngine = { run, expire, billing, WINDOW };
         let _allMsgs = [], _swb = 0;
         // ---- Chat JIA on this device
         const JKEY = 'jia-answers-here', JDONE = 'jia-done';
-        let jiaHealth = null, jiaBusy = false, jiaStart = 0, jiaWake = null, jiaTen = 0, jiaHour = 0, jiaBeat = 0, jiaProblem = '';
+        let jiaHealth = null, jiaBusy = false, jiaStart = 0, jiaWake = null, jiaTen = 0, jiaHour = 0, jiaBeat = 0, jiaProblem = '', jiaLast = '';
         let jiaSeen = new Set(); try { jiaSeen = new Set(JSON.parse(localStorage.getItem(JDONE) || '[]')); } catch (e) {}
         const jiaArrived = new Map();
         let jiaAgain = false;
@@ -2990,20 +2991,39 @@ window.JiaEngine = { run, expire, billing, WINDOW };
             const safely = async (job) => { try { await job(); } catch (e) { jiaProblem = String(e.code || e.message || e).slice(0, 200); console.error('jia', e); } };
             const work = async () => {
                 jiaProblem = '';
-                await safely(() => E.run(jiaDb, E.WINDOW));
+                await safely(async () => {
+                    const result = await E.run(jiaDb, E.WINDOW);
+                    if (result && result !== 'nothing new') { jiaLast = result + ' at ' + new Date().toLocaleTimeString(); jiaBeat = 0; }
+                });
                 if (Date.now() - jiaTen > 10 * 60000) { jiaTen = Date.now(); await safely(() => E.expire(jiaDb)); }
                 if (Date.now() - jiaHour > 3600000) { jiaHour = Date.now(); await safely(() => E.billing(jiaDb)); }
-                if (Date.now() - jiaBeat > 5 * 60000) { jiaBeat = Date.now(); await safely(() => setDoc(doc(db, 'superSettings', 'autoReply', 'state', 'health'), { at: Date.now(), problem: jiaProblem })); }
+                if (Date.now() - jiaBeat > 60000) { jiaBeat = Date.now(); await safely(() => setDoc(doc(db, 'superSettings', 'autoReply', 'state', 'health'), { at: Date.now(), problem: jiaProblem, last: jiaLast })); }
             };
             try {
                 // one tab at a time on this phone
                 if (navigator.locks) await navigator.locks.request('jia-engine', { ifAvailable: true }, (lock) => lock && work()); else await work();
             } finally { jiaBusy = false; jiaPaint(); if (jiaAgain) { jiaAgain = false; setTimeout(jiaWork, 200); } }
         }
+        function jiaBar(text, ok) {
+            let b = $('jia-bar');
+            if (!b) {
+                b = document.createElement('div'); b.id = 'jia-bar';
+                b.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99998;padding:6px 12px;font-size:12px;text-align:center;color:#fff';
+                b.onclick = () => { b.style.display = 'none'; setTimeout(() => { b.style.display = ''; }, 20000); };
+                document.body.appendChild(b);
+            }
+            b.style.background = ok ? '#15803d' : '#b91c1c'; b.textContent = text;
+        }
         function jiaPaint() {
+            if (auth.currentUser && jiaStart) {
+                const seen = jiaHealth ? Math.round((Date.now() - jiaHealth.at) / 60000) : null, live = seen !== null && seen < 4;
+                if (jiaOn()) jiaBar(jiaProblem ? 'JIA problem: ' + jiaProblem : 'JIA on this phone' + (jiaLast ? ' · ' + jiaLast : ' · ready'), !jiaProblem);
+                else if (live) jiaBar(jiaHealth.problem ? 'JIA problem on the other phone: ' + jiaHealth.problem : 'JIA is running on your other phone' + (jiaHealth.last ? ' · ' + jiaHealth.last : ''), !jiaHealth.problem);
+                else jiaBar('JIA is NOT running. Open this panel on your always-on phone and tick “This device answers chats”.', false);
+            }
             const box = $('ar-server'), sw = $('jia-here'); if (!box || !sw) return;
             sw.checked = jiaOn();
-            const fresh = jiaHealth && Date.now() - jiaHealth.at < 12 * 60000;
+            const fresh = jiaHealth && Date.now() - jiaHealth.at < 4 * 60000;
             box.className = 'note-box' + (jiaOn() || fresh ? '' : ' warn');
             box.textContent = jiaOn() ? (jiaProblem ? 'Problem: ' + jiaProblem : 'JIA is answering from this device. Keep this page open, on screen and charging.')
                 : fresh ? 'JIA is running on your other device (seen ' + Math.round((Date.now() - jiaHealth.at) / 60000) + ' min ago).'
@@ -3152,7 +3172,7 @@ window.JiaEngine = { run, expire, billing, WINDOW };
             const L = chanMsgs(email), last = L[L.length - 1];
             if (!last) return 'none';
             if (last.sender !== 'super') return 'needs';
-            if (last.auto && last.autoKind !== 'answer') return 'needs';
+            if (last.auto && (last.autoKind === 'fallback' || last.autoKind === 'ack' || (last.leftNote && !last.end))) return 'needs';
             return last.auto ? 'auto' : 'answered';
         }
 
