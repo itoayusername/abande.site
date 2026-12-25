@@ -1648,14 +1648,15 @@ async function handle(db, cfg, learned, m, history, owner) {
     const chat = history.filter((x) => !x.room);
     if (chat.some((x) => x.replyTo && x.replyTo.id === m.id)) return false;                    // already answered
     const endedAt = Math.max(0, ...chat.filter((x) => x.end).map((x) => x.timestamp));
-    if (chat.some((x) => x.sender === 'super' && !x.auto && x.timestamp > endedAt && Date.now() - x.timestamp < 30 * 60000)) return false;   // you are chatting
+    const asked = Math.max(0, ...chat.filter((x) => x.sender !== 'super' && REQ_FORM.test(String(x.text || '').trim())).map((x) => x.timestamp));
+    if (chat.some((x) => x.sender === 'super' && !x.auto && x.timestamp > Math.max(endedAt, asked) && Date.now() - x.timestamp < 30 * 60000)) return false;   // you are chatting
 
     const text = String(m.text || '').trim();
     USED = [];
     let st = prev;
     if (!st.step || (st.step !== 'human' && Date.now() - (st.at || 0) > DAY)) st = { step: 'idle' };
     if (st.step === 'human') {
-        if (endedAt <= st.at) return false;      // the admin has this chat until they end it
+        if (endedAt <= st.at && !REQ_FORM.test(String(m.text || '').trim())) return false;      // the admin has this chat until they end it
         st = { step: 'idle' };
     }
     USED = [];
@@ -2951,6 +2952,8 @@ window.JiaEngine = { run, expire, billing, WINDOW };
         const JKEY = 'jia-answers-here', JDONE = 'jia-done';
         let jiaHealth = null, jiaBusy = false, jiaStart = 0, jiaWake = null, jiaTen = 0, jiaHour = 0, jiaBeat = 0, jiaProblem = '';
         let jiaSeen = new Set(); try { jiaSeen = new Set(JSON.parse(localStorage.getItem(JDONE) || '[]')); } catch (e) {}
+        const jiaArrived = new Map();
+        let jiaAgain = false;
         const jiaOn = () => { try { return localStorage.getItem(JKEY) === '1'; } catch (e) { return false; } };
         const jPath = (p) => p.split('/');
         const jClean = (o) => JSON.parse(JSON.stringify(o));
@@ -2964,7 +2967,13 @@ window.JiaEngine = { run, expire, billing, WINDOW };
             create: (col, id, o) => runTransaction(db, async (tx) => { const r = doc(db, col, id); if ((await tx.get(r)).exists()) return null; tx.set(r, jClean(o)); return true; }),
             where: async (col, f, v) => jDocs(await getDocs(query(collection(db, col), where(f, '==', v)))),
             // messages are already loaded by this page, so these cost no extra reads
-            query: async (f, op, v) => _allMsgs.filter((m) => m[f] > v),
+            query: async (f, op, v) => _allMsgs.filter((m) => {
+                if (!(m[f] > v)) return false;
+                if (!jiaArrived.has(m.id)) jiaArrived.set(m.id, Date.now());
+                if (Date.now() - jiaArrived.get(m.id) >= 3000) return true;
+                setTimeout(jiaWork, 3050 - (Date.now() - jiaArrived.get(m.id)));
+                return false;
+            }),
             history: async (email) => _allMsgs.filter((m) => m.adminEmail === email).sort((a, b) => b.timestamp - a.timestamp).slice(0, 30),
             existing: async (paths) => {
                 for (const p of paths) { const id = p.split('/').pop(); if (!jiaSeen.has(id) && (await getDoc(doc(db, ...jPath(p)))).exists()) jRemember(id); }
@@ -2975,7 +2984,8 @@ window.JiaEngine = { run, expire, billing, WINDOW };
         };
         async function jiaWork() {
             const E = window.JiaEngine;
-            if (jiaBusy || !E || !jiaOn() || !auth.currentUser || !jiaStart || Date.now() - jiaStart < 8000 || !navigator.onLine) return;
+            if (jiaBusy) { jiaAgain = true; return; }
+            if (!E || !jiaOn() || !auth.currentUser || !jiaStart || Date.now() - jiaStart < 3000 || !navigator.onLine) return;
             jiaBusy = true;
             const safely = async (job) => { try { await job(); } catch (e) { jiaProblem = String(e.code || e.message || e).slice(0, 200); console.error('jia', e); } };
             const work = async () => {
@@ -2988,7 +2998,7 @@ window.JiaEngine = { run, expire, billing, WINDOW };
             try {
                 // one tab at a time on this phone
                 if (navigator.locks) await navigator.locks.request('jia-engine', { ifAvailable: true }, (lock) => lock && work()); else await work();
-            } finally { jiaBusy = false; jiaPaint(); }
+            } finally { jiaBusy = false; jiaPaint(); if (jiaAgain) { jiaAgain = false; setTimeout(jiaWork, 200); } }
         }
         function jiaPaint() {
             const box = $('ar-server'), sw = $('jia-here'); if (!box || !sw) return;
@@ -3081,7 +3091,8 @@ window.JiaEngine = { run, expire, billing, WINDOW };
             onSnapshot(collection(db, 'messages'), (snap) => {
                 _allMsgs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
                 if (!jiaStart) { jiaStart = Date.now(); jiaAwake(); }
-                setTimeout(jiaWork, 500);
+                _allMsgs.forEach((m) => { if (!jiaArrived.has(m.id)) jiaArrived.set(m.id, Date.now()); });
+                setTimeout(jiaWork, 3050);
                 saSweep();
                 _chatTs = {};
                 snap.docs.forEach((d) => {
