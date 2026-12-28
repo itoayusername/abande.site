@@ -173,6 +173,18 @@ header,header{background:transparent;border:0;box-shadow:none;backdrop-filter:bl
 .sc b{position:absolute;top:12px;left:16px}.sc img{position:absolute;inset:44px 0 0;width:100%;height:calc(100% - 44px);object-fit:cover;border-radius:0;pointer-events:none}.sc.front img{inset:0;height:100%}.sc.front img+*,.sc.front:has(img) b{display:none}
 .info2 b{display:block;margin-bottom:8px}.vbody iframe{width:100%;height:75vh;background:#fff;border:0}.vbody .sheetx{background:#fff;color:#111;overflow:auto}.sheetx td{border:1px solid #ccc;padding:4px 8px}#reader{width:100%;max-width:420px}
 textarea{font:inherit;width:100%;padding:12px;margin-top:8px;border-radius:10px;border:1px solid var(--l);background:var(--c);color:var(--t)}.notec{display:block;text-align:left;width:100%;background:var(--c);color:var(--t);border:1px solid var(--l)}.notec[hidden]{display:none}
+
+.ft{width:36px;height:44px}.filerow .tile,.tr .tile:has(.ft){background:none}
+.vbar{flex-wrap:wrap;gap:8px}.vbar b{flex:1 0 100%;overflow-wrap:anywhere}
+#viewer button.act{flex:1;width:auto;display:flex;flex-direction:column;align-items:center;gap:4px;margin:4px 0;padding:10px 6px;border-radius:16px;border:1px solid #ffffff24;background:#ffffff14;color:#fff;font-size:12px}
+#viewer .vbody button.act{width:100%;flex-direction:row;justify-content:center;font-size:15px;padding:14px}
+#viewer button.act.a-drop,#viewer button.act.a-delv{color:#ff9aa2;background:#ff4d5e1f}
+.pocket .soft,.pocket .link[data-details],.mbtn{border-radius:99px;padding:13px;font-weight:600}.pocket .link[data-details]{display:block;margin:6px auto;background:var(--mint);padding:10px 24px}
+.mbtn.danger{background:#c22f3d;color:#fff}
+.chk{display:flex;gap:12px;margin-top:12px}.chk i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;background:var(--sun);color:var(--gold);flex:none}.chk.y i{background:var(--mint);color:var(--b)}
+#lost,#blocked{position:fixed;inset:0;z-index:15;background:#101715cc;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px}
+#lost .card{width:100%;max-width:420px;max-height:100%;overflow:auto;margin:0}.dev{display:flex;gap:10px;margin-top:10px}.dev input{width:auto}
+#blocked{z-index:30;background:#101a30;color:#fff;text-align:center;overflow:auto}#blocked h1,#blocked small{color:#fff}#blocked form{width:100%;max-width:320px;margin-top:32px}
 </style>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
@@ -428,7 +440,7 @@ const bytes=n=>n<1e6?(n/1e3).toFixed(1)+' KB':(n/1e6).toFixed(1)+' MB';
 function menu(){const S=document.getElementById('side'),item=([t,n,i])=>`<button class="${t===tab?'on':''}" data-tab="${t}">${icon(i)}${n}</button>`;S.hidden=false;S.innerHTML=`<nav aria-label="Menu"><div class="logo"><img src="${MARK}" alt=""><span>goodget<i>.</i></span></div>${modeBar()}<h2>${mode==='budget'?'BUDGET':'FILES'}</h2>${(mode==='budget'?MENU.Budget:MENU.Files).map(item).join('')}<h2>ACCOUNT</h2>${MENU.Account.map(item).join('')}<button id="lock">${icon('Vault')}Lock wallet</button></nav>`}
 const head=(h,sub,btn)=>`<div class="top"><div><p class="eyebrow">Your GoodGet wallet</p><h1>${h}</h1>${sub?`<p class="sub">${sub}</p>`:''}</div>${btn?`<button data-pick>${icon('plus')}Add files</button>`:''}</div>`;
 const stat=(n,v,c,i,x='')=>`<div class="card"><div class="head">${n}<span class="tile ${x}">${icon(i)}</span></div><b>${v}</b><small>${c}</small></div>`;
-const row=v=>v.file?`<div class="filerow" data-find="${esc((v.name+' '+v.kind).toLowerCase())}"><button class="tr item" data-preview="${v.id}"><span class="tile">${icon(v.kind)}</span><span><b>${esc(v.name)}</b><small>${bytes(size(v))}${v.at?', added '+v.at:''}</small></span></button></div>`:v.kind==='ID'||v.kind==='Bank card'?`<div data-find="${esc((v.name+' '+v.kind).toLowerCase())}" style="padding:10px 10px 0">${idCard(v)}</div>`:`<details class="tr" data-find="${esc((v.name+' '+v.kind).toLowerCase())}"><summary><span class="tile">${icon(v.kind)}</span><div><b>${esc(v.name)}</b><small>${esc(v.kind)}</small></div></summary><p>${esc(v.user)}</p><p>${esc(v.pass)}</p>${v.img?`<img alt="${esc(v.name)}" src="${esc(v.img)}">`:''}${acts(v.id)}</details>`;
+const row=v=>v.file?`<div class="filerow" data-find="${esc((v.name+' '+v.kind).toLowerCase())}"><button class="tr item" data-preview="${v.id}"><span class="tile">${fileIcon(v.file.name)}</span><span><b>${esc(v.name)}</b><small>${bytes(size(v))}${v.at?', added '+v.at:''}</small></span></button></div>`:v.kind==='ID'||v.kind==='Bank card'?`<div data-find="${esc((v.name+' '+v.kind).toLowerCase())}" style="padding:10px 10px 0">${idCard(v)}</div>`:`<details class="tr" data-find="${esc((v.name+' '+v.kind).toLowerCase())}"><summary><span class="tile">${icon(v.kind)}</span><div><b>${esc(v.name)}</b><small>${esc(v.kind)}</small></div></summary><p>${esc(v.user)}</p><p>${esc(v.pass)}</p>${v.img?`<img alt="${esc(v.name)}" src="${esc(v.img)}">`:''}${acts(v.id)}</details>`;
 let opened=false;
 const ids=()=>D.vault.filter(v=>v.kind==='ID'||v.kind==='Bank card');
 const idCard=v=>{const pic=v.front||v.img,info=[['Type',v.name],['Name',v.user],['ID number',v.pass],['Birth date',v.birth],['Expiry date',v.expiry]].filter(x=>x[1]);
@@ -813,6 +825,64 @@ if(!localStorage.getItem('goodget-terms')){const t=document.createElement('div')
 <p><b>No guarantee.</b> The app is provided as is. Keep your own copies of important files.</p>
 <label><input type="checkbox" style="width:auto"> I have read and agree</label><button disabled>Continue</button></div>`;document.body.append(t);
  t.querySelector('input').onchange=e=>t.querySelector('button').disabled=!e.target.checked;t.querySelector('button').onclick=()=>{localStorage.setItem('goodget-terms',today());t.remove()}}
+/* === File icons, viewer buttons, security check, lost phone === */
+const KINDS=[[/pdf$/,'PDF','#d93838'],[/(docx?|odt|rtf)$/,'DOC','#2563c9'],[/(xlsx?|csv|ods)$/,'XLS','#17834a'],[/(pptx?|odp)$/,'PPT','#d9661f'],[/(jpe?g|png|gif|webp|heic)$/,'IMG','#7c4dcc'],[/(mp4|mov|mkv|webm)$/,'VID','#c03c82'],[/(mp3|wav|m4a|ogg)$/,'AUD','#0d8a9e'],[/(zip|rar|7z)$/,'ZIP','#8a6d1d'],[/(txt|md|log|json|js|html)$/,'TXT','#5d6885']];
+function fileIcon(name){const ext=String(name).split('.').pop().toLowerCase(),[,t,c]=KINDS.find(k=>k[0].test(ext))||[0,'FILE','#6f7b76'];return `<svg class="ft" viewBox="0 0 40 48" aria-label="${t} file" style="fill:${c};stroke:none"><path d="M5 0h21l11 11v33a4 4 0 01-4 4H5a4 4 0 01-4-4V4a4 4 0 014-4z"/><path d="M26 0l11 11H29a3 3 0 01-3-3z" style="fill:#fff6"/><text x="19" y="35" text-anchor="middle" style="fill:#fff;font:700 ${t.length>3?9:11}px sans-serif">${t}</text></svg>`}
+const VI={file:'M12 4v11M7 11l5 5 5-5M5 20h14',editv:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',drop:'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13',delv:'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13',move:'M4 8h15l-4-4M20 16H5l4 4',close:'M6 6l12 12M18 6L6 18'};
+const V=document.getElementById('viewer');
+new MutationObserver(()=>V.querySelectorAll('button').forEach(b=>{const k=Object.keys(VI).find(k=>k in b.dataset);if(k&&!b.querySelector('svg')){b.classList.add('act','a-'+k);b.setAttribute('aria-label',b.textContent);b.innerHTML=`<svg viewBox="0 0 24 24"><path d="${VI[k]}"/></svg><span>${b.textContent}</span>`}})).observe(V,{childList:true,subtree:true});
+
+/* Lost phone: needs a signed-in, verified account */
+let DEV=localStorage.getItem('goodget-dev');if(!DEV){DEV=crypto.randomUUID();localStorage.setItem('goodget-dev',DEV)}
+const devName=()=>(/iPhone|iPad/.test(navigator.userAgent)?'iPhone or iPad':/Android/.test(navigator.userAgent)?'Android phone':'Computer')+' '+DEV.slice(0,4).toUpperCase();
+const LOST='goodget-lost',devRef=()=>box().doc('devices');
+function block(info){
+ let o=document.getElementById('blocked');
+ if(!info){localStorage.removeItem(LOST);o?.remove();return}
+ localStorage.setItem(LOST,JSON.stringify(info));localStorage.removeItem(OPEN);localStorage.removeItem(BIO);forget();if(D)lockScreen();
+ if(o)return;o=document.createElement('div');o.id='blocked';
+ o.innerHTML=`<h1>This phone is reported lost</h1><p>${esc(info.reason)}</p>${info.contact?`<p>To return it, contact <b>${esc(info.contact)}</b></p>`:''}<form><small>Owner: enter your account password to unblock.</small><input type="password" required placeholder="Account password" aria-label="Account password"><button class="mbtn">Unblock</button><p role="status"></p></form>`;
+ document.body.append(o);
+ o.querySelector('form').onsubmit=async e=>{e.preventDefault();const f=e.target,m=f.querySelector('p');m.textContent='Checking…';
+  try{const fb=fire();await fb.ready;const u=fb.auth.currentUser;await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,f.querySelector('input').value));await devRef().set({[DEV]:{lost:false}},{merge:true});block(null)}
+  catch(x){m.textContent='Couldn’t unblock. Check the password and your connection.'}};
+}
+let watching;
+async function watch(){
+ if(watching||!window.firebase)return;
+ try{const fb=fire();await fb.ready;if(watching||!fb.auth.currentUser?.emailVerified||!await load())return;
+  await devRef().set({[DEV]:{name:devName(),seen:Date.now()}},{merge:true});
+  watching=devRef().onSnapshot(s=>{const d=s.data()?.[DEV];block(d?.lost?{reason:d.reason,contact:d.contact}:null)},()=>{watching=null})}catch(e){}
+}
+async function lostPanel(){
+ document.getElementById('lost')?.remove();const o=document.createElement('div');o.id='lost';
+ o.innerHTML='<div class="card" role="dialog" aria-label="Lost phone"><div class="row"><h2>Lost phone</h2><button class="link" data-x>Close</button></div><div class="in"><small>Loading…</small></div><p role="status" class="st"></p></div>';
+ document.body.append(o);const box_=o.querySelector('.in'),st=o.querySelector('.st'),say=t=>st.textContent=t;
+ const done=async()=>{o.remove();if(!await load()){await fire().auth.signOut();watching=null}};
+ o.querySelector('[data-x]').onclick=done;
+ try{const fb=fire();await fb.ready;
+  if(!fb.auth.currentUser){box_.innerHTML='<form><small>Sign in to the account used on the lost phone.</small><input name="em" type="email" required placeholder="Email" aria-label="Email"><input name="pw" type="password" required placeholder="Account password" aria-label="Account password"><button class="mbtn">Sign in</button></form>';
+   box_.firstChild.onsubmit=async e=>{e.preventDefault();busy('Signing in…');try{await fb.auth.signInWithEmailAndPassword(e.target.em.value.trim(),e.target.pw.value);lostPanel()}catch(x){say(why(x))}finally{unbusy()}};return}
+  if(!fb.auth.currentUser.emailVerified){box_.innerHTML='<small>Verify your email first, then try again.</small>';return}
+  const all=(await devRef().get({source:'server'})).data()||{},list=Object.entries(all).sort((a,b)=>b[1].seen-a[1].seen);
+  if(!list.length){box_.innerHTML='<small>No phones are registered yet. A phone appears here after you open its wallet while signed in.</small>';return}
+  box_.innerHTML=`<form><small>Which phone?</small>${list.map(([id,d],i)=>`<label class="dev"><input type="radio" name="d" value="${esc(id)}" ${i?'':'checked'}><span><b>${esc(d.name)}${id===DEV?' (this one)':''}</b><small>Last opened ${new Date(d.seen).toLocaleString('en-PH')}${d.lost?'. Blocked: '+esc(d.reason):''}</small></span></label>`).join('')}<textarea name="reason" maxlength="200" rows="3" placeholder="Reason shown on that phone, e.g. Stolen on the jeep" aria-label="Reason"></textarea><input name="contact" maxlength="60" placeholder="Contact number (optional)" aria-label="Contact"><button class="mbtn danger" value="1">Block phone</button><button class="soft mbtn" value="0">I found it, unblock</button></form>`;
+  box_.firstChild.onsubmit=async e=>{e.preventDefault();const f=e.target,lost=e.submitter.value==='1',id=f.querySelector('[name=d]:checked').value,reason=f.reason.value.trim();
+   if(lost&&!reason)return say('Type a reason first.');if(lost&&id===DEV)return say('That is the phone you’re using now.');
+   busy(lost?'Blocking…':'Unblocking…');try{await devRef().set({[id]:{lost,reason,contact:f.contact.value.trim()}},{merge:true});await lostPanel();const n=document.querySelector('#lost .st');if(n)n.textContent=lost?'Blocked. It locks as soon as it’s online.':'Unblocked.'}catch(x){say(why(x))}finally{unbusy()}};
+ }catch(e){box_.innerHTML='<small>Connect to the internet and try again.</small>'}
+}
+const lock1=lockScreen;lockScreen=async()=>{await lock1();if(!document.querySelector('[data-lost]'))A.insertAdjacentHTML('beforeend','<button class="link lostlink" data-lost>Lost your phone? Block it</button>')};
+document.addEventListener('click',e=>{if(e.target.closest('[data-lost]'))lostPanel()});
+
+/* Security check */
+function checkup(){const u=window.firebase&&fire().auth.currentUser,ok=!!u?.emailVerified,l=[
+ ['Passphrase on opening',!localStorage.getItem(OPEN),'Turn it on below.'],['Recovery code',!!extra.rec,'Create one so you aren’t locked out.'],['Fingerprint',!!bioGet(),'Add a passkey below.'],['Verified account',ok,'Sign in and verify your email.'],['Cloud backup',ok&&!!seen(),'Back up once you’re signed in.'],['Lost phone block',ok&&!!watching,'Needs a verified account and internet.']],n=l.filter(x=>x[1]).length;
+ return `<div class="card"><h2 style="margin-top:0">Security check: ${n} of ${l.length}</h2><progress max="${l.length}" value="${n}"></progress>${l.map(([t,y,h])=>`<div class="chk ${y?'y':''}"><i>${y?'✓':'!'}</i><span><b>${t}</b>${y?'':`<small>${h}</small>`}</span></div>`).join('')}${extra.rec?'':'<button class="mbtn" id="code">Create recovery code</button>'}<button class="soft mbtn" data-lost>Lost phone</button></div>`}
+const sec0=security;security=()=>sec0().replace('<div class="card hero">',()=>checkup()+'<div class="card hero">');
+const render1=render;render=()=>{render1();watch()};
+try{const x=JSON.parse(localStorage.getItem(LOST));if(x)block(x)}catch(e){}
+addEventListener('online',watch);watch();
 start();
 </script>
 </body>
