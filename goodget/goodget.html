@@ -108,6 +108,16 @@ h1{font-size:26px}h2{font-size:18px}.eyebrow{font-size:11px}.top{margin-bottom:1
 .vbar{display:flex;gap:8px;align-items:center;padding:8px 12px}.vbar b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vbar button{width:auto;margin:0;padding:10px 14px}
 .vbody{flex:1;overflow:auto;overscroll-behavior:contain;padding:8px}.vbody img,.vbody canvas{display:block;width:100%;height:auto;margin:0 0 8px;border-radius:8px}.vbody pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;color:#111;padding:14px;border-radius:8px}.vbody iframe{width:100%;height:100%;border:0;background:#fff;border-radius:8px}
 .tr.item{display:flex;gap:10px;align-items:center;width:100%;margin:0;background:none;color:var(--t);text-align:left;border-radius:0;border:0;border-bottom:1px solid var(--l);padding:12px}.item>span:last-child{flex:1;min-width:0}.item b,.item small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+h1{font-size:25px}.sub{font-size:13px}.top button{padding:10px 12px;font-size:13px}
+.hero.big{padding:18px}.big .pill{font-size:10px;padding:5px 10px}.big h2{font-size:20px;max-width:62%;margin:12px 0 8px}.big>small{max-width:62%;font-size:12.5px}
+.big .orb{width:150px;height:150px;right:-30px;top:26px}.big .orb:before{content:"";position:absolute;inset:-18px;border:1px dashed #cfe6dd;border-radius:50%}.big .orb img{width:88px;padding:12px;border-radius:18px}
+.big .link{display:block;font-weight:700;margin:6px 0;position:relative}.big .foot{font-size:11px;align-items:center}.big .foot svg{width:15px;height:15px;vertical-align:-3px;margin-right:6px}
+.pocket{background:var(--c);border:1px solid var(--l)}.pocket>h2{color:var(--t);display:flex;justify-content:space-between}.pocket>h2 span{color:var(--b)}.pocket>button.soft{background:var(--mint);color:var(--b);border:0}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.trio button{margin:0;padding:12px 4px;font-size:13px}
+.idwrap{margin-bottom:8px}.pocket .idc,.idc{display:grid;place-items:center;width:100%;aspect-ratio:1.586;padding:0;margin:0;overflow:hidden}.idc img{width:100%;height:100%;object-fit:cover;display:block}
+.idwrap .link{display:block;margin:0 auto}.idwrap .info{background:#fff;color:#1e2d29;border:1px solid #e4e6dd;border-radius:12px;padding:10px 14px;overflow-wrap:anywhere}.idwrap .info small{color:#6f7b76;margin-top:4px}.idwrap .info b{display:block}
+.vbody .idc img{margin:0;border-radius:0;height:100%}
 </style>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
@@ -190,7 +200,7 @@ async function push(rec,wid,force){
 async function restore(){
  const m=(await box().doc('meta').get({source:'server'})).data();if(!m)throw Error('This account has no backup yet.');
  let t='';for(let i=0;i<m.n;i++)t+=(await box().doc('p'+i).get({source:'server'})).data().d;
- await put(JSON.parse(t));localStorage.setItem('goodget-synced',m.wid+':'+m.at);localStorage.removeItem(BIO);shut();await lockScreen();alertMsg('Backup restored. Enter your passphrase.');
+ await put(JSON.parse(t));localStorage.setItem('goodget-synced',m.wid+':'+m.at);localStorage.removeItem(BIO);localStorage.removeItem(OPEN);shut();await lockScreen();alertMsg('Backup restored. Enter your passphrase.');
 }
 /* Recovery: the wallet key stays the same for life; the passphrase and the recovery code each lock a copy of it */
 let extra={};
@@ -273,6 +283,18 @@ async function bioUnlock(){
   scan('ok','Unlocked');await wait(900);D=data;render();poke();
  }catch(e){key=null;scan('no','Not verified. Try again or use your passphrase.')}
 }
+const OPEN='goodget-open';
+async function toggleAsk(b){
+ if(localStorage.getItem(OPEN)){localStorage.removeItem(OPEN);render();return poke()}
+ if(b.textContent!=='Tap again to turn off'){b.textContent='Tap again to turn off';return}
+ localStorage.setItem(OPEN,b64(new Uint8Array(await crypto.subtle.exportKey('raw',key))));clearTimeout(idle);render();
+}
+async function start(){
+ const k=localStorage.getItem(OPEN);if(!k)return lockScreen();
+ try{const s=await load();key=await crypto.subtle.importKey('raw',un(k),'AES-GCM',true,['encrypt','decrypt']);salt=un(s.salt);extra={pw:s.pw,rec:s.rec};
+  D=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(s.iv)},key,un(s.x))));D.income||=[];D.acct||=[];D.bill||=[];D.list||=[];render()}
+ catch(e){localStorage.removeItem(OPEN);lockScreen()}
+}
 async function lockScreen(){
  opened=false;
  D=key=null;shut();let s;try{s=await load()}catch(e){A.innerHTML='<p>Your saved wallet couldn’t be read. Reload to try again.</p>';return}
@@ -353,17 +375,19 @@ const stat=(n,v,c,i,x='')=>`<div class="card"><div class="head">${n}<span class=
 const row=v=>v.file?`<button class="tr item" data-find="${esc((v.name+' '+v.kind).toLowerCase())}" data-preview="${v.id}"><span class="tile">${icon(v.kind)}</span><span><b>${esc(v.name)}</b><small>${bytes(size(v))}${v.at?', added '+v.at:''}</small></span></button>`:v.kind==='ID'||v.kind==='Bank card'?`<div data-find="${esc((v.name+' '+v.kind).toLowerCase())}" style="padding:10px 10px 0">${idCard(v)}</div>`:`<details class="tr" data-find="${esc((v.name+' '+v.kind).toLowerCase())}"><summary><span class="tile">${icon(v.kind)}</span><div><b>${esc(v.name)}</b><small>${esc(v.kind)}</small></div></summary><p>${esc(v.user)}</p><p>${esc(v.pass)}</p>${v.img?`<img alt="${esc(v.name)}" src="${esc(v.img)}">`:''}${del('vault',v.id)}</details>`;
 let opened=false;
 const ids=()=>D.vault.filter(v=>v.kind==='ID'||v.kind==='Bank card');
-const idCard=v=>`<button class="idc" data-id-view="${v.id}"><span class="kind">${esc(v.name)}</span><span class="info"><b>${esc(v.user)}</b><small>${esc(v.pass)}</small>${v.birth?`<small>Born ${esc(v.birth)}</small>`:''}${v.expiry?`<small>Expires ${esc(v.expiry)}</small>`:''}</span>${v.front||v.img?`<img class="pic" src="${esc(v.front||v.img)}" alt="">`:''}</button>`;
+const idCard=v=>{const pic=v.front||v.img,info=[['Type',v.name],['Name',v.user],['ID number',v.pass],['Birth date',v.birth],['Expiry date',v.expiry]].filter(x=>x[1]);
+ return `<div class="idwrap"><button class="idc" data-id-view="${v.id}" aria-label="Open ${esc(v.name)}">${pic?`<img src="${esc(pic)}" alt="${esc(v.name)}, front">`:`<b>${esc(v.name)}</b>`}</button><button class="link" data-show aria-expanded="false">Show details</button><div class="info" hidden>${info.map(x=>`<small>${x[0]}</small><b>${esc(x[1])}</b>`).join('')}</div></div>`};
+const showInfo=b=>{const p=b.nextElementSibling;p.hidden=!p.hidden;b.textContent=p.hidden?'Show details':'Hide details';b.setAttribute('aria-expanded',!p.hidden)};
 function home(){
- const total=peso(D.acct.reduce((a,x)=>a+worth(x,today()),0)),c=ids(),f=D.vault.filter(v=>v.file),due=soon().length;
- const hello=head(`Welcome back${me()?', '+esc(me().split(' ')[0]):''}`,'My vault');
- const wallet=`<div class="wallet"><span class="snap"></span><small>Money in your wallet</small><span class="total">${total}</span><small>${esc(me()||'GoodGet wallet')}</small><button data-wallet>${opened?'Close wallet':'Open wallet'}</button></div>`;
- if(!opened)return hello+wallet+`<div class="quick"><button data-wallet><b>${c.length}</b><small>IDs and cards</small></button><button data-tab="Files"><b>${f.length}</b><small>Files</small></button><button data-tab="Bills"><b>${due}</b><small>Bills due soon</small></button></div>`;
- return hello+wallet+`<div class="inside">
- <section class="pocket"><h2>Money</h2>${D.acct.map(a=>`<div class="note"><span>${esc(a.name)}</span><b>${peso(worth(a,today()))}</b></div>`).join('')}<button data-tab="Money">${D.acct.length?'Manage money':'Add your money'}</button></section>
- <section class="pocket"><h2>IDs and cards</h2>${c.map(idCard).join('')}<button id="addid">Add an ID or card</button></section>
- <section class="pocket"><h2>Files</h2><div class="card table">${[...f].reverse().slice(0,3).map(row).join('')||'<div class="tr"><small>No files yet.</small></div>'}</div><button data-tab="Files">Open all files</button></section>
- <section class="pocket"><h2>Budget</h2><button data-tab="Budget">Budget plan</button><button data-tab="Trail">Money trail</button><button data-tab="Bills">Bills and grocery</button></section></div>`;
+ const total=peso(D.acct.reduce((a,x)=>a+worth(x,today()),0)),c=ids(),f=D.vault.filter(v=>v.file),l=[...D.vault].reverse(),n=bioGet()?1:0,due=soon().length;
+ const hero=`<div class="card hero big"><span class="pill">✦ YOUR WALLET IS ${opened?'OPEN':'READY'}</span><div class="orb"><img src="${MARK}" alt=""></div><h2>A little more room for what matters.</h2><small>Keep your important files together, private, and easy to find.</small><button class="link" data-wallet aria-expanded="${opened}">${opened?'Close':'Open'} wallet →</button><div class="foot"><span>${icon('Vault')}Private to your account</span><span>GoodGet · Personal vault</span></div></div>`;
+ const stats=`<div class="stats">${stat('Saved files',f.length,(f.length===1?'file':'files')+' kept close','Document')}${stat('Vault size',bytes(f.reduce((a,v)=>a+size(v),0)),'Across your saved files','Vault','sun')}${stat('Trusted devices',n,'Passkeys on your list','ID')}</div>`;
+ const inside=`<div class="inside">
+ <section class="pocket"><h2>Money <span>${total}</span></h2>${D.acct.map(a=>`<div class="note"><span>${esc(a.name)}</span><b>${peso(worth(a,today()))}</b></div>`).join('')}<button class="soft" data-tab="Money">${D.acct.length?'Manage money':'Add your money'}</button></section>
+ <section class="pocket"><h2>IDs and cards <span>${c.length}</span></h2>${c.map(idCard).join('')}<button class="soft" id="addid">Add an ID or card</button></section>
+ <section class="pocket"><h2>Budget <span>${due} due soon</span></h2><div class="trio"><button class="soft" data-tab="Budget">Budget</button><button class="soft" data-tab="Trail">Money trail</button><button class="soft" data-tab="Bills">Bills</button></div></section></div>`;
+ const recent=`<div class="bar"><div><h2>Recently added</h2><small>The latest additions to your vault.</small></div><div><input type="search" id="find" placeholder="Find a file" aria-label="Find a file"><button class="soft" data-pick>Upload</button></div></div><div class="card table"><div class="th"><span>NAME</span><span>ADDED</span></div>${l.filter(v=>v.file).slice(0,5).map(row).join('')||'<div class="tr"><small>No files yet.</small></div>'}</div>`;
+ return head(`Welcome back${me()?',<br>'+esc(me().split(' ')[0]):''}`,'Your files, passkeys, and the little things you want to keep.',true)+hero+(opened?inside:stats+recent)+'<input type="file" id="up" multiple hidden>';
 }
 /* IDs: photos are shrunk and kept inside the encrypted wallet, so they open offline */
 function idForm(){sheet('Add an ID or card',`${inp('name','Type, such as National ID','text','required list="idtypes"')}<datalist id="idtypes"><option>National ID</option><option>Driver’s license</option><option>Passport</option><option>UMID</option><option>PhilHealth</option><option>Company ID</option></datalist>${inp('user','Name on the ID')}${inp('pass','ID number','text','')}<small>Birth date</small>${inp('birth','Birth date','date','')}<small>Expiry date</small>${inp('expiry','Expiry date','date','')}<small>Front photo</small>${inp('front','Front photo','file','required accept="image/*"')}<small>Back photo</small>${inp('back','Back photo','file','required accept="image/*"')}`,'id','Save ID')}
@@ -390,7 +414,7 @@ async function preview(id){
  const v=D.vault.find(x=>x.id===id),f=v.file,ext=f.name.split('.').pop().toLowerCase(),box=view(f.name,`<button data-file="${v.id}">Save</button><button data-drop="${v.id}">Delete</button>`);
  try{const blob=await getBlob(f);if(!box.isConnected)return;
   if(/^(jpe?g|png|gif|webp)$/.test(ext)){const u=URL.createObjectURL(blob);urls.push(u);box.innerHTML=`<img src="${u}" alt="${esc(f.name)}">`}
-  else if(ext==='txt'||ext==='csv'){const p=document.createElement('pre');p.textContent=await blob.text();box.replaceChildren(p)}
+  else if(/^(txt|csv|js|json|md|log)$/.test(ext)){const p=document.createElement('pre');p.textContent=await blob.text();box.replaceChildren(p)}
   else if(ext==='pdf'){await lib('pdf.js/3.11.174/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
    const doc=await pdfjsLib.getDocument({data:await blob.arrayBuffer(),isEvalSupported:false}).promise;box.innerHTML='';
    for(let n=1;n<=Math.min(doc.numPages,20)&&box.isConnected;n++){const p=await doc.getPage(n),q=p.getViewport({scale:1}),w=p.getViewport({scale:1100/q.width}),c=document.createElement('canvas');c.width=w.width;c.height=w.height;box.append(c);await p.render({canvasContext:c.getContext('2d'),viewport:w}).promise}
@@ -401,6 +425,7 @@ async function preview(id){
 }
 function viewClick(e){const b=e.target.closest('button');if(!b)return;
  if('close' in b.dataset)return closeView();
+ if('show' in b.dataset)return showInfo(b);
  if(b.dataset.drop){if(b.textContent!=='Tap again'){b.textContent='Tap again';return}const id=b.dataset.drop;closeView();return removeItem(id)}
  if(b.dataset.file)click(e);
 }
@@ -420,6 +445,7 @@ function files(home){
 function security(){const m=bioGet(),u=window.firebase&&fire().auth.currentUser,f=D.vault.filter(v=>v.file).length;return head('Security &amp; account','A few clear details about how your wallet is protected.')
 +`<div class="card hero"><span class="pill">GOODGET SECURITY</span><h2>Your vault is private to you.</h2><small>Records and uploaded files are encrypted on your phone before they are stored.</small></div>
 <div class="card"><span class="tag ${m?'on':''}">${m?'ENABLED':'OFF'}</span><span class="tile">${FP.replace('class="fp"','')}</span><h2>Passkey verification</h2><small>Your fingerprint never reaches GoodGet.</small>${m?'<button class="soft" id="verify">Verify this device</button><button class="x" id="enroll">Remove fingerprint</button>':'<input id="label" placeholder="Name this device" aria-label="Name this device" maxlength="30"><button id="enroll">Add a passkey</button>'}</div>
+<div class="card"><span class="tag ${localStorage.getItem(OPEN)?'':'on'}">${localStorage.getItem(OPEN)?'OFF':'ENABLED'}</span><span class="tile">${icon('Vault')}</span><h2>Passphrase on opening</h2><small>${localStorage.getItem(OPEN)?'Off. Anyone who can use this phone can open your wallet.':'On. GoodGet asks for your passphrase or fingerprint.'}</small><button class="soft" id="ask">${localStorage.getItem(OPEN)?'Turn passphrase on':'Turn passphrase off'}</button></div>
 <div class="card"><span class="tag">ACCOUNT</span><span class="tile sun">${icon('Vault')}</span><h2>Signed-in account</h2><div class="who"><span class="round">${initial()}</span><div><b>${esc(me()||'Add your name')}</b><small>${u?esc(u.email)+(u.emailVerified?'':' (not verified)'):'Not signed in'}</small></div></div><input id="name" value="${esc(me())}" placeholder="Your name" aria-label="Your name" maxlength="40"><small>${u?esc(note):''}</small>${u?.emailVerified?'<button id="backup">Back up now</button><button class="soft" id="restore">Restore backup to this phone</button><button class="link" id="replace">Replace cloud backup with this phone</button><button class="link" id="unlink">Sign out</button>':'<button id="link">'+(u?'Finish verifying':'Sign in or create account')+'</button>'}</div>
 <div class="card"><span class="tag on">PRIVATE</span><span class="tile">${icon('Vault')}</span><h2>File storage</h2><small>Files are encrypted before upload.</small><p class="num">${f}<span>${f===1?'file':'files'} in your vault</span></p><button class="link" data-tab="Files">View your files →</button></div>
 <div class="card"><span class="tag">DEVICE DETAILS</span><span class="tile sun">${icon('ID')}</span><h2>Know what’s signed in</h2><p class="num">${m?1:0}<span>registered passkey</span></p><button class="link" data-tab="Devices">Review trusted devices →</button></div>
@@ -508,6 +534,8 @@ function click(e){
  if(b.id==='forgot')return sheet('Reset passphrase',inp('code','Recovery code','text','required autocomplete="off" autocapitalize="characters"')+inp('p','New passphrase (8+ characters)','password','required minlength="8"')+inp('q','Type it again','password'),'recover','Reset passphrase');
  if(!D)return;
  if(b.id==='code')return newCode();
+ if('show' in d)return showInfo(b);
+ if(b.id==='ask')return toggleAsk(b);
  if('wallet' in d){opened=!opened;return render()}
  if(b.id==='addid')return idForm();
  if(d.idView)return viewId(d.idView);
@@ -543,9 +571,9 @@ layers.forEach(l=>still.observe(l,{attributes:true,attributeFilter:['hidden']}))
 [A,S].forEach(n=>{n.addEventListener('submit',submit);n.addEventListener('click',click)});
 A.addEventListener('change',e=>{const id=e.target.dataset.tick;if(id)commit(()=>{const x=D.list.find(x=>x.id===id);x.done=e.target.checked})});
 S.addEventListener('change',e=>{if(e.target.name==='plan')fill(e.target.value)});
-function poke(){clearTimeout(idle);if(D)idle=setTimeout(lockScreen,180000)}
+function poke(){clearTimeout(idle);if(D&&!localStorage.getItem(OPEN))idle=setTimeout(lockScreen,180000)}
 ['pointerdown','keydown'].forEach(n=>addEventListener(n,poke));
-lockScreen();
+start();
 </script>
 </body>
 </html>
