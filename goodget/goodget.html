@@ -162,6 +162,17 @@ header .home{width:auto;height:40px;margin:0;padding:0 4px;background:none;displ
 #confirm{position:fixed;inset:0;z-index:10;background:#0008;display:grid;place-items:center;padding:24px}#confirm[hidden]{display:none}
 #confirm>div{background:var(--c);color:var(--t);border-radius:20px;padding:20px;width:100%;max-width:340px;overflow-wrap:anywhere}.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}button.danger{background:#b4453f;color:#fff}
 .creator{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--t)}.creator b,.creator small{display:block}
+
+header,header{background:transparent;border:0;box-shadow:none;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.brand,.brand{background:none;padding:12px;margin:9vh 0 12px;text-align:center}.brand img{width:min(70%,260px);margin:0 auto 8px}
+#busy,#choose,#terms{position:fixed;inset:0;z-index:20;background:#101715cc;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;color:#fff}
+#busy i{width:44px;height:44px;border:4px solid #fff4;border-top-color:#00e1c5;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}
+#choose .card,#terms .card{color:var(--t);max-width:420px;width:100%;max-height:100%;overflow:auto}
+.stack{position:relative;margin:8px 0;height:calc(min(100vw - 32px,428px)/1.586 + var(--n)*44px)}
+.stack .sc{position:absolute;width:auto;margin:0;padding:0;aspect-ratio:1.586;overflow:hidden;border-radius:16px;border:1px solid #cfe0d8;background:linear-gradient(135deg,#dff3ee,#fdf2d2);color:#1e2d29;box-shadow:0 -3px 10px #1e2d2926;transition:top .35s,left .35s,right .35s;user-select:none;-webkit-touch-callout:none}
+.sc b{position:absolute;top:12px;left:16px}.sc img{position:absolute;inset:44px 0 0;width:100%;height:calc(100% - 44px);object-fit:cover;border-radius:0;pointer-events:none}.sc.front img{inset:0;height:100%}.sc.front img+*,.sc.front:has(img) b{display:none}
+.info2 b{display:block;margin-bottom:8px}.vbody iframe{width:100%;height:75vh;background:#fff;border:0}.vbody .sheetx{background:#fff;color:#111;overflow:auto}.sheetx td{border:1px solid #ccc;padding:4px 8px}#reader{width:100%;max-width:420px}
+textarea{font:inherit;width:100%;padding:12px;margin-top:8px;border-radius:10px;border:1px solid var(--l);background:var(--c);color:var(--t)}.notec{display:block;text-align:left;width:100%;background:var(--c);color:var(--t);border:1px solid var(--l)}.notec[hidden]{display:none}
 </style>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
@@ -244,7 +255,7 @@ async function push(rec,wid,force){
 }
 async function restore(){
  const m=(await box().doc('meta').get({source:'server'})).data();if(!m)throw Error('This account has no backup yet.');
- let t='';for(let i=0;i<m.n;i++)t+=(await box().doc('p'+i).get({source:'server'})).data().d;
+ let t='';for(let i=0;i<m.n;i++)busy(`Restoring ${i+1} of ${m.n}…`),t+=(await box().doc('p'+i).get({source:'server'})).data().d;
  await put(JSON.parse(t));localStorage.setItem('goodget-synced',m.wid+':'+m.at);localStorage.removeItem(BIO);localStorage.removeItem(OPEN);shut();await lockScreen();alertMsg('Backup restored. Enter your passphrase.');
 }
 /* Recovery: the wallet key stays the same for life; the passphrase and the recovery code each lock a copy of it */
@@ -279,7 +290,7 @@ async function send(file){
 const erase=p=>api('',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'delete',path:p})});
 async function uploadMany(list){
  const data=D;let n=0;
- try{for(const p of list){alertMsg('Uploading '+p.name+'…');const file=await send(p);if(D!==data)return;D.vault.push({id:crypto.randomUUID(),kind:'Document',name:p.name,user:'',pass:'',file,at:today()});if(!await save()){D.vault.pop();await erase(file.path);break}n++}
+ try{for(const p of list){busy(`Uploading ${n+1} of ${list.length}: ${p.name}`);const file=await send(p);if(D!==data)return;D.vault.push({id:crypto.randomUUID(),kind:'Document',name:p.name,user:'',pass:'',file,at:today()});if(!await save()){D.vault.pop();await erase(file.path);break}n++}
   render();if(n)alertMsg(n+(n>1?' files':' file')+' uploaded.')}
  catch(e){render();alertMsg(e.message)}
 }
@@ -343,7 +354,7 @@ async function start(){
 async function lockScreen(){
  opened=false;
  D=key=null;shut();let s;try{s=await load()}catch(e){A.innerHTML='<p>Your saved wallet couldn’t be read. Reload to try again.</p>';return}
- A.innerHTML=`<div class="brand"><img src="${WORD}" alt="GoodGet. Kung may budget, may GoodGet"></div>
+ A.innerHTML=`<div class="brand"><img src="${LOGO}" alt="GoodGet"><small>Kung may budget, may GoodGet</small></div>
  <form class="card" id="f"><input type="password" name="p" minlength="8" required placeholder="${s?'Your passphrase':'Create a passphrase (8+ characters)'}">
  ${s?'':'<input type="password" name="q" required placeholder="Type it again"><small>If you forget it, your data can’t be recovered.</small>'}
  <button>${s?'Unlock':'Create wallet'}</button><p id="msg"></p></form>${s&&bioGet()&&Date.now()-bioGet().at<FOUR?`<button class="finger" id="bio">${FP}Unlock with fingerprint</button>`:s&&bioGet()?'<small style="text-align:center">It’s been 4 hours. Enter your passphrase to use your fingerprint again.</small>':''}`;
@@ -352,6 +363,7 @@ async function lockScreen(){
  document.getElementById('f').onsubmit=async e=>{
   e.preventDefault();const f=e.target;
   if(!s&&f.p.value!==f.q.value)return alertMsg('The passphrases don’t match.');
+  busy(s?'Unlocking your wallet…':'Creating your wallet…');
   try{
    salt=s?un(s.salt):crypto.getRandomValues(new Uint8Array(16));
    key=await derive(f.p.value);extra=s?{pw:s.pw,rec:s.rec}:{};if(s?.pw)key=await openKey(key,s.pw);
@@ -361,7 +373,7 @@ async function lockScreen(){
    D.income||=[];D.acct||=[];D.bill||=[];D.list||=[];
    const m=bioGet();if(m)try{bioSet({...m,at:Date.now()})}catch(x){}
    render();poke();
-  }catch(err){alertMsg('Wrong passphrase, or this browser blocks encryption.')}
+  }catch(err){alertMsg('Wrong passphrase, or this browser blocks encryption.')}finally{unbusy()}
  };
 }
 const P={Chart:'M4 20V10M10 20V4M16 20v-7M22 20H2',menu:'M4 6h16M4 12h16M4 18h16',Bills:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',Money:'M3 7h18v13H3zM3 7l13-4v4M16 14h2',Home:'M3 11l9-8 9 8M5 10v10h14V10',Budget:'M12 3a9 9 0 109 9h-9z',Savings:'M12 3v18M17 7H9.5a2.5 2.5 0 000 5h5a2.5 2.5 0 010 5H6',Vault:'M5 11h14v10H5zM8 11V7a4 4 0 018 0v4',plus:'M12 5v14M5 12h14',Account:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',ID:'M3 5h18v14H3zM7 10h4M7 14h10','Bank card':'M3 6h18v12H3zM3 10h18',Document:'M6 3h8l4 4v14H6zM14 3v5h4'};
@@ -395,19 +407,19 @@ function open(k){
  if(k==='move')sheet('Move money',pick('acct','From')+pick('to','To')+amt('Amount')+date(),'move','Move money');
  if(k==='set')sheet('Update balance',`<small>${esc(nm(ref))}. Use this for investment gains, losses, interest or fees.</small>`+inp('bal','Actual balance now','number','required step="0.01"'),'set','Update balance');
  if(k==='pay'){const b=D.bill.find(b=>b.id===ref);sheet('Pay '+esc(b.name),`<small>${peso(b.amt)}</small>`+pick('acct','Paid from')+date(),'pay','Record payment')}
- if(k==='shop')sheet('Record grocery purchase',amt('Total paid')+pick('acct','Paid from')+date(),'shop','Record purchase');
+ if(k==='shop')sheet('Record grocery purchase',amt('Total paid')+catField(catList(),'Food')+pick('acct','Paid from')+date(),'shop','Record purchase');
  if(k==='bill')sheet('New reminder',inp('name','Name, e.g. Meralco')+catField(catList())+amt('Amount')+date()+chips('repeat',['Monthly','Once']),'bill','Add reminder');
  if(k==='item')sheet('Add to grocery list',inp('name','Item, e.g. Rice 5 kg')+amt('Estimated price'),'list','Add item');
  if(k==='Expense')sheet('Add expense',amt('Amount')+catField(catList())+inp('name','What is it for?')+pick('acct','Paid from')+date()+noteBox(),'tx','Add expense');
  if(k==='Income')sheet('Add money received',amt('Amount')+catField(srcList())+inp('name','Note, e.g. 15th payday')+pick('acct','Received in')+date()+noteBox(),'tx','Add income');
- if(k==='source')sheet('Expected income',chips('source',sources)+amt('Amount this month'),'income','Save source');
+ if(k==='source')sheet('Expected income',catField(srcList())+amt('Amount this month'),'income','Save source');
  if(k==='budget')sheet('Set a budget',catField(catList())+amt('Budget limit'),'budget','Set budget');
  if(k==='goal')sheet('New savings goal',inp('name','Goal name')+amt('Target amount'),'goal','Add goal');
  if(k==='vault')sheet('Save to vault',chips('kind',['Account','ID','Bank card','Document'])+inp('name','Name, e.g. Birth certificate')+inp('user','Username or ID/card number','text','autocomplete="off"')+inp('pass','Password (optional)','password','autocomplete="new-password"')+`<input name="file" type="file" aria-label="File"><small>Up to 24 MB. Don’t save card CVVs or PINs.</small>`,'vault','Save');
  if(k==='plan'){if(!base())return open('source');sheet('Pick a starting plan',`<small>Based on ${peso(base())}. Needs, wants, then savings. Edit any amount before applying.</small>${chips('plan',Object.keys(plans))}<div id="amounts"></div>`,'plan','Use these amounts');fill('50/30/20')}
 }
 function fill(p){document.getElementById('amounts').innerHTML=Object.entries(split(plans[p])).map(([c,r])=>`<label class="row">${c}<input style="width:55%" name="${c}" type="number" min="0" step="0.01" value="${(base()*r).toFixed(2)}"></label>`).join('')}
-const MENU={'Files':[['Vault','My vault','Vault'],['Ids','IDs and cards','ID'],['Files','All files','Document']],'Budget':[['Cash','Budget home','Home'],['Reports','Reports','Chart'],['Trail','Money trail','Home'],['Budget','Budget','Budget'],['Bills','Bills and grocery','Bills'],['Money','Accounts and savings','Money']],'Account':[['Devices','Trusted devices','ID'],['Security','Security','Account']]};
+const MENU={'Files':[['Vault','My vault','Vault'],['Ids','IDs and cards','ID'],['Files','All files','Document']],'Budget':[['Cash','Budget home','Home'],['Reports','Reports','Chart'],['Trail','Money trail','Home'],['Budget','Budget','Budget'],['Bills','Bills and grocery','Bills'],['Money','Accounts and savings','Money'],['Notes','Notes','Document']],'Account':[['Devices','Trusted devices','ID'],['Security','Security','Account']]};
 const title=t=>Object.values(MENU).flat().find(x=>x[0]===t)[1];
 const me=()=>D.name||'';
 const initial=()=>(me()[0]||'G').toUpperCase();
@@ -416,12 +428,12 @@ const bytes=n=>n<1e6?(n/1e3).toFixed(1)+' KB':(n/1e6).toFixed(1)+' MB';
 function menu(){const S=document.getElementById('side'),item=([t,n,i])=>`<button class="${t===tab?'on':''}" data-tab="${t}">${icon(i)}${n}</button>`;S.hidden=false;S.innerHTML=`<nav aria-label="Menu"><div class="logo"><img src="${MARK}" alt=""><span>goodget<i>.</i></span></div>${modeBar()}<h2>${mode==='budget'?'BUDGET':'FILES'}</h2>${(mode==='budget'?MENU.Budget:MENU.Files).map(item).join('')}<h2>ACCOUNT</h2>${MENU.Account.map(item).join('')}<button id="lock">${icon('Vault')}Lock wallet</button></nav>`}
 const head=(h,sub,btn)=>`<div class="top"><div><p class="eyebrow">Your GoodGet wallet</p><h1>${h}</h1>${sub?`<p class="sub">${sub}</p>`:''}</div>${btn?`<button data-pick>${icon('plus')}Add files</button>`:''}</div>`;
 const stat=(n,v,c,i,x='')=>`<div class="card"><div class="head">${n}<span class="tile ${x}">${icon(i)}</span></div><b>${v}</b><small>${c}</small></div>`;
-const row=v=>v.file?`<div class="filerow" data-find="${esc((v.name+' '+v.kind).toLowerCase())}"><button class="tr item" data-preview="${v.id}"><span class="tile">${icon(v.kind)}</span><span><b>${esc(v.name)}</b><small>${bytes(size(v))}${v.at?', added '+v.at:''}</small></span></button>${acts(v.id)}</div>`:v.kind==='ID'||v.kind==='Bank card'?`<div data-find="${esc((v.name+' '+v.kind).toLowerCase())}" style="padding:10px 10px 0">${idCard(v)}</div>`:`<details class="tr" data-find="${esc((v.name+' '+v.kind).toLowerCase())}"><summary><span class="tile">${icon(v.kind)}</span><div><b>${esc(v.name)}</b><small>${esc(v.kind)}</small></div></summary><p>${esc(v.user)}</p><p>${esc(v.pass)}</p>${v.img?`<img alt="${esc(v.name)}" src="${esc(v.img)}">`:''}${acts(v.id)}</details>`;
+const row=v=>v.file?`<div class="filerow" data-find="${esc((v.name+' '+v.kind).toLowerCase())}"><button class="tr item" data-preview="${v.id}"><span class="tile">${icon(v.kind)}</span><span><b>${esc(v.name)}</b><small>${bytes(size(v))}${v.at?', added '+v.at:''}</small></span></button></div>`:v.kind==='ID'||v.kind==='Bank card'?`<div data-find="${esc((v.name+' '+v.kind).toLowerCase())}" style="padding:10px 10px 0">${idCard(v)}</div>`:`<details class="tr" data-find="${esc((v.name+' '+v.kind).toLowerCase())}"><summary><span class="tile">${icon(v.kind)}</span><div><b>${esc(v.name)}</b><small>${esc(v.kind)}</small></div></summary><p>${esc(v.user)}</p><p>${esc(v.pass)}</p>${v.img?`<img alt="${esc(v.name)}" src="${esc(v.img)}">`:''}${acts(v.id)}</details>`;
 let opened=false;
 const ids=()=>D.vault.filter(v=>v.kind==='ID'||v.kind==='Bank card');
 const idCard=v=>{const pic=v.front||v.img,info=[['Type',v.name],['Name',v.user],['ID number',v.pass],['Birth date',v.birth],['Expiry date',v.expiry]].filter(x=>x[1]);
  const face=(x,l)=>`<span class="face ${l}">${x?`<img src="${esc(x)}" alt="${esc(v.name)}, ${l}">`:`<b>${esc(v.name)}</b><small>No ${l} photo</small>`}</span>`;
- return `<div class="idwrap"><button class="idc" data-id-view="${v.id}" aria-pressed="false" aria-label="Flip ${esc(v.name)}"><span class="turn">${face(pic,'front')}${face(v.back,'back')}</span></button><small class="hint">Tap the card to flip</small>${acts(v.id)}<button class="link" data-show aria-expanded="false">Show details</button><div class="info" hidden>${info.map(x=>`<small>${x[0]}</small><b>${esc(x[1])}</b>`).join('')}<button class="link" data-full="${v.id}">View full size</button></div></div>`};
+ return `<div class="idwrap"><button class="idc" data-id-view="${v.id}" aria-pressed="false" aria-label="Flip ${esc(v.name)}"><span class="turn">${face(pic,'front')}${face(v.back,'back')}</span></button><small class="hint">Tap the card to flip</small><button class="link" data-show aria-expanded="false">Show details</button><div class="info" hidden>${info.map(x=>`<small>${x[0]}</small><b>${esc(x[1])}</b>`).join('')}<button class="link" data-full="${v.id}">View full size</button>${acts(v.id)}</div></div>`};
 const flip=b=>b.setAttribute('aria-pressed',b.classList.toggle('flipped'));
 const showInfo=b=>{const p=b.nextElementSibling;p.hidden=!p.hidden;b.textContent=p.hidden?'Show details':'Hide details';b.setAttribute('aria-expanded',!p.hidden)};
 const buckets0=()=>{const t=D.tx.filter(x=>x.date===today());return{in:total(t.filter(x=>x.type==='Income')),out:total(t.filter(x=>x.type==='Expense'))}};
@@ -472,6 +484,8 @@ async function preview(id){
    for(let n=1;n<=Math.min(doc.numPages,20)&&box.isConnected;n++){const p=await doc.getPage(n),q=p.getViewport({scale:1}),w=p.getViewport({scale:1100/q.width}),c=document.createElement('canvas');c.width=w.width;c.height=w.height;box.append(c);await p.render({canvasContext:c.getContext('2d'),viewport:w}).promise}
    if(doc.numPages>20)box.insertAdjacentHTML('beforeend','<p>Showing the first 20 pages. Tap Save for the rest.</p>')}
   else if(ext==='docx'){await lib('mammoth/1.6.0/mammoth.browser.min.js');const h=(await mammoth.convertToHtml({arrayBuffer:await blob.arrayBuffer()})).value,fr=document.createElement('iframe');fr.sandbox='';fr.srcdoc='<meta name="viewport" content="width=device-width"><style>body{font:15px sans-serif;overflow-wrap:anywhere}img{max-width:100%}</style>'+h;box.replaceChildren(fr)}
+  else if(/^xlsx?$/.test(ext)){await lib('xlsx/0.18.5/xlsx.full.min.js');const w=XLSX.read(await blob.arrayBuffer());const fr=document.createElement('iframe');fr.sandbox='';fr.srcdoc='<style>td{border:1px solid #ccc;padding:4px 8px}table{border-collapse:collapse;font:14px sans-serif}</style>'+w.SheetNames.map(n=>'<h3>'+esc(n)+'</h3>'+XLSX.utils.sheet_to_html(w.Sheets[n])).join('');box.replaceChildren(fr)}
+  else if(ext==='pptx'){await lib('jszip/3.10.1/jszip.min.js');const z=await JSZip.loadAsync(await blob.arrayBuffer()),names=Object.keys(z.files).filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a,b)=>a.match(/\d+/)[0]-b.match(/\d+/)[0]);let h='<p>Text only. Tap Save to see the full design.</p>';for(const[i,n]of names.entries()){const x=new DOMParser().parseFromString(await z.file(n).async('string'),'text/xml');h+=`<h3>Slide ${i+1}</h3>`+[...x.getElementsByTagName('a:p')].map(p=>`<p>${esc(p.textContent)}</p>`).join('')}box.innerHTML=h}
   else box.innerHTML='<p>This file type can’t be previewed. Tap Save to open it with another app.</p>';
  }catch(e){box.innerHTML='<p>The file couldn’t be opened. Check your connection and try again.</p>'}
 }
@@ -486,7 +500,7 @@ function viewClick(e){const b=e.target.closest('button');if(!b)return;
  if(b.dataset.file)click(e);
 }
 function removeItem(id){const drop=()=>commit(()=>D.vault=D.vault.filter(x=>x.id!==id)),f=D.vault.find(v=>v.id===id)?.file;
- if(f?.path)signedIn().then(async ok=>{if(ok){await erase(f.path);await drop()}}).catch(x=>alertMsg(x.message));else drop()}
+ if(f?.path)signedIn().then(async ok=>{if(ok){busy('Deleting…');await erase(f.path);await drop()}}).catch(x=>alertMsg(x.message)).finally(unbusy);else drop()}
 function files(home){
  const f=D.vault.filter(v=>v.file),l=[...D.vault].reverse(),n=bioGet()?1:0;
  return head(home?`Welcome back${me()?',<br>'+esc(me().split(' ')[0]):''}`:'All files',home?'Your files, passkeys, and the little things you want to keep.':'Every file here is private to your GoodGet wallet.',true)
@@ -568,20 +582,21 @@ async function saveEdit(f,kind){
 }
 /* Two halves of the app: files and budget */
 let mode=localStorage.getItem('goodget-mode')==='budget'?'budget':'files';
-const BUDGET=['Money','Reports','Trail','Budget','Bills','Cash'],FILES=['Vault','Files','Ids','Devices'];
+const BUDGET=['Money','Reports','Trail','Budget','Bills','Cash','Notes'],FILES=['Vault','Files','Ids','Devices'];
 const modeBar=()=>`<div class="modes" role="tablist">${[['files','Files','Document'],['budget','Budget','Budget']].map(m=>`<button role="tab" aria-selected="${mode===m[0]}" class="${mode===m[0]?'on':''}" data-mode="${m[0]}">${icon(m[2])}${m[1]}</button>`).join('')}</div>`;
 const goHome=()=>{tab=mode==='budget'?'Cash':'Vault';shut();render();scrollTo(0,0)};
 function cashHome(){const day=buckets0(),total=peso(D.acct.reduce((a,x)=>a+worth(x,today()),0)),due=soon().length;
- return `<div class="card hero"><small>Money in your wallet</small><b>${total}</b><small>${due} bills due soon</small></div>
+ return notes().filter(isDue).map(noteCard).join('')+`<div class="card hero"><small>Money in your wallet</small><b>${total}</b><small>${due} bills due soon</small></div>
  <button class="flow" data-tab="Reports"><span><small>In today</small><b class="in">${peso(day.in)}</b></span><span><small>Out today</small><b class="out">${peso(day.out)}</b></span><span aria-hidden="true">›</span></button>
  <div class="quickadd"><button data-open="Expense">${icon('plus')} Expense</button><button class="soft" data-open="Income">${icon('plus')} Income</button></div>
- <div class="tiles">${[['Money','Accounts','Money'],['Budget','Budget','Budget'],['Reports','Reports','Chart'],['Trail','Money trail','Home'],['Bills','Bills','Bills']].map(x=>`<button class="soft" data-tab="${x[0]}">${icon(x[2])}<span>${x[1]}</span></button>`).join('')}</div>
+ <div class="tiles">${[['Money','Accounts','Money'],['Budget','Budget','Budget'],['Reports','Reports','Chart'],['Trail','Money trail','Home'],['Bills','Bills','Bills'],['Notes','Notes','Document']].map(x=>`<button class="soft" data-tab="${x[0]}">${icon(x[2])}<span>${x[1]}</span></button>`).join('')}</div>
  ${D.acct.map(a=>`<div class="note"><span>${esc(a.name)}</span><b>${peso(worth(a,today()))}</b></div>`).join('')}`}
 function render(){
  const now=today(),sum=(a,d)=>D.acct.reduce((n,x)=>n+x.bal,0)+a.reduce((n,t)=>n+net(t),0),mt=D.tx.filter(t=>t.date.startsWith(month));
  const bud=D.budget.filter(b=>b.month===month);
  let h='';
  if(tab==='Reports')h=reports();
+ if(tab==='Notes')h=notesTab();
  if(tab==='Ids')h=idSections();
  if(tab==='Cash')h=cashHome();
  if(tab==='Vault')h=home();
@@ -593,10 +608,10 @@ function render(){
  if(tab==='Budget')h=budgetPie()+`<button class="soft" id="cats">Manage categories</button><div class="row"><button class="x" data-step="-1" aria-label="Previous month">‹ Prev</button><h2>${new Date(month+'-15').toLocaleDateString('en',{month:'long',year:'numeric'})}</h2><button class="x" data-step="1" aria-label="Next month">Next ›</button></div>
   <div class="card hero">Income to budget<b>${peso(base())}</b>Not yet assigned: ${peso(base()-total(bud))}</div>${add('source','Income source')}`
   +D.income.filter(x=>x.month===month).map(x=>`<div class="card row">${esc(x.source)}<div>${peso(x.amt)}${del('income',x.id)}</div></div>`).join('')
-  +add('plan','Suggest a budget')+add('budget','Set my own')+'<h2>Limits</h2>'
+  +add('plan','Suggest a budget')+add('budget','Set my own')+'<h2>Limits</h2>'+group(mt.filter(t=>t.type==='Expense'&&!bud.some(b=>b.cat===t.cat))).map(([c,v])=>`<div class="card row"><span>${esc(c)}<small>No limit set</small></span><b>${peso(v)}</b></div>`).join('')
   +(bud.map(b=>{const u=total(mt.filter(t=>t.type==='Expense'&&t.cat===b.cat));return `<div class="card"><div class="row">${b.cat}${del('budget',b.id)}</div><progress max="${b.amt}" value="${u}"></progress><small>${peso(u)} of ${peso(b.amt)}. ${u>b.amt?'Over by '+peso(u-b.amt):peso(b.amt-u)+' left'}</small></div>`}).join('')||none('No limits for this month yet.'));
  if(tab==='Bills'){const tick=D.list.filter(x=>x.done);h=`<h2>Bill and expense reminders</h2>${add('bill','New reminder')}<p></p>`+([...D.bill].sort((a,b)=>a.date.localeCompare(b.date)).map(due).join('')||none('No reminders yet.'))
-  +`<h2>Grocery list</h2>${add('item','Add item')}<p></p>`+D.list.map(x=>`<div class="card row"><label class="ico"><input type="checkbox" style="width:22px;height:22px;margin:0" data-tick="${x.id}" ${x.done?'checked':''}>${esc(x.name)}</label><div>${peso(x.amt)}${del('list',x.id)}</div></div>`).join('')
+  +`<h2>Grocery list</h2>${add('item','Add item')}<button class="soft" data-scanitem>Scan QR or barcode</button><p></p>`+D.list.map(x=>`<div class="card row"><label class="ico"><input type="checkbox" style="width:22px;height:22px;margin:0" data-tick="${x.id}" ${x.done?'checked':''}>${esc(x.name)}</label><div>${peso(x.amt)}${del('list',x.id)}</div></div>`).join('')
   +`<small>Estimated total: ${peso(total(D.list))}</small>${tick.length?`<button data-open="shop">Record ${tick.length} ticked as bought</button>`:''}`}
  if(tab==='Money')h=`<div class="card hero">Total across accounts<b>${peso(D.acct.reduce((n,a)=>n+worth(a,now),0))}</b>Investments: ${peso(D.acct.filter(a=>a.kind==='Investment').reduce((n,a)=>n+worth(a,now),0))}</div><div class="row">${add('acct','Account')}${add('move','Move money')}</div><p></p>`
   +D.acct.map(a=>`<div class="card"><div class="row"><div>${esc(a.name)}<small>${a.kind}</small></div><b>${peso(worth(a,now))}</b></div><div class="row"><button data-open="set" data-ref="${a.id}">Update balance</button>${del('acct',a.id)}</div></div>`).join('')
@@ -616,7 +631,7 @@ const S=document.getElementById('sheet');
 async function submit(e){
  const f=e.target;if(f.id==='f')return;e.preventDefault();
  const kind=f.dataset.add;
- if(kind==='signin'||kind==='verified'){try{const a=fire().auth;if(kind==='signin')await a.signInWithEmailAndPassword(f.em.value.trim(),f.pw.value);if(!await signedIn())return;shut();if(D){render();await push({...await load()},D.wid)}else if(!await load())await restore()}catch(x){alertMsg(why(x))}return}
+ if(kind==='signin'||kind==='verified'){busy('Signing in…');try{const a=fire().auth;if(kind==='signin')await a.signInWithEmailAndPassword(f.em.value.trim(),f.pw.value);if(!await signedIn())return;shut();if(D){render();await push({...await load()},D.wid)}else if(!await load())await restore()}catch(x){alertMsg(why(x))}finally{unbusy()}return}
  if(kind==='recover')return recover(f);
  if(kind==='done')return shut();
  if(!D)return;
@@ -627,13 +642,14 @@ async function submit(e){
  if(l==='edit'){const t=D.tx.find(x=>x.id===f.elements.id.value);delete o.id;const c=clean(o.newcat);delete o.newcat;if(c)o.cat=c;o.amt=+o.amt;
   return commit(()=>{if(c){const k=t.type==='Income'?'srcs':'cats',list=k==='srcs'?srcList():catList();if(!list.includes(c))D[k]=[...list,c]}Object.assign(D.tx.find(x=>x.id===t.id),o)})}
  if(l==='cat'){const c=clean(o.newcat);if(!c||catList().includes(c))return alertMsg('Type a new category name.');D.cats=[...catList(),c];if(await save()){render();catSheet()}return}
- if('newcat' in o){const c=clean(o.newcat);delete o.newcat;if(c){o.cat=c;const inc=l==='tx'&&f.closest('[role=dialog]').ariaLabel.includes('received'),k=inc?'srcs':'cats',list=inc?srcList():catList();if(!list.includes(c))D[k]=[...list,c]}}
+ if('newcat' in o){const c=clean(o.newcat);delete o.newcat;if(c){o.cat=c;const inc=l==='income'||l==='tx'&&f.closest('[role=dialog]').ariaLabel.includes('received'),k=inc?'srcs':'cats',list=inc?srcList():catList();if(!list.includes(c))D[k]=[...list,c]}}
+ if(l==='income'){o.source=o.cat;delete o.cat}
  if(o.amt)o.amt=+o.amt;
  if(l==='acct'){o.bal=+o.bal}
  if(l==='move'){if(o.acct===o.to)return alertMsg('Choose two different accounts.');return commit(()=>D.tx.push({...o,type:'Transfer',name:'Money moved'}))}
  if(l==='set'){const diff=+o.bal-worth(D.acct.find(a=>a.id===ref),today());return commit(()=>D.tx.push({id:o.id,acct:ref,type:'Adjust',name:'Balance update',amt:Math.round(diff*100)/100,date:today()}))}
  if(l==='pay')return commit(()=>{const b=D.bill.find(b=>b.id===ref);D.tx.push({...o,type:'Expense',name:b.name,cat:b.cat,amt:b.amt});if(b.repeat==='Monthly')b.date=nextMonth(b);else D.bill=D.bill.filter(x=>x!==b)});
- if(l==='shop')return commit(()=>{D.tx.push({...o,type:'Expense',cat:'Food',name:'Groceries'});D.list=D.list.filter(x=>!x.done)});
+ if(l==='shop')return commit(()=>{D.tx.push({...o,type:'Expense',name:'Groceries'});D.list=D.list.filter(x=>!x.done)});
  if(l==='bill')o.day=+o.date.slice(8);
  if(l==='plan')return commit(()=>{D.budget=D.budget.filter(b=>b.month!==month);cats.forEach(c=>{if(+o[c])D.budget.push({id:crypto.randomUUID(),month,cat:c,amt:+o[c]})})});
  if(l==='tx')o.type=f.closest('[role=dialog]').ariaLabel.includes('received')?'Income':'Expense';
@@ -681,7 +697,7 @@ function click(e){
  if('wallet' in d){opened=!opened;return render()}
  if(b.id==='addid')return idForm();
  if(d.addId)return idForm(d.addId);
- if(d.go)return b.closest('.pocket').querySelector(`[data-id-view="${d.go}"]`).closest('.idwrap').scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
+ if(d.go&&0)return b.closest('.pocket').querySelector(`[data-id-view="${d.go}"]`).closest('.idwrap').scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
  if(d.idView)return flip(b);
  if(d.full)return viewId(d.full);
  if(d.preview)return preview(d.preview);
@@ -717,8 +733,86 @@ layers.forEach(l=>still.observe(l,{attributes:true,attributeFilter:['hidden']}))
 [A,S].forEach(n=>{n.addEventListener('submit',submit);n.addEventListener('click',click)});
 A.addEventListener('change',e=>{const id=e.target.dataset.tick;if(id)commit(()=>{const x=D.list.find(x=>x.id===id);x.done=e.target.checked})});
 S.addEventListener('change',e=>{if(e.target.name==='plan')fill(e.target.value)});
-function poke(){clearTimeout(idle);if(D&&!localStorage.getItem(OPEN))idle=setTimeout(lockScreen,180000)}
+function poke(){clearTimeout(idle)}
 ['pointerdown','keydown'].forEach(n=>addEventListener(n,poke));
+/* === GoodGet update === */
+function busy(t){let o=document.getElementById('busy');if(!o){o=document.createElement('div');o.id='busy';o.setAttribute('role','status');document.body.append(o)}o.innerHTML=`<i></i><p>${esc(t)}</p>`}
+const unbusy=()=>document.getElementById('busy')?.remove();
+const loading=(fn,t)=>async(...a)=>{busy(t);try{return await fn(...a)}finally{unbusy()}};
+restore=loading(restore,'Restoring your backup…');recover=loading(recover,'Resetting your passphrase…');account=loading(account,'Contacting your account…');
+addId=loading(addId,'Saving your card…');saveEdit=loading(saveEdit,'Saving changes…');download=loading(download,'Preparing your download…');uploadMany=loading(uploadMany,'Encrypting and uploading…');
+const push0=push;push=async(r,w,f)=>{const manual=tab==='Security'&&D;if(manual)busy('Backing up…');try{return await push0(r,w,f)}finally{if(manual)unbusy()}};
+
+/* Stay unlocked for 5 minutes after leaving */
+const GRACE=300000;let left=0;
+const sess=async(mode,fn)=>{const d=await db();return new Promise((y,n)=>{const t=d.transaction('s',mode),r=fn(t.objectStore('s'));t.oncomplete=()=>y(r.result);t.onerror=()=>n(t.error)})};
+const remember=()=>{if(D&&key)sess('readwrite',s=>s.put({k:key,at:Date.now()},'session')).catch(()=>{})};
+const forget=()=>sess('readwrite',s=>s.delete('session')).catch(()=>{});
+const lock0=lockScreen;lockScreen=()=>{forget();return lock0()};
+const start0=start;start=async()=>{if(!localStorage.getItem(OPEN))try{const k=await sess('readonly',s=>s.get('session'));if(k&&Date.now()-k.at<GRACE){const s=await load();key=k.k;salt=un(s.salt);extra={pw:s.pw,rec:s.rec};D=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(s.iv)},key,un(s.x))));D.income||=[];D.acct||=[];D.bill||=[];D.list||=[];return render()}}catch(e){D=key=null}return start0()};
+setInterval(()=>{if(!document.hidden)remember()},15000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){left=Date.now();remember()}else if(D&&left&&!localStorage.getItem(OPEN)&&Date.now()-left>GRACE)lockScreen()});
+const render0=render;render=()=>{render0();remember()};
+
+/* Stacked cards */
+const atFront={};
+const place=(st,id)=>{const c=[...st.children],f=c.find(x=>x.dataset.sc===id)||c[0],o=[...c.filter(x=>x!==f),f];o.forEach((x,i)=>{const d=o.length-1-i;x.style.top=i*44+'px';x.style.left=x.style.right=Math.min(d,4)*8+'px';x.style.zIndex=i;x.classList.toggle('front',x===f)});st.style.setProperty('--n',c.length-1)};
+slider=(kind,label)=>{const l=D.vault.filter(v=>v.kind===kind);let h=`<section class="pocket"><h2>${label} <span>${l.length}</span></h2>`;
+ if(l.length){const st=document.createElement('div');st.className='stack';st.innerHTML=l.map(v=>{const p=v.front||v.img;return `<button class="sc" data-sc="${v.id}" aria-label="${esc(v.name)}"><b>${esc(v.name)}</b>${p?`<img src="${esc(p)}" alt="">`:''}</button>`}).join('');place(st,atFront[kind]||l[0].id);h+=st.outerHTML+`<small class="hint">Tap a card to slide it up. Hold for details.</small><button class="link" data-details="${kind}">Details</button>`}
+ else h+=`<small>No ${label.toLowerCase()} yet.</small>`;
+ return h+`<button class="soft" data-add-id="${kind}">Add ${kind==='ID'?'an ID':'a card'}</button></section>`};
+viewId=id=>{const v=D.vault.find(x=>x.id===id),p=[v.front||v.img,v.back];view(v.name).innerHTML=p.map((x,i)=>x?`<img src="${esc(x)}" alt="${i?'Back':'Front'}">`:'').join('')+`<div class="info2">${[['Name',v.user],['ID number',v.pass],['Birth date',v.birth],['Expiry date',v.expiry]].filter(x=>x[1]).map(x=>`<small>${x[0]}</small><b>${esc(x[1])}</b>`).join('')}</div><button data-editv="${id}">Edit</button><button data-move="${id}">Move to ${v.kind==='ID'?'Cards':'IDs'}</button><button class="x" data-delv="${id}">Delete</button>`};
+let hold,held=false,hx,hy;
+A.addEventListener('pointerdown',e=>{const c=e.target.closest('.sc');held=false;if(!c)return;hx=e.clientX;hy=e.clientY;hold=setTimeout(()=>{held=true;viewId(c.dataset.sc)},500)});
+['pointerup','pointercancel'].forEach(n=>A.addEventListener(n,()=>clearTimeout(hold)));
+A.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-hx,e.clientY-hy)>10)clearTimeout(hold)});
+A.addEventListener('contextmenu',e=>{if(e.target.closest('.sc'))e.preventDefault()});
+A.addEventListener('click',e=>{const c=e.target.closest('.sc'),d=e.target.closest('[data-details],[data-go]');
+ if(c&&!held){const v=D.vault.find(x=>x.id===c.dataset.sc);if(c.classList.contains('front'))viewId(v.id);else{atFront[v.kind]=v.id;place(c.parentNode,v.id)}}
+ if(d){const s=d.closest('.pocket').querySelector('.stack'),f=s.querySelector('.front').dataset.sc;if(d.dataset.go){const v=D.vault.find(x=>x.id===d.dataset.go);atFront[v.kind]=v.id;place(s,v.id);s.scrollIntoView({behavior:'smooth',block:'center'})}else viewId(f)}});
+
+/* Notes and reminders */
+const notes=()=>D.notes||[],isDue=n=>n.remind&&!n.done&&new Date(n.remind)<=new Date();
+const noteCard=n=>`<button class="card notec" data-note="${n.id}" data-q="${esc((n.title+' '+n.text).toLowerCase())}"><b>${esc(n.title)}</b><small>${esc(n.text)}</small>${n.remind?`<small>${isDue(n)?'Due: ':n.done?'Done: ':'Remind: '}${new Date(n.remind).toLocaleString('en-PH')}</small>`:''}</button>`;
+const notesTab=()=>`<input type="search" id="nq" placeholder="Search notes" aria-label="Search notes"><button data-note="">Add note</button><p></p>`+([...notes()].reverse().map(noteCard).join('')||none('No notes yet.'));
+const noteSheet=id=>{const n=notes().find(x=>x.id===id)||{};sheet(id?'Note':'New note',`<input type="hidden" name="id" value="${n.id||''}">${inp('title','Title','text',`required value="${esc(n.title||'')}"`)}<textarea name="text" rows="5" placeholder="Write your note" aria-label="Note">${esc(n.text||'')}</textarea><small>Remind me (optional)</small>${inp('remind','Reminder','datetime-local',`value="${n.remind||''}"`)}${id?`<label><input type="checkbox" name="done" ${n.done?'checked':''} style="width:auto"> Done</label><button type="button" class="x" data-rmnote="${id}">Delete note</button>`:''}`,'note','Save note')};
+A.addEventListener('input',e=>{if(e.target.id==='nq'){const q=e.target.value.toLowerCase();A.querySelectorAll('[data-q]').forEach(c=>c.hidden=!c.dataset.q.includes(q))}});
+const told=new Set();setInterval(()=>{if(D)notes().filter(isDue).forEach(n=>{if(!told.has(n.id)&&S.hidden){told.add(n.id);noteSheet(n.id)}})},20000);
+
+/* Grocery scanner */
+let cam;const close0=closeView;closeView=()=>{const c=cam;cam=null;c?.stop().then(()=>c.clear()).catch(()=>{});close0()};
+async function scanItem(){const box=view('Scan an item');try{await lib('html5-qrcode/2.3.8/html5-qrcode.min.js');if(!box.isConnected)return;box.innerHTML='<div id="reader"></div><p>Point the camera at a QR code or barcode.</p>';const c=new Html5Qrcode('reader');await c.start({facingMode:'environment'},{fps:10,qrbox:220},code=>{if(cam!==c)return;closeView();const k=D.codes?.[code];open('item');const f=S.querySelector('form');f.elements.name.value=k?k.name:/^\d+$|^https?:/.test(code)?'':code.slice(0,60);f.elements.amt.value=k?k.amt:'';f.dataset.code=code});cam=c;if(!box.isConnected)closeView()}catch(e){box.innerHTML='<p>The camera couldn’t start. Allow camera access and check your connection.</p>'}}
+
+/* Merge or separate */
+const choose=(title,text)=>new Promise(y=>{const o=document.createElement('div');o.id='choose';o.innerHTML=`<div class="card" role="dialog"><h2>${esc(title)}</h2><small>${esc(text)}</small><button data-c="merge">Merge</button><button class="soft" data-c="sep">Keep separate</button><button class="link" data-c="">Cancel</button></div>`;o.onclick=e=>{const b=e.target.closest('button');if(b){o.remove();y(b.dataset.c)}};document.body.append(o)});
+const same=(a,b)=>String(a).trim().toLowerCase()===String(b).trim().toLowerCase();
+const numbered=(n,list)=>{let i=2;while(list.some(x=>same(x,n+' '+i)))i++;return n+' '+i};
+document.addEventListener('submit',async e=>{const f=e.target,l=f.dataset.add;if(!D||f.parentNode.parentNode!==S)return;
+ const stop=()=>{e.preventDefault();e.stopPropagation()},el=f.elements;
+ if(l==='note'){stop();const o={id:el.id.value||crypto.randomUUID(),title:el.title.value,text:el.text.value,remind:el.remind.value,done:!!el.done?.checked};told.delete(o.id);return commit(()=>D.notes=[...notes().filter(n=>n.id!==o.id),o])}
+ if(l==='list'&&f.dataset.code&&el.name.value)(D.codes||={})[f.dataset.code]={name:el.name.value,amt:+el.amt.value};
+ if(f.dataset.ok){delete f.dataset.ok;return}
+ const inc=l==='income'||(l==='tx'&&f.parentNode.ariaLabel.includes('received')),list=inc?srcList():catList(),typed=el.newcat?clean(el.newcat.value):'',hit=typed&&list.find(x=>same(x,typed));
+ const cat=hit||typed||el.cat?.value;
+ let old;if(l==='budget')old=D.budget.find(b=>b.month===month&&same(b.cat,cat));if(l==='income')old=D.income.find(x=>x.month===month&&same(x.source,cat));if(l==='list')old=D.list.find(x=>same(x.name,el.name.value));
+ if(!hit&&!old)return;stop();
+ const what=old?(old.cat||old.source||old.name):hit,c=await choose(`“${what}” already exists`,old?'Merge adds the amounts together. Keep separate makes a second entry.':'Merge uses the existing category. Keep separate creates a numbered one.');
+ if(!c)return;
+ if(c==='sep'){if(l==='list')el.name.value=numbered(el.name.value,D.list.map(x=>x.name));else if(l!=='income')el.newcat.value=numbered(what,list)}
+ else{if(old&&(l==='income'||l==='list'))return commit(()=>old.amt+=+el.amt.value);if(old)el.amt.value=old.amt+ +el.amt.value;if(el.newcat)el.newcat.value=what;if(l==='cat'){shut();return}}
+ f.dataset.ok=1;f.requestSubmit()},true);
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!D)return;const d=b.dataset;
+ if('note' in d)noteSheet(d.note);if(d.rmnote)ask('Delete this note?','This can’t be undone.',()=>commit(()=>D.notes=notes().filter(n=>n.id!==d.rmnote)));if('scanitem' in d)scanItem()});
+
+/* Terms */
+if(!localStorage.getItem('goodget-terms')){const t=document.createElement('div');t.id='terms';t.innerHTML=`<div class="card" role="dialog" aria-label="Terms"><h2>Terms and conditions</h2>
+<p><b>Your data.</b> Records are encrypted on your phone. Uploaded files are encrypted before going to our file server. If you sign in, an encrypted backup is stored with Google Firebase, along with your account email.</p>
+<p><b>Your passphrase.</b> Keep your passphrase and recovery code safe. Without them your data can’t be recovered.</p>
+<p><b>Unlocked time.</b> Your wallet stays open for 5 minutes after you leave the app. Lock your phone, and use “Lock wallet” on shared devices.</p>
+<p><b>Use.</b> Store only items you have the right to keep. GoodGet is not a government ID app or financial adviser, and saved copies may not be accepted as official ID.</p>
+<p><b>No guarantee.</b> The app is provided as is. Keep your own copies of important files.</p>
+<label><input type="checkbox" style="width:auto"> I have read and agree</label><button disabled>Continue</button></div>`;document.body.append(t);
+ t.querySelector('input').onchange=e=>t.querySelector('button').disabled=!e.target.checked;t.querySelector('button').onclick=()=>{localStorage.setItem('goodget-terms',today());t.remove()}}
 start();
 </script>
 </body>
