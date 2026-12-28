@@ -146,6 +146,22 @@ main{padding:calc(66px + 0px) 14px calc(96px + 0px)}
 .face.back{transform:rotateY(180deg)}.face img,.vbody .face img{width:100%;height:100%;object-fit:cover;margin:0;border-radius:0}
 .hint{display:block;text-align:center;margin-top:6px}
 @media(prefers-reduced-motion:reduce){.turn{transition:none}}
+
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input,textarea,.vbody pre,.idwrap .info{-webkit-user-select:text;user-select:text}img{-webkit-user-drag:none}
+.slider{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;align-items:flex-start}.slider::-webkit-scrollbar{display:none}
+.slider .idwrap{flex:0 0 100%;scroll-snap-align:center}.slider .idwrap:not(:only-child){flex-basis:88%}
+.picks{margin-top:8px}.pocket .pickrow{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:var(--c);color:var(--t);border:1px solid var(--l);padding:10px 12px;margin:0 0 6px}.pickrow b,.pickrow small{display:block}.pickrow img{width:64px;height:40px;object-fit:cover;border-radius:6px;flex:none}
+
+header .home{width:auto;height:40px;margin:0;padding:0 4px;background:none;display:flex;align-items:center}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--c);border:1px solid var(--l);border-radius:16px;padding:4px;margin-bottom:12px}
+.modes button,#side nav .modes button{display:flex;justify-content:center;align-items:center;gap:8px;margin:0;padding:9px;background:none;color:var(--m)}.modes button.on,#side nav .modes button.on{background:var(--b);color:#fff}.modes svg{width:18px;height:18px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.tiles button{display:flex;flex-direction:column;align-items:center;gap:6px;margin:0;padding:14px 4px;font-size:13px}
+.acts{display:flex;justify-content:center;gap:16px}.acts button{width:auto;margin:0;padding:8px 10px}
+.filerow{border-bottom:1px solid var(--l)}.filerow .item{border:0}.filerow .acts{justify-content:flex-end;padding:0 8px 4px}.filerow[hidden]{display:none}
+#confirm{position:fixed;inset:0;z-index:10;background:#0008;display:grid;place-items:center;padding:24px}#confirm[hidden]{display:none}
+#confirm>div{background:var(--c);color:var(--t);border-radius:20px;padding:20px;width:100%;max-width:340px;overflow-wrap:anywhere}.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}button.danger{background:#b4453f;color:#fff}
+.creator{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--t)}.creator b,.creator small{display:block}
 </style>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
@@ -154,6 +170,7 @@ main{padding:calc(66px + 0px) 14px calc(96px + 0px)}
 <body>
 <main id="app"></main>
 <div id="side" hidden></div>
+<div id="confirm" hidden></div>
 <div id="viewer" role="dialog" aria-label="Preview" hidden></div>
 <div id="sheet" hidden></div>
 <script>
@@ -294,7 +311,7 @@ async function enroll(){
   const w=await crypto.subtle.encrypt({name:'AES-GCM',iv},await wrapper(r),await crypto.subtle.exportKey('raw',key));
   bioSet({label,created:Date.now(),id:b64(id),ps:b64(ps),iv:b64(iv),w:b64(new Uint8Array(w)),at:Date.now()});
   scan('ok','Fingerprint added');render();
- }catch(e){scan('no',e.message==='prf'?'This passkey can’t unlock encrypted data. Save it to Google Password Manager, then try again.':e.name==='NotAllowedError'?'Cancelled or timed out. Try again.':'Couldn’t add it ('+esc(e.name)+'). Check your screen lock and update Chrome.')}
+ }catch(e){scan('no',e.message==='prf'?'This passkey can’t unlock encrypted data. Save it to Google Password Manager, then try again.':e.name==='NotAllowedError'?'Cancelled or timed out. Try again.':e.name==='NotSupportedError'?'This app window doesn’t support fingerprint passkeys. Try opening GoodGet in Chrome.':'Couldn’t add it ('+esc(e.name)+'). Check your screen lock and update Chrome.')}
 }
 async function verifyDevice(){
  const m=bioGet();scan('busy','Verify your fingerprint');
@@ -368,7 +385,7 @@ const due=b=>`<div class="card"><div class="row"><div class="ico">${icon('Bills'
 const soon=()=>{const d=new Date();d.setDate(d.getDate()+7);const e=d.toLocaleDateString('en-CA');return D.bill.filter(b=>b.date<=e).sort((a,b)=>a.date.localeCompare(b.date))};
 function nextMonth(b){const[y,m]=b.date.split('-').map(Number);return new Date(y,m,Math.min(b.day,new Date(y,m+1,0).getDate())).toLocaleDateString('en-CA')}
 let ref;
-function shut(){closeView();document.getElementById('side').hidden=true;const S=document.getElementById('sheet');S.hidden=true;S.innerHTML=''}
+function shut(){pending=null;const C=document.getElementById('confirm');if(C)C.hidden=true;closeView();document.getElementById('side').hidden=true;const S=document.getElementById('sheet');S.hidden=true;S.innerHTML=''}
 function sheet(title,body,l,btn){const S=document.getElementById('sheet');S.hidden=false;S.innerHTML=`<div role="dialog" aria-label="${title}"><div class="row"><h2>${title}</h2><button class="x" data-shut>Close</button></div><form data-add="${l}">${body}<p id="msg"></p><button>${btn}</button></form></div>`}
 const date=()=>`<input name="date" type="date" value="${today()}" aria-label="Date" required>`,amt=p=>inp('amt',p,'number','required min="0.01" step="0.01" inputmode="decimal"');
 function open(k){
@@ -390,43 +407,46 @@ function open(k){
  if(k==='plan'){if(!base())return open('source');sheet('Pick a starting plan',`<small>Based on ${peso(base())}. Needs, wants, then savings. Edit any amount before applying.</small>${chips('plan',Object.keys(plans))}<div id="amounts"></div>`,'plan','Use these amounts');fill('50/30/20')}
 }
 function fill(p){document.getElementById('amounts').innerHTML=Object.entries(split(plans[p])).map(([c,r])=>`<label class="row">${c}<input style="width:55%" name="${c}" type="number" min="0" step="0.01" value="${(base()*r).toFixed(2)}"></label>`).join('')}
-const MENU={'Files':[['Vault','My vault','Vault'],['Files','All files','Document']],'Budget':[['Reports','Reports','Chart'],['Trail','Money trail','Home'],['Budget','Budget','Budget'],['Bills','Bills and grocery','Bills'],['Money','Accounts and savings','Money']],'Account':[['Devices','Trusted devices','ID'],['Security','Security','Account']]};
+const MENU={'Files':[['Vault','My vault','Vault'],['Ids','IDs and cards','ID'],['Files','All files','Document']],'Budget':[['Cash','Budget home','Home'],['Reports','Reports','Chart'],['Trail','Money trail','Home'],['Budget','Budget','Budget'],['Bills','Bills and grocery','Bills'],['Money','Accounts and savings','Money']],'Account':[['Devices','Trusted devices','ID'],['Security','Security','Account']]};
 const title=t=>Object.values(MENU).flat().find(x=>x[0]===t)[1];
 const me=()=>D.name||'';
 const initial=()=>(me()[0]||'G').toUpperCase();
 const size=v=>v.file?v.file.size??Math.round((v.file.data?.length||0)*.75):0;
 const bytes=n=>n<1e6?(n/1e3).toFixed(1)+' KB':(n/1e6).toFixed(1)+' MB';
-function menu(){const S=document.getElementById('side'),item=([t,n,i])=>`<button class="${t===tab?'on':''}" data-tab="${t}">${icon(i)}${n}</button>`;S.hidden=false;S.innerHTML=`<nav aria-label="Menu"><div class="logo"><img src="${MARK}" alt=""><span>goodget<i>.</i></span></div><div class="who"><span class="tile">G</span><div><b>Personal vault</b><small>GoodGet wallet</small></div></div>
-<h2>WORKSPACE</h2>${[...MENU.Files,...MENU.Account].map(item).join('')}<h2>BUDGET</h2>${MENU.Budget.map(item).join('')}<div class="who"><span class="tile" style="background:var(--mint);color:var(--b)">${icon('Security')}</span><div><b>Private storage</b><small>Your files stay yours</small></div></div><div class="who"><span class="round">${initial()}</span><div><b>${esc(me()||'My account')}</b><small>GoodGet account</small></div></div><button id="lock">${icon('Vault')}Lock wallet</button></nav>`}
+function menu(){const S=document.getElementById('side'),item=([t,n,i])=>`<button class="${t===tab?'on':''}" data-tab="${t}">${icon(i)}${n}</button>`;S.hidden=false;S.innerHTML=`<nav aria-label="Menu"><div class="logo"><img src="${MARK}" alt=""><span>goodget<i>.</i></span></div>${modeBar()}<h2>${mode==='budget'?'BUDGET':'FILES'}</h2>${(mode==='budget'?MENU.Budget:MENU.Files).map(item).join('')}<h2>ACCOUNT</h2>${MENU.Account.map(item).join('')}<button id="lock">${icon('Vault')}Lock wallet</button></nav>`}
 const head=(h,sub,btn)=>`<div class="top"><div><p class="eyebrow">Your GoodGet wallet</p><h1>${h}</h1>${sub?`<p class="sub">${sub}</p>`:''}</div>${btn?`<button data-pick>${icon('plus')}Add files</button>`:''}</div>`;
 const stat=(n,v,c,i,x='')=>`<div class="card"><div class="head">${n}<span class="tile ${x}">${icon(i)}</span></div><b>${v}</b><small>${c}</small></div>`;
-const row=v=>v.file?`<button class="tr item" data-find="${esc((v.name+' '+v.kind).toLowerCase())}" data-preview="${v.id}"><span class="tile">${icon(v.kind)}</span><span><b>${esc(v.name)}</b><small>${bytes(size(v))}${v.at?', added '+v.at:''}</small></span></button>`:v.kind==='ID'||v.kind==='Bank card'?`<div data-find="${esc((v.name+' '+v.kind).toLowerCase())}" style="padding:10px 10px 0">${idCard(v)}</div>`:`<details class="tr" data-find="${esc((v.name+' '+v.kind).toLowerCase())}"><summary><span class="tile">${icon(v.kind)}</span><div><b>${esc(v.name)}</b><small>${esc(v.kind)}</small></div></summary><p>${esc(v.user)}</p><p>${esc(v.pass)}</p>${v.img?`<img alt="${esc(v.name)}" src="${esc(v.img)}">`:''}${del('vault',v.id)}</details>`;
+const row=v=>v.file?`<div class="filerow" data-find="${esc((v.name+' '+v.kind).toLowerCase())}"><button class="tr item" data-preview="${v.id}"><span class="tile">${icon(v.kind)}</span><span><b>${esc(v.name)}</b><small>${bytes(size(v))}${v.at?', added '+v.at:''}</small></span></button>${acts(v.id)}</div>`:v.kind==='ID'||v.kind==='Bank card'?`<div data-find="${esc((v.name+' '+v.kind).toLowerCase())}" style="padding:10px 10px 0">${idCard(v)}</div>`:`<details class="tr" data-find="${esc((v.name+' '+v.kind).toLowerCase())}"><summary><span class="tile">${icon(v.kind)}</span><div><b>${esc(v.name)}</b><small>${esc(v.kind)}</small></div></summary><p>${esc(v.user)}</p><p>${esc(v.pass)}</p>${v.img?`<img alt="${esc(v.name)}" src="${esc(v.img)}">`:''}${acts(v.id)}</details>`;
 let opened=false;
 const ids=()=>D.vault.filter(v=>v.kind==='ID'||v.kind==='Bank card');
 const idCard=v=>{const pic=v.front||v.img,info=[['Type',v.name],['Name',v.user],['ID number',v.pass],['Birth date',v.birth],['Expiry date',v.expiry]].filter(x=>x[1]);
  const face=(x,l)=>`<span class="face ${l}">${x?`<img src="${esc(x)}" alt="${esc(v.name)}, ${l}">`:`<b>${esc(v.name)}</b><small>No ${l} photo</small>`}</span>`;
- return `<div class="idwrap"><button class="idc" data-id-view="${v.id}" aria-pressed="false" aria-label="Flip ${esc(v.name)}"><span class="turn">${face(pic,'front')}${face(v.back,'back')}</span></button><small class="hint">Tap the card to flip</small><button class="link" data-show aria-expanded="false">Show details</button><div class="info" hidden>${info.map(x=>`<small>${x[0]}</small><b>${esc(x[1])}</b>`).join('')}<button class="link" data-full="${v.id}">View full size</button></div></div>`};
+ return `<div class="idwrap"><button class="idc" data-id-view="${v.id}" aria-pressed="false" aria-label="Flip ${esc(v.name)}"><span class="turn">${face(pic,'front')}${face(v.back,'back')}</span></button><small class="hint">Tap the card to flip</small>${acts(v.id)}<button class="link" data-show aria-expanded="false">Show details</button><div class="info" hidden>${info.map(x=>`<small>${x[0]}</small><b>${esc(x[1])}</b>`).join('')}<button class="link" data-full="${v.id}">View full size</button></div></div>`};
 const flip=b=>b.setAttribute('aria-pressed',b.classList.toggle('flipped'));
 const showInfo=b=>{const p=b.nextElementSibling;p.hidden=!p.hidden;b.textContent=p.hidden?'Show details':'Hide details';b.setAttribute('aria-expanded',!p.hidden)};
 const buckets0=()=>{const t=D.tx.filter(x=>x.date===today());return{in:total(t.filter(x=>x.type==='Income')),out:total(t.filter(x=>x.type==='Expense'))}};
+function slider(kind,label){
+ const l=D.vault.filter(v=>v.kind===kind);
+ return `<section class="pocket"><h2>${label} <span>${l.length}</span></h2>${l.length?`<div class="slider">${l.map(idCard).join('')}</div>${l.length>1?`<small class="hint">Swipe to see more</small>`:''}<div class="picks">${l.map(v=>`<button class="pickrow" data-go="${v.id}"><span><b>${esc(v.name)}</b><small>${v.expiry?'Expires '+esc(v.expiry):'No expiry date'}</small></span>${v.front||v.img?`<img src="${esc(v.front||v.img)}" alt="">`:''}</button>`).join('')}</div>`:`<small>No ${label.toLowerCase()} yet.</small>`}<button class="soft" data-add-id="${kind}">Add ${kind==='ID'?'an ID':'a card'}</button></section>`;
+}
+const idSections=()=>slider('ID','IDs')+slider('Bank card','Cards');
 function home(){
  const total=peso(D.acct.reduce((a,x)=>a+worth(x,today()),0)),c=ids(),f=D.vault.filter(v=>v.file),l=[...D.vault].reverse(),n=bioGet()?1:0,due=soon().length;
  const hero=`<div class="card hero big"><span class="pill">✦ YOUR WALLET IS ${opened?'OPEN':'READY'}</span><div class="orb"><img src="${MARK}" alt=""></div><h2>A little more room for what matters.</h2><small>Keep your important files together, private, and easy to find.</small><button class="link" data-wallet aria-expanded="${opened}">${opened?'Close':'Open'} wallet →</button><div class="foot"><span>${icon('Vault')}Private to your account</span><span>GoodGet · Personal vault</span></div></div>`;
  const stats=`<div class="stats">${stat('Saved files',f.length,(f.length===1?'file':'files')+' kept close','Document')}${stat('Vault size',bytes(f.reduce((a,v)=>a+size(v),0)),'Across your saved files','Vault','sun')}${stat('Trusted devices',n,'Passkeys on your list','ID')}</div>`;
  const inside=`<div class="inside">
- <section class="pocket"><h2>Money <span>${total}</span></h2>${D.acct.map(a=>`<div class="note"><span>${esc(a.name)}</span><b>${peso(worth(a,today()))}</b></div>`).join('')}<button class="soft" data-tab="Money">${D.acct.length?'Manage money':'Add your money'}</button></section>
- <section class="pocket"><h2>IDs and cards <span>${c.length}</span></h2>${c.map(idCard).join('')}<button class="soft" id="addid">Add an ID or card</button></section>
- <section class="pocket"><h2>Budget <span>${due} due soon</span></h2><div class="trio"><button class="soft" data-tab="Budget">Budget</button><button class="soft" data-tab="Trail">Money trail</button><button class="soft" data-tab="Bills">Bills</button></div></section></div>`;
+ ${idSections()}
+ </div>`;
  const recent=`<div class="bar"><div><h2>Recently added</h2><small>The latest additions to your vault.</small></div><div><input type="search" id="find" placeholder="Find a file" aria-label="Find a file"><button class="soft" data-pick>Upload</button></div></div><div class="card table"><div class="th"><span>NAME</span><span>ADDED</span></div>${l.filter(v=>v.file).slice(0,5).map(row).join('')||'<div class="tr"><small>No files yet.</small></div>'}</div>`;
- const day=buckets0(),greet=`<div class="greet"><div><h1>Welcome back${me()?', '+esc(me().split(' ')[0]):''}</h1><small>${new Date().toLocaleDateString('en',{weekday:'long',month:'long',day:'numeric'})}</small></div></div><button class="flow" data-tab="Reports"><span><small>In today</small><b class="in">${peso(day.in)}</b></span><span><small>Out today</small><b class="out">${peso(day.out)}</b></span><span aria-hidden="true">›</span></button>`;
- return greet+`<div class="quickadd"><button data-open="Expense">${icon('plus')} Expense</button><button class="soft" data-open="Income">${icon('plus')} Income</button></div>`+hero+(opened?inside:stats+recent)+'<input type="file" id="up" multiple hidden>';
+ const greet=`<div class="greet"><div><h1>Welcome back${me()?', '+esc(me().split(' ')[0]):''}</h1><small>${new Date().toLocaleDateString('en',{weekday:'long',month:'long',day:'numeric'})}</small></div></div>`;
+ return greet+hero+(opened?inside:stats+recent)+'<input type="file" id="up" multiple hidden>';
 }
 /* IDs: photos are shrunk and kept inside the encrypted wallet, so they open offline */
-function idForm(){sheet('Add an ID or card',`${inp('name','Type, such as National ID','text','required list="idtypes"')}<datalist id="idtypes"><option>National ID</option><option>Driver’s license</option><option>Passport</option><option>UMID</option><option>PhilHealth</option><option>Company ID</option></datalist>${inp('user','Name on the ID')}${inp('pass','ID number','text','')}<small>Birth date</small>${inp('birth','Birth date','date','')}<small>Expiry date</small>${inp('expiry','Expiry date','date','')}<small>Front photo</small>${inp('front','Front photo','file','required accept="image/*"')}<small>Back photo</small>${inp('back','Back photo','file','required accept="image/*"')}`,'id','Save ID')}
+function idForm(kind='ID'){sheet(kind==='ID'?'Add an ID':'Add a card',`<input type="hidden" name="group" value="${kind}">${inp('name','Type, such as National ID','text','required list="idtypes"')}<datalist id="idtypes"><option>National ID</option><option>Driver’s license</option><option>Passport</option><option>UMID</option><option>PhilHealth</option><option>Company ID</option></datalist>${inp('user','Name on the ID')}${inp('pass','ID number','text','')}<small>Birth date</small>${inp('birth','Birth date','date','')}<small>Expiry date</small>${inp('expiry','Expiry date','date','')}<small>Front photo</small>${inp('front','Front photo','file','required accept="image/*"')}<small>Back photo</small>${inp('back','Back photo','file','required accept="image/*"')}`,'id','Save ID')}
 async function shrink(file){const b=await createImageBitmap(file),k=Math.min(1,1200/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.75)}
 async function addId(f){
  const btn=f.querySelector('button:not([type])'),data=D;btn.disabled=true;
- try{const o={id:crypto.randomUUID(),kind:'ID',name:f.elements.name.value,user:f.user.value,pass:f.pass.value,birth:f.birth.value,expiry:f.expiry.value,front:await shrink(f.front.files[0]),back:await shrink(f.back.files[0]),at:today()};
+ try{const o={id:crypto.randomUUID(),kind:f.elements.group.value,name:f.elements.name.value,user:f.user.value,pass:f.pass.value,birth:f.birth.value,expiry:f.expiry.value,front:await shrink(f.front.files[0]),back:await shrink(f.back.files[0]),at:today()};
   if(D!==data)return;D.vault.push(o);if(!await save()){D.vault.pop();btn.disabled=false;return}opened=true;tab='Vault';shut();render()}
  catch(e){btn.disabled=false;alertMsg('That photo couldn’t be read. Try a JPG or PNG.')}
 }
@@ -435,7 +455,7 @@ let urls=[];
 function closeView(){const V=document.getElementById('viewer');V.hidden=true;V.innerHTML='';urls.forEach(u=>URL.revokeObjectURL(u));urls=[]}
 function view(name,extra=''){const V=document.getElementById('viewer');V.hidden=false;V.innerHTML=`<div class="vbar"><b>${esc(name)}</b>${extra}<button data-close>Close</button></div><div class="vbody"><p>Opening…</p></div>`;return V.querySelector('.vbody')}
 function viewId(id){const v=D.vault.find(x=>x.id===id),p=[v.front||v.img,v.back].filter(Boolean);
- view(v.name,`<button data-drop="${v.id}">Delete</button>`).innerHTML=idCard(v)+p.map((x,i)=>`<small>${i?'Back':'Front'}</small><img src="${esc(x)}" alt="${i?'Back':'Front'}">`).join('')+(p.length?'':'<p>No photos saved for this one.</p>')}
+ view(v.name,`<button data-move="${v.id}">To ${v.kind==='ID'?'Cards':'IDs'}</button><button data-drop="${v.id}">Delete</button>`).innerHTML=idCard(v)+p.map((x,i)=>`<small>${i?'Back':'Front'}</small><img src="${esc(x)}" alt="${i?'Back':'Front'}">`).join('')+(p.length?'':'<p>No photos saved for this one.</p>')}
 async function getBlob(f){
  if(!f.url)return(await fetch(f.data)).blob();
  const r=await fetch(f.url,{cache:'no-store'});if(!r.ok)throw 0;
@@ -443,7 +463,7 @@ async function getBlob(f){
 }
 const libs={},lib=src=>libs[src]||=new Promise((ok,no)=>{const t=document.createElement('script');t.src='https://cdnjs.cloudflare.com/ajax/libs/'+src;t.onload=ok;t.onerror=()=>{delete libs[src];t.remove();no()};document.head.append(t)});
 async function preview(id){
- const v=D.vault.find(x=>x.id===id),f=v.file,ext=f.name.split('.').pop().toLowerCase(),box=view(f.name,`<button data-file="${v.id}">Save</button><button data-drop="${v.id}">Delete</button>`);
+ const v=D.vault.find(x=>x.id===id),f=v.file,ext=f.name.split('.').pop().toLowerCase(),box=view(f.name,`<button data-file="${v.id}">Save</button><button data-editv="${v.id}">Edit</button><button data-drop="${v.id}">Delete</button>`);
  try{const blob=await getBlob(f);if(!box.isConnected)return;
   if(/^(jpe?g|png|gif|webp)$/.test(ext)){const u=URL.createObjectURL(blob);urls.push(u);box.innerHTML=`<img src="${u}" alt="${esc(f.name)}">`}
   else if(/^(txt|csv|js|json|md|log)$/.test(ext)){const p=document.createElement('pre');p.textContent=await blob.text();box.replaceChildren(p)}
@@ -459,7 +479,10 @@ function viewClick(e){const b=e.target.closest('button');if(!b)return;
  if('close' in b.dataset)return closeView();
  if('show' in b.dataset)return showInfo(b);
  if(b.dataset.idView)return flip(b);
- if(b.dataset.drop){if(b.textContent!=='Tap again'){b.textContent='Tap again';return}const id=b.dataset.drop;closeView();return removeItem(id)}
+ if(b.dataset.move){const id=b.dataset.move;closeView();return commit(()=>{const v=D.vault.find(x=>x.id===id);v.kind=v.kind==='ID'?'Bank card':'ID'})}
+ if(b.dataset.drop)return askItem(b.dataset.drop);
+ if(b.dataset.editv)return editItem(b.dataset.editv);
+ if(b.dataset.delv)return askItem(b.dataset.delv);
  if(b.dataset.file)click(e);
 }
 function removeItem(id){const drop=()=>commit(()=>D.vault=D.vault.filter(x=>x.id!==id)),f=D.vault.find(v=>v.id===id)?.file;
@@ -483,6 +506,7 @@ function security(){const m=bioGet(),u=window.firebase&&fire().auth.currentUser,
 <div class="card"><span class="tag on">PRIVATE</span><span class="tile">${icon('Vault')}</span><h2>File storage</h2><small>Files are encrypted before upload.</small><p class="num">${f}<span>${f===1?'file':'files'} in your vault</span></p><button class="link" data-tab="Files">View your files →</button></div>
 <div class="card"><span class="tag">DEVICE DETAILS</span><span class="tile sun">${icon('ID')}</span><h2>Know what’s signed in</h2><p class="num">${m?1:0}<span>registered passkey</span></p><button class="link" data-tab="Devices">Review trusted devices →</button></div>
 <div class="card"><span class="tile sun">${icon('Vault')}</span><h2>Recovery code</h2><small>${extra.rec?'Set up. It opens your wallet if you forget your passphrase.':'Not set up. Without it, a forgotten passphrase can’t be recovered.'}</small><button class="${extra.rec?'soft':''}" id="code">${extra.rec?'Make a new code':'Create recovery code'}</button></div>
+<a class="card creator" href="https://www.abande.site" target="_blank" rel="noopener"><span class="tile"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg></span><span><b>Creator</b><small>www.abande.site</small></span></a>
 <div class="card"><b>What GoodGet can see</b><small>Only encrypted data leaves your phone. GoodGet can’t read your fingerprint, face or device PIN.</small></div>`}
 function devices(){const m=bioGet();return head('Trusted devices','See what can unlock this wallet.')+(m?`<div class="card file"><span class="tile">${icon('ID')}</span><div><b>${esc(m.label||'This phone')}</b> <span class="tag on">Trusted</span><small>Added ${new Date(m.created||m.at).toLocaleDateString('en-PH')}</small><button class="x" id="enroll">Remove</button></div></div>`:none('No trusted device yet.')+'<button data-tab="Security">Set up passkey</button>')}
 const catList=()=>D.cats||cats,srcList=()=>D.srcs||sources,clean=t=>String(t||'').replace(/[<>"'&]/g,'').trim().slice(0,20);
@@ -525,11 +549,41 @@ function reports(){
  <div class="card"><h2>Where it came from</h2>${pie(group(c.t.filter(x=>x.type==='Income')),'In')}</div>
  ${budgetPie()}<h2>Entries</h2>${[...c.t].reverse().map(entry).join('')||none('No money moved in this period.')}`;
 }
+/* Confirm before anything is deleted */
+let pending=null;
+function ask(title,text,go){pending=go;const C=document.getElementById('confirm');C.hidden=false;C.innerHTML=`<div role="alertdialog" aria-label="${esc(title)}"><h2>${esc(title)}</h2><p>${esc(text)}</p><div class="pair"><button class="soft" data-no>Cancel</button><button class="danger" data-yes>Delete</button></div></div>`}
+function answer(e){const b=e.target.closest('button'),C=e.currentTarget;if(!b&&e.target!==C)return;const go=pending;pending=null;C.hidden=true;C.innerHTML='';if(b&&'yes' in b.dataset&&D&&go)go()}
+function askItem(id){const v=D.vault.find(x=>x.id===id);ask(`Delete ${v.name}?`,'This can’t be undone.',()=>{closeView();shut();removeItem(id)})}
+const acts=id=>`<span class="acts"><button class="link" data-editv="${id}">Edit</button><button class="x" data-delv="${id}">Delete</button></span>`;
+function editItem(id){const v=D.vault.find(x=>x.id===id),hid=`<input type="hidden" name="id" value="${id}">`,val=x=>`value="${esc(x||'')}"`;closeView();
+ if(v.file)return sheet('Rename file',hid+inp('name','File name','text','required maxlength="100" '+val(v.name.replace(/\.[^.]+$/,''))),'rename','Save changes');
+ if(v.kind!=='ID'&&v.kind!=='Bank card')return sheet('Edit',hid+inp('name','Title','text','required '+val(v.name))+inp('user','Username','text',val(v.user))+inp('pass','Password or note','text',val(v.pass)),'relogin','Save changes');
+ sheet('Edit '+(v.kind==='ID'?'ID':'card'),hid+inp('name','Type','text','required '+val(v.name))+inp('user','Name on it','text',val(v.user))+inp('pass','Number','text',val(v.pass))+`<small>Birth date</small>${inp('birth','Birth date','date',val(v.birth))}<small>Expiry date</small>${inp('expiry','Expiry date','date',val(v.expiry))}<small>New front photo (leave empty to keep)</small>${inp('front','Front photo','file','accept="image/*"')}<small>New back photo (leave empty to keep)</small>${inp('back','Back photo','file','accept="image/*"')}`,'reid','Save changes')}
+async function saveEdit(f,kind){
+ const id=f.elements.id.value,o={},data=D;
+ try{for(const k of ['name','user','pass','birth','expiry'])if(f.elements[k])o[k]=f.elements[k].value.trim();
+  for(const k of ['front','back']){const p=f.elements[k]?.files[0];if(p)o[k]=await shrink(p)}}catch(e){return alertMsg('That photo couldn’t be read. Try a JPG or PNG.')}
+ if(D!==data||!o.name)return;
+ return commit(()=>{const v=D.vault.find(x=>x.id===id);if(kind==='rename'){const ext=(v.file.name.match(/\.[^.]+$/)||[''])[0];o.name+=ext;v.file.name=o.name}Object.assign(v,o)});
+}
+/* Two halves of the app: files and budget */
+let mode=localStorage.getItem('goodget-mode')==='budget'?'budget':'files';
+const BUDGET=['Money','Reports','Trail','Budget','Bills','Cash'],FILES=['Vault','Files','Ids','Devices'];
+const modeBar=()=>`<div class="modes" role="tablist">${[['files','Files','Document'],['budget','Budget','Budget']].map(m=>`<button role="tab" aria-selected="${mode===m[0]}" class="${mode===m[0]?'on':''}" data-mode="${m[0]}">${icon(m[2])}${m[1]}</button>`).join('')}</div>`;
+const goHome=()=>{tab=mode==='budget'?'Cash':'Vault';shut();render();scrollTo(0,0)};
+function cashHome(){const day=buckets0(),total=peso(D.acct.reduce((a,x)=>a+worth(x,today()),0)),due=soon().length;
+ return `<div class="card hero"><small>Money in your wallet</small><b>${total}</b><small>${due} bills due soon</small></div>
+ <button class="flow" data-tab="Reports"><span><small>In today</small><b class="in">${peso(day.in)}</b></span><span><small>Out today</small><b class="out">${peso(day.out)}</b></span><span aria-hidden="true">›</span></button>
+ <div class="quickadd"><button data-open="Expense">${icon('plus')} Expense</button><button class="soft" data-open="Income">${icon('plus')} Income</button></div>
+ <div class="tiles">${[['Money','Accounts','Money'],['Budget','Budget','Budget'],['Reports','Reports','Chart'],['Trail','Money trail','Home'],['Bills','Bills','Bills']].map(x=>`<button class="soft" data-tab="${x[0]}">${icon(x[2])}<span>${x[1]}</span></button>`).join('')}</div>
+ ${D.acct.map(a=>`<div class="note"><span>${esc(a.name)}</span><b>${peso(worth(a,today()))}</b></div>`).join('')}`}
 function render(){
  const now=today(),sum=(a,d)=>D.acct.reduce((n,x)=>n+x.bal,0)+a.reduce((n,t)=>n+net(t),0),mt=D.tx.filter(t=>t.date.startsWith(month));
  const bud=D.budget.filter(b=>b.month===month);
  let h='';
  if(tab==='Reports')h=reports();
+ if(tab==='Ids')h=idSections();
+ if(tab==='Cash')h=cashHome();
  if(tab==='Vault')h=home();
  if(tab==='Files')h=files();
  if(tab==='Security')h=security();
@@ -547,7 +601,7 @@ function render(){
  if(tab==='Money')h=`<div class="card hero">Total across accounts<b>${peso(D.acct.reduce((n,a)=>n+worth(a,now),0))}</b>Investments: ${peso(D.acct.filter(a=>a.kind==='Investment').reduce((n,a)=>n+worth(a,now),0))}</div><div class="row">${add('acct','Account')}${add('move','Move money')}</div><p></p>`
   +D.acct.map(a=>`<div class="card"><div class="row"><div>${esc(a.name)}<small>${a.kind}</small></div><b>${peso(worth(a,now))}</b></div><div class="row"><button data-open="set" data-ref="${a.id}">Update balance</button>${del('acct',a.id)}</div></div>`).join('')
   +`<h2>Savings goals</h2><small>Goals mark money you’re setting aside. They don’t move it between accounts.</small>${add('goal','New goal')}<p></p>`+D.goal.map(g=>`<div class="card"><div class="row">${esc(g.name)}${del('goal',g.id)}</div><progress max="${g.amt}" value="${g.saved}"></progress><small>${peso(g.saved)} of ${peso(g.amt)}</small><form data-save="${g.id}">${inp('n','Add savings (negative to take out)','number','required step="0.01"')}<button>Update goal</button></form></div>`).join('');
- A.innerHTML=`<header><button data-menu aria-label="Menu">${icon('menu')}</button><img class="wordmark" src="${LOGO}" alt="GoodGet"><button class="av" data-tab="Security" aria-label="Account">${initial()}</button></header>${['Vault','Files','Security','Devices'].includes(tab)?'':head(title(tab))}<p id="msg" role="status"></p><div class="${tab!==A.dataset.t?'view':''}">${h}</div><footer>GoodGet. Kung may budget, may GoodGet<br>Made for your things, not for tracking you.</footer>`;
+ A.innerHTML=`<header><button data-menu aria-label="Menu">${icon('menu')}</button><button class="home" data-home aria-label="Go to home"><img class="wordmark" src="${LOGO}" alt="GoodGet"></button><button class="av" data-tab="Security" aria-label="Account">${initial()}</button></header>${(BUDGET.includes(tab)?mode='budget':FILES.includes(tab)?mode='files':0,localStorage.setItem('goodget-mode',mode),modeBar())}${['Vault','Files','Security','Devices','Cash'].includes(tab)?'':head(title(tab))}<p id="msg" role="status"></p><div class="${tab!==A.dataset.t?'view':''}">${h}</div><footer>GoodGet. Kung may budget, may GoodGet<br>Made for your things, not for tracking you.</footer>`;
  A.dataset.t=tab;
 }
 async function shrink(f){
@@ -567,6 +621,7 @@ async function submit(e){
  if(kind==='done')return shut();
  if(!D)return;
  if(kind==='id')return addId(f);
+ if(kind==='reid'||kind==='rename'||kind==='relogin')return saveEdit(f,kind);
  if(f.dataset.save){const n=+f.n.value;return commit(()=>{const g=D.goal.find(g=>g.id===f.dataset.save);g.saved=Math.max(0,g.saved+n)})}
  const l=f.dataset.add,o=Object.fromEntries(new FormData(f));o.id=crypto.randomUUID();
  if(l==='edit'){const t=D.tx.find(x=>x.id===f.elements.id.value);delete o.id;const c=clean(o.newcat);delete o.newcat;if(c)o.cat=c;o.amt=+o.amt;
@@ -613,6 +668,10 @@ function click(e){
  if(!D)return;
  if(b.id==='code')return newCode();
  if('show' in d)return showInfo(b);
+ if('home' in d)return goHome();
+ if(d.mode){mode=d.mode;return goHome()}
+ if(d.editv)return editItem(d.editv);
+ if(d.delv)return askItem(d.delv);
  if(d.per){per=d.per;sel=null;return render()}
  if(d.sel){sel=+d.sel;return render()}
  if(d.edit)return editSheet(d.edit);
@@ -621,6 +680,8 @@ function click(e){
  if(b.id==='ask')return toggleAsk(b);
  if('wallet' in d){opened=!opened;return render()}
  if(b.id==='addid')return idForm();
+ if(d.addId)return idForm(d.addId);
+ if(d.go)return b.closest('.pocket').querySelector(`[data-id-view="${d.go}"]`).closest('.idwrap').scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
  if(d.idView)return flip(b);
  if(d.full)return viewId(d.full);
  if(d.preview)return preview(d.preview);
@@ -640,8 +701,8 @@ function click(e){
  else if(d.l){
   if(d.l==='acct'&&D.tx.some(t=>t.acct===d.id||t.to===d.id))return alertMsg('This account has entries. Delete those first.');
   if(b.textContent==='Delete'){b.textContent='Tap again to delete';return}
-  const drop=()=>commit(()=>D[d.l]=D[d.l].filter(x=>x.id!==d.id)),file=d.l==='vault'&&D.vault.find(v=>v.id===d.id)?.file;
-  if(file?.path)signedIn().then(async ok=>{if(ok){await erase(file.path);await drop()}}).catch(x=>alertMsg(x.message));else drop();
+  if(d.l==='vault')return askItem(d.id);
+  ask('Delete this?','This can’t be undone.',()=>commit(()=>D[d.l]=D[d.l].filter(x=>x.id!==d.id)));
  }
 }
 const M=document.getElementById('side');M.addEventListener('click',e=>{if(e.target===M)shut();else click(e)});
@@ -650,7 +711,8 @@ A.addEventListener('input',e=>{if(e.target.id==='find'){const q=e.target.value.t
 A.addEventListener('change',async e=>{if(e.target.id==='up'){const list=[...e.target.files];try{if(list.length&&await signedIn())await uploadMany(list)}catch(x){alertMsg(x.message)}}});
 document.getElementById('viewer').addEventListener('click',viewClick);
 ['click','touchstart','scroll'].forEach(t=>document.getElementById('viewer').addEventListener(t,()=>poke(),{passive:true,capture:true}));
-const layers=['side','sheet','viewer'].map(i=>document.getElementById(i)),still=new MutationObserver(()=>document.documentElement.classList.toggle('stop',layers.some(l=>!l.hidden)));
+document.getElementById('confirm').addEventListener('click',answer);
+const layers=['side','sheet','viewer','confirm'].map(i=>document.getElementById(i)),still=new MutationObserver(()=>document.documentElement.classList.toggle('stop',layers.some(l=>!l.hidden)));
 layers.forEach(l=>still.observe(l,{attributes:true,attributeFilter:['hidden']}));
 [A,S].forEach(n=>{n.addEventListener('submit',submit);n.addEventListener('click',click)});
 A.addEventListener('change',e=>{const id=e.target.dataset.tick;if(id)commit(()=>{const x=D.list.find(x=>x.id===id);x.done=e.target.checked})});
