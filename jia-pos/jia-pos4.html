@@ -785,7 +785,7 @@ async function forgotNext(){let id=$('f1').value.trim().toLowerCase();if(!id)ret
 function stop(){unsub.forEach(f=>f());unsub=[]}
 auth.onAuthStateChanged(async user=>{
  if(user&&SIGNUP)return;
- if(!user){stop();npStop();U=null;$('cf').classList.add('hide');$('cp').classList.add('hide');chatOpen=false;$('shell').classList.add('hide');$('login').classList.remove('hide');return}
+ if(!user){loadHide();stop();npStop();U=null;$('cf').classList.add('hide');$('cp').classList.add('hide');chatOpen=false;$('shell').classList.add('hide');$('login').classList.remove('hide');return}
  try{
   let p=null,why='P3';const ad=await db.collection('admins').doc(user.email).get();
   if(ad.exists){
@@ -801,6 +801,28 @@ auth.onAuthStateChanged(async user=>{
   U={...p,name:p.name||p.email,email:user.email};start();tgAuto();setTimeout(()=>{try{pickSend()}catch(e){console.warn(e)}},3500)
  }catch(e){if(!navigator.onLine||e.code==='unavailable'){$('lerr').textContent='You are offline. Connect to the internet to sign in.';return}console.error('Sign-in profile check failed:',e.code,e.message);$('lerr').textContent=fmsg(e)+' (P1)';await auth.signOut()}
 });
+/* Loading screen: nothing is shown until the real data is in, so the plan never flashes "Free". */
+let LOADT=0;
+function loadHide(){clearTimeout(LOADT);const e=$('loadv');if(e)e.remove()}
+function loadGate(){
+ loadHide();const el=document.createElement('div');el.id='loadv';el.setAttribute('role','status');
+ el.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;text-align:center;padding:24px;background:var(--bg,Canvas);color:var(--ink,CanvasText)';
+ el.innerHTML='<div style="width:38px;height:38px;border:4px solid rgba(128,128,128,.3);border-top-color:currentColor;border-radius:50%"></div><div id="loadt">Loading your account…</div>';
+ document.body.appendChild(el);el.firstChild.animate([{transform:'rotate(0)'},{transform:'rotate(360deg)'}],{duration:800,iterations:Infinity});
+ const q=n=>db.collection(n).where('adminEmail','==',me()),
+  refs={owner:db.collection('admins').doc(me()),products:q('products'),businesses:q('businesses'),staff:q('staff'),sales:q('sales')},wait=new Set(Object.keys(refs));
+ let done=false,hasOwner=false;
+ const open=()=>{if(done)return;
+  if(!hasOwner){const t=$('loadt');if(t)t.textContent=navigator.onLine?'Still loading. Please check your connection…':'You are offline and nothing is saved on this device yet. Connect to the internet once.';return}
+  done=true;loadHide();premSync();render()};
+ const got=k=>{wait.delete(k);if(!wait.size)open()};
+ for(const [k,r] of Object.entries(refs))unsub.push(r.onSnapshot({includeMetadataChanges:true},s=>{
+  if(k==='owner'&&s.exists){OW=s.data()||{};hasOwner=true}
+  /* online: wait for the server copy. Offline: use what was loaded before. */
+  if(!s.metadata.fromCache||!navigator.onLine)got(k);if(done)return;if(!wait.size)open()},()=>got(k)));
+ /* weak connection: after 8 seconds show the saved copy */
+ LOADT=setTimeout(open,8000);
+}
 function start(){
  $('login').classList.add('hide');$('shell').classList.remove('hide');stop();
  boot=false;AD={};OW={};PREMLAST=null;M0=[];MC=[];M=[];QU=[];NTS=[];PQC=null;SEEN.o=0;SEEN.n=0;SEEN.m=0;SEEN.mc=0;HOL=[];SL=[];PAYOUTS=[];MYPO=null;PAYSET=null;PAYDED=null;HM=-1;
@@ -864,6 +886,7 @@ function start(){
  unsub.push((isMgr()?col('expenses').where('adminEmail','==',me()):col('expenses').where('adminEmail','==',me()).where('by','==',U.email)).onSnapshot(s=>{EX=mk(s).sort((a,b)=>b.tsMs-a.tsMs);upd('exp','rep')},er));
  if(isAd()||(U.business&&U.chatEnabled!==false))$('cf').classList.remove('hide');chatRefresh();
  startPresence();
+ loadGate();
  render();npStart();setTimeout(syncOB,1500)
 }
 function tabs(){const t=[['reg','cart','Register'],['desk','bell','Customer desk'],['fin','receipt',isMgr()?'Sales & finance':'Sales & expenses']];
