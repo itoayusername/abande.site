@@ -211,6 +211,7 @@ textarea{font:inherit;width:100%;padding:12px;margin-top:8px;border-radius:10px;
 #force,#blocked2{position:fixed;inset:0;z-index:28;background:#101a30ee;display:flex;align-items:center;justify-content:center;padding:20px}#blocked2{z-index:29}
 #force .card,#blocked2 .card{width:100%;max-width:420px;margin:0}.alog{margin:10px 0}.alog small{display:block}
 .wnav{margin:0 0 12px}.wnav button{flex:1;min-width:0;font-size:13px;padding-left:4px;padding-right:4px}.modes.wnav{display:flex}
+.rc{display:flex;gap:6px;align-items:center}.rc .rn{flex:2;min-width:0}.rc .ra{flex:1;min-width:0}.rc button{width:auto}.over{color:#c22f3d;font-weight:700}
 </style>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
@@ -624,7 +625,7 @@ const BUDGET=['Money','Reports','Trail','Budget','Bills','Cash','Notes'],FILES=[
 const modeBar=()=>`<div class="modes" role="tablist">${[['files','Files','Document'],['budget','Budget','Budget']].map(m=>`<button role="tab" aria-selected="${mode===m[0]}" class="${mode===m[0]?'on':''}" data-mode="${m[0]}">${icon(m[2])}${m[1]}</button>`).join('')}</div>`;
 const goHome=()=>{mode='files';tab='Vault';shut();render();scrollTo(0,0)};
 function cashHome(){const day=buckets0(),total=peso(D.acct.reduce((a,x)=>a+worth(x,today()),0)),due=soon().length;
- return notes().filter(isDue).map(noteCard).join('')+`<div class="card hero"><small>Money in your wallet</small><b>${total}</b><small>${due} bills due soon</small></div>
+ return '<button class="soft mbtn" data-receipt>Upload receipt</button><button class="soft mbtn" data-calc>Shopping calculator</button>'+notes().filter(isDue).map(noteCard).join('')+`<div class="card hero"><small>Money in your wallet</small><b>${total}</b><small>${due} bills due soon</small></div>
  <button class="flow" data-tab="Reports"><span><small>In today</small><b class="in">${peso(day.in)}</b></span><span><small>Out today</small><b class="out">${peso(day.out)}</b></span><span aria-hidden="true">›</span></button>
  <div class="quickadd"><button data-open="Expense">${icon('plus')} Expense</button><button class="soft" data-open="Income">${icon('plus')} Income</button></div>
  <div class="tiles">${[['Money','Accounts','Money'],['Budget','Budget','Budget'],['Reports','Reports','Chart'],['Trail','Money trail','Home'],['Bills','Bills','Bills'],['Notes','Notes','Document']].map(x=>`<button class="soft" data-tab="${x[0]}">${icon(x[2])}<span>${x[1]}</span></button>`).join('')}</div>
@@ -649,7 +650,7 @@ function render(){
   +add('plan','Suggest a budget')+add('budget','Set my own')+'<h2>Limits</h2>'+group(mt.filter(t=>t.type==='Expense'&&!bud.some(b=>b.cat===t.cat))).map(([c,v])=>`<div class="card row"><span>${esc(c)}<small>No limit set</small></span><b>${peso(v)}</b></div>`).join('')
   +(bud.map(b=>{const u=total(mt.filter(t=>t.type==='Expense'&&t.cat===b.cat));return `<div class="card"><div class="row">${b.cat}${del('budget',b.id)}</div><progress max="${b.amt}" value="${u}"></progress><small>${peso(u)} of ${peso(b.amt)}. ${u>b.amt?'Over by '+peso(u-b.amt):peso(b.amt-u)+' left'}</small></div>`}).join('')||none('No limits for this month yet.'));
  if(tab==='Bills'){const tick=D.list.filter(x=>x.done);h=`<h2>Bill and expense reminders</h2>${add('bill','New reminder')}<p></p>`+([...D.bill].sort((a,b)=>a.date.localeCompare(b.date)).map(due).join('')||none('No reminders yet.'))
-  +`<h2>Grocery list</h2>${add('item','Add item')}<button class="soft" data-scanitem>Scan QR or barcode</button><p></p>`+D.list.map(x=>`<div class="card row"><label class="ico"><input type="checkbox" style="width:22px;height:22px;margin:0" data-tick="${x.id}" ${x.done?'checked':''}>${esc(x.name)}</label><div>${peso(x.amt)}${del('list',x.id)}</div></div>`).join('')
+  +`<h2>Grocery list</h2>${add('item','Add item')}<button class="soft" data-calc>Calculator</button><button class="soft" data-receipt>Upload receipt</button><p></p>`+D.list.map(x=>`<div class="card row"><label class="ico"><input type="checkbox" style="width:22px;height:22px;margin:0" data-tick="${x.id}" ${x.done?'checked':''}>${esc(x.name)}</label><div>${peso(x.amt)}${del('list',x.id)}</div></div>`).join('')
   +`<small>Estimated total: ${peso(total(D.list))}</small>${tick.length?`<button data-open="shop">Record ${tick.length} ticked as bought</button>`:''}`}
  if(tab==='Money')h=`<div class="card hero">Total across accounts<b>${peso(D.acct.reduce((n,a)=>n+worth(a,now),0))}</b>Investments: ${peso(D.acct.filter(a=>a.kind==='Investment').reduce((n,a)=>n+worth(a,now),0))}</div><div class="row">${add('acct','Account')}${add('move','Move money')}</div><p></p>`
   +D.acct.map(a=>`<div class="card"><div class="row"><div>${esc(a.name)}<small>${a.kind}</small></div><b>${peso(worth(a,now))}</b></div><div class="row"><button data-open="set" data-ref="${a.id}">Update balance</button>${del('acct',a.id)}</div></div>`).join('')
@@ -823,10 +824,6 @@ const noteSheet=id=>{const n=notes().find(x=>x.id===id)||{};sheet(id?'Note':'New
 A.addEventListener('input',e=>{if(e.target.id==='nq'){const q=e.target.value.toLowerCase();A.querySelectorAll('[data-q]').forEach(c=>c.hidden=!c.dataset.q.includes(q))}});
 const told=new Set();setInterval(()=>{if(D)notes().filter(isDue).forEach(n=>{if(!told.has(n.id)&&S.hidden){told.add(n.id);noteSheet(n.id)}})},20000);
 
-/* Grocery scanner */
-let cam;const close0=closeView;closeView=()=>{const c=cam;cam=null;c?.stop().then(()=>c.clear()).catch(()=>{});close0()};
-async function scanItem(){const box=view('Scan an item');try{await lib('html5-qrcode/2.3.8/html5-qrcode.min.js');if(!box.isConnected)return;box.innerHTML='<div id="reader"></div><p>Point the camera at a QR code or barcode.</p>';const c=new Html5Qrcode('reader');await c.start({facingMode:'environment'},{fps:10,qrbox:220},code=>{if(cam!==c)return;closeView();const k=D.codes?.[code];open('item');const f=S.querySelector('form');f.elements.name.value=k?k.name:/^\d+$|^https?:/.test(code)?'':code.slice(0,60);f.elements.amt.value=k?k.amt:'';f.dataset.code=code});cam=c;if(!box.isConnected)closeView()}catch(e){box.innerHTML='<p>The camera couldn’t start. Allow camera access and check your connection.</p>'}}
-
 /* Merge or separate */
 const choose=(title,text)=>new Promise(y=>{const o=document.createElement('div');o.id='choose';o.innerHTML=`<div class="card" role="dialog"><h2>${esc(title)}</h2><small>${esc(text)}</small><button data-c="merge">Merge</button><button class="soft" data-c="sep">Keep separate</button><button class="link" data-c="">Cancel</button></div>`;o.onclick=e=>{const b=e.target.closest('button');if(b){o.remove();y(b.dataset.c)}};document.body.append(o)});
 const same=(a,b)=>String(a).trim().toLowerCase()===String(b).trim().toLowerCase();
@@ -834,7 +831,6 @@ const numbered=(n,list)=>{let i=2;while(list.some(x=>same(x,n+' '+i)))i++;return
 document.addEventListener('submit',async e=>{const f=e.target,l=f.dataset.add;if(!D||f.parentNode.parentNode!==S)return;
  const stop=()=>{e.preventDefault();e.stopPropagation()},el=f.elements;
  if(l==='note'){stop();const o={id:el.id.value||crypto.randomUUID(),title:el.title.value,text:el.text.value,remind:el.remind.value,done:!!el.done?.checked};told.delete(o.id);return commit(()=>D.notes=[...notes().filter(n=>n.id!==o.id),o])}
- if(l==='list'&&f.dataset.code&&el.name.value)(D.codes||={})[f.dataset.code]={name:el.name.value,amt:+el.amt.value};
  if(f.dataset.ok){delete f.dataset.ok;return}
  const inc=l==='income'||(l==='tx'&&f.parentNode.ariaLabel.includes('received')),list=inc?srcList():catList(),typed=el.newcat?clean(el.newcat.value):'',hit=typed&&list.find(x=>same(x,typed));
  const cat=hit||typed||el.cat?.value;
@@ -846,7 +842,7 @@ document.addEventListener('submit',async e=>{const f=e.target,l=f.dataset.add;if
  else{if(old&&(l==='income'||l==='list'))return commit(()=>old.amt+=+el.amt.value);if(old)el.amt.value=old.amt+ +el.amt.value;if(el.newcat)el.newcat.value=what;if(l==='cat'){shut();return}}
  f.dataset.ok=1;f.requestSubmit()},true);
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!D)return;const d=b.dataset;
- if('note' in d)noteSheet(d.note);if(d.rmnote)ask('Delete this note?','This can’t be undone.',()=>commit(()=>D.notes=notes().filter(n=>n.id!==d.rmnote)));if('scanitem' in d)scanItem()});
+ if('note' in d)noteSheet(d.note);if(d.rmnote)ask('Delete this note?','This can’t be undone.',()=>commit(()=>D.notes=notes().filter(n=>n.id!==d.rmnote)))});
 
 /* Terms */
 if(!localStorage.getItem('goodget-terms')){const t=document.createElement('div');t.id='terms';t.innerHTML=`<div class="card" role="dialog" aria-label="Terms"><h2>Terms and conditions</h2>
@@ -992,6 +988,49 @@ document.addEventListener('submit',async e=>{const f=e.target;if(!D||f.dataset.a
 document.addEventListener('click',e=>{const b=e.target.closest('[data-wsec],[data-newdoc]');if(!b||!D)return;if('newdoc' in b.dataset)return docSheet();
  if(b.dataset.wsec==='budget'){mode='budget';tab='Cash';render();scrollTo(0,0)}else{wsec=b.dataset.wsec;render()}});
 mode='files';tab='Vault';
+/* === Receipt reader and shopping calculator === */
+function parseReceipt(text){
+ const skip=/total|change|cash|tender|vat|tax|amount|balance|discount|exempt|zero.?rated|gcash|card|points|tin\b|invoice|receipt|date|qty|\bno\b[.:#]/i,items=[];let sum=0;
+ for(const line of text.split('\n')){const m=line.trim().match(/^(.*?)[\s₱P=:]*(\d{1,3}(?:,\d{3})+|\d+)[.,]\s?(\d{2})\s*[A-Z*]?$/);if(!m)continue;
+  const v=+(m[2].replace(/,/g,'')+'.'+m[3]),name=m[1].replace(/[^\p{L}\p{N} .%&/-]/gu,'').trim();
+  if(/(grand\s*total|total|amount\s*due)/i.test(line)&&!/sub|vat|tax|item|qty|discount|saving/i.test(line))sum=Math.max(sum,v);
+  else if(!skip.test(line)&&/\p{L}{2}/u.test(name)&&v>0)items.push({name:name.slice(0,40),amt:v})}
+ return{items,total:sum}}
+const rcRow=(x={name:'',amt:''})=>`<div class="rc"><input class="rn" placeholder="Item" aria-label="Item" value="${esc(x.name)}"><input class="ra" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00" aria-label="Amount" value="${x.amt}"><button type="button" class="x" data-rcdel aria-label="Remove">×</button></div>`;
+const rcSum=()=>{const f=document.querySelector('[data-add=receipt]');if(f)f.querySelector('#rcsum').textContent=peso([...f.querySelectorAll('.ra')].reduce((a,i)=>a+(+i.value||0),0))};
+function review(items,total,fromBasket){
+ if(!D.acct.length){open('acct');return alertMsg('Add an account first, then upload the receipt again.')}
+ sheet('Check before saving',`<small>${items.length?'Fix anything that was read wrongly.':'No items could be read. Add them below, or try a clearer photo.'}${total?` Receipt total found: <b>${peso(total)}</b>.`:''}</small><div id="rcrows">${(items.length?items:[{name:'Receipt total',amt:total||''}]).map(rcRow).join('')}</div><button type="button" class="soft" data-rcadd>Add a line</button><p><b>Total: <span id="rcsum"></span></b></p><small>Type of expense</small>${catField(catList(),'Food').replace('name="newcat"','name="rcat"')}${pick('acct','Paid from')}${date()}<label><input type="checkbox" name="one" style="width:auto"> Save as one total only</label>${fromBasket?'<input type="hidden" name="basket" value="1">':''}`,'receipt','Save expense');rcSum()}
+const loadOcr=()=>window.Tesseract?Promise.resolve():new Promise((y,n)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=y;s.onerror=()=>{s.remove();n()};document.head.append(s)});
+function pickReceipt(){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>i.files[0]&&readReceipt(i.files[0]);i.click()}
+async function readReceipt(file){
+ busy('Preparing the receipt reader…');let w;
+ try{const bm=await createImageBitmap(file),k=Math.min(2,1800/bm.width,3000/bm.height),c=document.createElement('canvas');c.width=bm.width*k;c.height=bm.height*k;const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.4)';x.drawImage(bm,0,0,c.width,c.height);
+  await loadOcr();w=await Tesseract.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text')busy(`Reading receipt… ${Math.round(m.progress*100)}%`)}});
+  const{data}=await w.recognize(c),r=parseReceipt(data.text);if(D)review(r.items,r.total)}
+ catch(e){if(D){review([],0);alertMsg('The receipt couldn’t be read. Check your internet, or type the items.')}}
+ finally{w?.terminate();unbusy()}}
+function calc(){
+ const b=D.basket||[],t=b.reduce((a,x)=>a+x.amt*x.qty,0),lim=D.limit||0;
+ sheet('Shopping calculator',`<div class="card hero"><small>Basket total</small><h2>${peso(t)}</h2>${lim?`<small class="${t>lim?'over':''}">${t>lim?'Over your limit by '+peso(t-lim):peso(lim-t)+' left of '+peso(lim)}</small>`:''}</div>${inp('name','Item (optional)','text','')}${amt('Price')}${inp('qty','Quantity','number','value="1" min="1" step="1" inputmode="numeric"')}${b.map((x,i)=>`<div class="row"><span>${esc(x.name)} × ${x.qty}</span><span>${peso(x.amt*x.qty)} <button type="button" class="x" data-cdel="${i}" aria-label="Remove">×</button></span></div>`).join('')}<small>Spending limit</small><input id="lim" type="number" min="0" inputmode="decimal" placeholder="Optional limit" aria-label="Spending limit" value="${lim||''}">${b.length?'<button type="button" class="soft" data-cpay>Record as expense</button><button type="button" class="link" data-cclear>Clear basket</button>':''}`,'calc','Add to basket')}
+const keep=async()=>{if(await save())calc()};
+document.addEventListener('submit',e=>{const f=e.target,l=f.dataset.add;if(!D||(l!=='calc'&&l!=='receipt'))return;e.preventDefault();e.stopPropagation();const el=f.elements;
+ if(l==='calc'){(D.basket||=[]).push({name:el.name.value.trim()||'Item '+((D.basket?.length||0)+1),amt:+el.amt.value,qty:+el.qty.value||1});return keep()}
+ let rows=[...f.querySelectorAll('.rc')].map(r=>({name:r.querySelector('.rn').value.trim()||'Receipt item',amt:+r.querySelector('.ra').value})).filter(x=>x.amt>0);
+ if(!rows.length)return alertMsg('Enter at least one amount.');
+ const typed=clean(el.rcat.value),cat=catList().find(c=>c.toLowerCase()===typed.toLowerCase())||typed||el.cat.value;
+ if(el.one.checked)rows=[{name:cat+' receipt',amt:Math.round(rows.reduce((a,x)=>a+x.amt,0)*100)/100}];
+ const acct=el.acct.value,day=el.date.value,done=!!el.basket;
+ commit(()=>{if(!catList().includes(cat))D.cats=[...catList(),cat];rows.forEach(x=>D.tx.push({id:crypto.randomUUID(),type:'Expense',cat,name:x.name,amt:x.amt,acct,date:day}));if(done)D.basket=[]})},true);
+document.addEventListener('input',e=>{if(e.target.classList.contains('ra'))rcSum()});
+document.addEventListener('change',e=>{if(e.target.id==='lim'&&D){D.limit=+e.target.value||0;keep()}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!D)return;const d=b.dataset;
+ if('receipt' in d)pickReceipt();if('calc' in d)calc();
+ if('rcadd' in d){document.getElementById('rcrows').insertAdjacentHTML('beforeend',rcRow());rcSum()}
+ if('rcdel' in d){b.parentNode.remove();rcSum()}
+ if(d.cdel){D.basket.splice(+d.cdel,1);keep()}
+ if('cclear' in d){D.basket=[];keep()}
+ if('cpay' in d)review(D.basket.map(x=>({name:x.qty>1?x.name+' x'+x.qty:x.name,amt:Math.round(x.amt*x.qty*100)/100})),0,true)});
 start();
 </script>
 </body>
