@@ -200,6 +200,16 @@ textarea{font:inherit;width:100%;padding:12px;margin-top:8px;border-radius:10px;
 @keyframes rise{from{opacity:0;transform:translateY(60px) scale(.94)}}
 #viewer .vbody>*{animation:rise .35s backwards ease-out}
 @media(prefers-reduced-motion:reduce){.stack .sc,.sc .turn,#viewer .vbody>*{animation:none;transition:none}}
+
+.sc .sface>img,.sc.front .sface>img{position:absolute;inset:0;width:100%;height:100%}.sc .sface:has(>img) b{display:none}
+.ft{width:44px;height:44px}
+#force,#blocked2{position:fixed;inset:0;z-index:28;background:#101a30ee;display:flex;align-items:center;justify-content:center;padding:20px}#blocked2{z-index:29}
+#force .card,#blocked2 .card{width:100%;max-width:420px;margin:0}.alog{margin:10px 0}.alog small{display:block}
+
+.sc .sface>img,.sc.front .sface>img{position:absolute;inset:0;width:100%;height:100%}.sc .sface:has(>img) b{display:none}
+.ft{width:44px;height:44px}
+#force,#blocked2{position:fixed;inset:0;z-index:28;background:#101a30ee;display:flex;align-items:center;justify-content:center;padding:20px}#blocked2{z-index:29}
+#force .card,#blocked2 .card{width:100%;max-width:420px;margin:0}.alog{margin:10px 0}.alog small{display:block}
 </style>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
@@ -925,6 +935,48 @@ document.addEventListener('click',async e=>{if(!e.target.closest('[data-recheck]
 A.addEventListener('pointermove',e=>{const f=drag?.querySelector('.front');if(!f||held||drag.children.length<2)return;const dy=e.clientY-hy;f.style.transition='none';f.style.transform=`translateY(${Math.max(-70,Math.min(70,dy*.6))}px) scale(1.02)`});
 ['pointerup','pointercancel'].forEach(n=>addEventListener(n,()=>A.querySelectorAll('.stack .sc').forEach(c=>{c.style.transition='';c.style.transform=''}),true));
 addEventListener('online',()=>watch());watch();
+/* === One active device, fight protection, activity log, admin lock === */
+const TEN=600000,ses=()=>box().doc('session'),act=()=>box().doc('activity'),lockDoc=()=>fire().db.collection('locks').doc(fire().auth.currentUser.uid);
+const signed=()=>window.firebase&&fire().auth.currentUser?.emailVerified;
+let mine=false,claiming=false,subs=[],myName=devName();
+function logIt(msg){if(!signed())return;const r=act();fire().db.runTransaction(async t=>{const l=(await t.get(r)).data()?.list||[];t.set(r,{list:[{t:Date.now(),dev:myName,msg},...l].slice(0,50)})}).catch(()=>{})}
+function panel(id,html){let o=document.getElementById(id);if(!o){o=document.createElement('div');o.id=id;document.body.append(o)}o.innerHTML=`<div class="card" role="dialog">${html}</div>`;return o}
+const confirmForce=name=>new Promise(y=>{const o=panel('force',`<h2>Already signed in</h2><p>${esc(name)} is using this account. Force it out and continue here?</p><button class="mbtn danger" data-y="1">Force it out</button><button class="soft mbtn" data-y="">Cancel and sign out here</button>`);o.onclick=e=>{const b=e.target.closest('[data-y]');if(b){o.remove();y(!!b.dataset.y)}}});
+const reverify=()=>new Promise(y=>{const o=panel('force',`<h2>Two devices are competing</h2><p>Enter your passphrase${bioGet()?', then scan your fingerprint':''}.</p><form><input type="password" required placeholder="Passphrase" aria-label="Passphrase"><button class="mbtn">Verify</button><button type="button" class="link">Cancel</button><p role="status"></p></form>`),f=o.querySelector('form');
+ o.querySelector('.link').onclick=()=>{o.remove();y(false)};
+ f.onsubmit=async e=>{e.preventDefault();const m=f.querySelector('p');m.textContent='Checking…';try{const s=await load();let k=await derive(f.querySelector('input').value);if(s.pw)k=await openKey(k,s.pw);await crypto.subtle.decrypt({name:'AES-GCM',iv:un(s.iv)},k,un(s.x));const b=bioGet();if(b)await prf(un(b.id),un(b.ps));o.remove();y(true)}catch(x){m.textContent='Verification failed. Try again.'}}});
+function freeze(on){
+ if(!on){localStorage.removeItem('goodget-held');document.getElementById('blocked2')?.remove();return}
+ localStorage.setItem('goodget-held','1');localStorage.removeItem(OPEN);forget();if(D)lockScreen();
+ panel('blocked2','<h2>Account locked</h2><p>Two devices kept forcing each other out. Both are locked until the admin unlocks your account.</p><p>Contact the GoodGet admin and give your account email.</p>')}
+async function claim(){
+ if(claiming||!D||!signed())return;claiming=true;
+ try{myName=(await phoneModel())||devName();
+  if(!subs.length)subs=[lockDoc().onSnapshot(s=>{if(!s.metadata.fromCache)freeze(!!s.data()?.locked)},()=>{}),
+   ses().onSnapshot(s=>{const d=s.data();if(mine&&d&&d.active!==DEV&&!s.metadata.hasPendingWrites){mine=false;localStorage.removeItem(OPEN);forget();lockScreen();panel('force',`<h2>You were signed out</h2><p>A new device signed in: <b>${esc(d.name)}</b>. If this wasn’t you, change your account password.</p><button class="mbtn" onclick="this.closest('#force').remove()">OK</button>`)}},()=>{})];
+  const d=(await ses().get({source:'server'})).data()||{};
+  if(d.active===DEV){mine=true;return}
+  const recent=(d.swaps||[]).filter(t=>Date.now()-t<TEN);
+  if(d.active){
+   if(!await confirmForce(d.name)){subs.forEach(u=>u());subs=[];await fire().auth.signOut();watching=null;return}
+   recent.push(Date.now());
+   if(recent.length>=2&&!await reverify()){lockScreen();return}
+  }
+  await ses().set({active:DEV,name:myName,swaps:recent});mine=true;logIt(d.active?'Signed in and forced out '+d.name:'Signed in');
+  if(recent.length>=4){await lockDoc().set({locked:true,email:fire().auth.currentUser.email,reason:'Two devices kept competing',at:Date.now()},{merge:true});freeze(true)}
+ }catch(e){}finally{claiming=false}
+}
+const render2=render;render=()=>{render2();claim();if(tab==='Security')showLog()};
+async function showLog(){if(!signed())return;try{const l=(await act().get()).data()?.list||[];document.getElementById('actlog')?.remove();if(D&&tab==='Security')A.insertAdjacentHTML('beforeend',`<div class="card" id="actlog"><h2 style="margin-top:0">Account activity</h2>${l.map(x=>`<p class="alog"><b>${esc(x.msg)}</b><small>${esc(x.dev)} · ${new Date(x.t).toLocaleString('en-PH')}</small></p>`).join('')||'<small>Nothing yet.</small>'}</div>`)}catch(e){}}
+const logged=(fn,msg)=>async(...a)=>{const r=await fn(...a);logIt(msg);return r};
+commit=logged(commit,'Updated wallet records');uploadMany=logged(uploadMany,'Uploaded files');restore=logged(restore,'Restored a backup');recover=logged(recover,'Reset the passphrase');
+document.addEventListener('submit',e=>{const f=e.target,l=f.closest('#lost');if(!l||!e.submitter?.value)return;const lost=e.submitter.value==='1',id=f.querySelector('[name=d]:checked')?.value,reason=f.reason.value.trim();if(!id||(lost&&(!reason||id===DEV)))return;
+ logIt(lost?'Reported a phone lost':'Unblocked a phone');lockDoc().set({email:fire().auth.currentUser.email,at:Date.now(),lost:{[id]:lost?{reason,contact:f.contact.value.trim()}:null}},{merge:true}).catch(()=>{})},true);
+if(localStorage.getItem('goodget-held'))freeze(true);
+
+/* File icons with a glyph per type */
+const GL={PDF:['#e5252a','#b11216','PDF'],DOC:['#2b7cd3','#103f91','W'],XLS:['#21a366','#0e5c2f','X'],PPT:['#ed6c47','#b7472a','P'],IMG:['#9b6bff','#5b2fc4','▲'],VID:['#ec4899','#9d174d','▶'],AUD:['#14b8c4','#0b6b73','♪'],ZIP:['#d4a017','#855f05','ZIP'],TXT:['#8b95b5','#4b5575','≡'],FILE:['#97a39e','#56615d','•']};
+fileIcon=name=>{const ext=String(name).split('.').pop().toLowerCase(),t=(KINDS.find(k=>k[0].test(ext))||[0,'FILE'])[1],[a,b,g]=GL[t];return `<svg class="ft" viewBox="0 0 48 48" aria-label="${t} file" style="stroke:none"><rect x="12" y="3" width="33" height="42" rx="5" style="fill:${a}"/><path d="M19 13h20M19 21h20M19 29h20M19 37h14" style="stroke:#fff8;stroke-width:2.5;fill:none"/><rect x="2" y="12" width="25" height="25" rx="5" style="fill:${b}"/><text x="14.5" y="30" text-anchor="middle" style="fill:#fff;font:800 ${g.length>1?9:15}px sans-serif">${g}</text></svg>`};
 start();
 </script>
 </body>
