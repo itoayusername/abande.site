@@ -479,7 +479,7 @@ function open(k){
  if(k==='plan'){if(!base())return open('source');sheet('Pick a starting plan',`<small>Based on ${peso(base())}. Needs, wants, then savings. Edit any amount before applying.</small>${chips('plan',Object.keys(plans))}<div id="amounts"></div>`,'plan','Use these amounts');fill('50/30/20')}
 }
 function fill(p){document.getElementById('amounts').innerHTML=Object.entries(split(plans[p])).map(([c,r])=>`<label class="row">${c}<input style="width:55%" name="${c}" type="number" min="0" step="0.01" value="${(base()*r).toFixed(2)}"></label>`).join('')}
-const MENU={'Files':[['Vault','My vault','Vault'],['Ids','IDs and cards','ID'],['Files','All files','Document']],'Budget':[['Cash','Budget home','Home'],['Reports','Reports','Chart'],['Trail','Money trail','Home'],['Budget','Budget','Budget'],['Bills','Bills and grocery','Bills'],['Money','Accounts and savings','Money'],['Notes','Notes','Document'],['Goals','Savings goals','Money']],'Account':[['Devices','Trusted devices','ID'],['Security','Security','Account']]};
+const MENU={'Files':[['Vault','My vault','Vault'],['Ids','IDs and cards','ID'],['Files','All files','Document']],'Budget':[['Cash','Budget home','Home'],['Reports','Reports','Chart'],['Trail','Money trail','Home'],['Budget','Budget','Budget'],['Bills','Bills and grocery','Bills'],['Money','Accounts and savings','Money'],['Notes','Notes','Document'],['Goals','Savings goals','Money'],['Debts','Debts and loans','Bills']],'Account':[['Devices','Trusted devices','ID'],['Security','Security','Account']]};
 const title=t=>Object.values(MENU).flat().find(x=>x[0]===t)[1];
 const me=()=>D.name||'';
 const initial=()=>(me()[0]||'G').toUpperCase();
@@ -642,7 +642,7 @@ async function saveEdit(f,kind){
 }
 /* Two halves of the app: files and budget */
 let mode=localStorage.getItem('goodget-mode')==='budget'?'budget':'files';
-const BUDGET=['Money','Reports','Trail','Budget','Bills','Cash','Notes','Goals'],FILES=['Vault','Files','Ids','Devices'];
+const BUDGET=['Money','Reports','Trail','Budget','Bills','Cash','Notes','Goals','Debts'],FILES=['Vault','Files','Ids','Devices'];
 const modeBar=()=>`<div class="modes" role="tablist">${[['files','Files','Document'],['budget','Budget','Budget']].map(m=>`<button role="tab" aria-selected="${mode===m[0]}" class="${mode===m[0]?'on':''}" data-mode="${m[0]}">${icon(m[2])}${m[1]}</button>`).join('')}</div>`;
 const goHome=()=>{mode='files';tab='Vault';shut();render();scrollTo(0,0)};
 function cashHome(){const day=buckets0(),total=peso(D.acct.reduce((a,x)=>a+worth(x,today()),0)),due=soon().length;
@@ -650,8 +650,8 @@ function cashHome(){const day=buckets0(),total=peso(D.acct.reduce((a,x)=>a+worth
  <button class="flow" data-tab="Reports"><span><small>In today</small><b class="in">${peso(day.in)}</b></span><span><small>Out today</small><b class="out">${peso(day.out)}</b></span><span aria-hidden="true">›</span></button>
  <div class="quickadd"><button data-open="Expense">${icon('plus')} Expense</button><button class="soft" data-open="Income">${icon('plus')} Income</button></div>
  <div class="quickadd"><button class="soft" data-receipt>Upload receipt</button><button class="soft" data-calc>Calculator</button></div>
- ${goalsLink()}
- <div class="tiles">${[['Money','Accounts','Money'],['Budget','Budget','Budget'],['Reports','Reports','Chart'],['Trail','Money trail','Home'],['Bills','Bills','Bills'],['Notes','Notes','Document'],['Goals','Savings goals','Money']].map(x=>`<button class="soft" data-tab="${x[0]}">${icon(x[2])}<span>${x[1]}</span></button>`).join('')}</div>
+ ${goalsLink()}${debtsLink()}
+ <div class="tiles">${[['Money','Accounts','Money'],['Budget','Budget','Budget'],['Reports','Reports','Chart'],['Trail','Money trail','Home'],['Bills','Bills','Bills'],['Notes','Notes','Document'],['Goals','Savings goals','Money'],['Debts','Debts and loans','Bills']].map(x=>`<button class="soft" data-tab="${x[0]}">${icon(x[2])}<span>${x[1]}</span></button>`).join('')}</div>
  ${D.acct.map(a=>`<div class="note"><span>${esc(a.name)}</span><b>${peso(worth(a,today()))}</b></div>`).join('')}`}
 function render(){
  const now=today(),sum=(a,d)=>D.acct.reduce((n,x)=>n+x.bal,0)+a.reduce((n,t)=>n+net(t),0),mt=D.tx.filter(t=>t.date.startsWith(month));
@@ -660,6 +660,7 @@ function render(){
  if(tab==='Reports')h=reports();
  if(tab==='Notes')h=notesTab();
  if(tab==='Goals')h=goalsTab();
+ if(tab==='Debts')h=debtsTab();
  if(tab==='Ids')h=idSections();
  if(tab==='Cash')h=cashHome();
  if(tab==='Vault')h=home();
@@ -1062,7 +1063,7 @@ render=()=>{render3();const g=A.querySelector('.greet small');if(g)g.insertAdjac
  const h=A.querySelector('.hero.big');if(!h)return;h.classList.toggle('is-open',opened);if(opened!==wasOpen){h.classList.add(opened?'opening':'closing');wasOpen=opened}};
 setInterval(()=>{const c=document.getElementById('clock');if(c&&!document.hidden)c.textContent=clock()},1000);
 /* === Pay schedule and savings goals === */
-const FREQ={weekly:['Every week',52/12],biweekly:['Every 2 weeks',26/12],semi:['Every 15th and 30th',2],monthly:['Once a month',1]};
+const FREQ={weekly:['Every week',52/12],biweekly:['Every 2 weeks (every other Friday)',26/12],semi:['Every 15th and 30th',2],monthly:['Once a month',1]};
 const at=s=>new Date(s+'T00:00'),nice=d=>d.toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'});
 function paydays(p,until){const out=[],now=at(today()),end=at(until);
  if(p.freq==='weekly'||p.freq==='biweekly'){const step=p.freq==='weekly'?7:14,d=at(p.next||today());while(d<now)d.setDate(d.getDate()+step);while(d<=end&&out.length<600){out.push(new Date(d));d.setDate(d.getDate()+step)}}
@@ -1070,16 +1071,16 @@ function paydays(p,until){const out=[],now=at(today()),end=at(until);
  return out}
 function plan(g){const p=D.pay,rem=Math.max(0,g.target-g.saved),n=p?paydays(p,g.date).length:0,days=Math.max(1,(at(g.date)-at(today()))/864e5),per=n?Math.ceil(rem/n*100)/100:rem;
  return{rem,n,per,month:n?Math.min(rem,per*FREQ[p.freq][1]):Math.min(rem,rem/days*30.44)}}
-const monthly=()=>D.pay?D.pay.amt*FREQ[D.pay.freq][1]:0;
+const monthly=()=>D.pay?est()*FREQ[D.pay.freq][1]:0;
 function goalCard(g){const x=plan(g),pct=Math.min(100,Math.round(g.saved/g.target*100)),m=monthly();
  let tip;if(!x.rem)tip='Goal reached.';else if(at(g.date)<at(today()))tip='The date has passed. Edit the goal to set a new one.';else if(!D.pay)tip=`Save about ${peso(x.month)} a month. Set your salary for a per-payday plan.`;else if(!x.n)tip=`No payday before this date. You need ${peso(x.rem)} now, or a later date.`;else{tip=`Save ${peso(x.per)} every payday (${x.n} left), about ${peso(x.month)} a month.`;
   if(x.month>m*.4){const d=at(today());d.setDate(d.getDate()+Math.ceil(x.rem/(m*.2)*30.44));tip+=` That is ${Math.round(x.month/m*100)}% of your salary. A more comfortable date is around ${nice(d)}.`}}
  return `<div class="card goal"><div class="row"><span><b>${esc(g.name)}</b><small>${esc(g.why)} · by ${nice(at(g.date))}</small></span><b>${pct}%</b></div><progress max="100" value="${pct}"></progress><small>${peso(g.saved)} of ${peso(g.target)}</small><p>${tip}</p><button class="soft" data-gadd="${g.id}">Add savings</button><button class="link" data-goal="${g.id}">Edit</button></div>`}
 function goalsTab(){const l=D.goals||[],p=D.pay,m=monthly(),need=l.reduce((a,g)=>a+plan(g).month,0);
- const budget=p?`<div class="card"><small>${FREQ[p.freq][0]}: ${peso(p.amt)}</small><h2>${peso(m)} a month</h2><small>Suggested split (50/30/20 guide)</small>${[['Needs and bills',.5],['Wants',.3],['Savings',.2]].map(([n,r])=>`<div class="row"><span>${n}</span><b>${peso(m*r)}</b></div>`).join('')}${need?`<p class="${need>m*.4?'over':''}">Your goals need ${peso(need)} a month, ${Math.round(need/m*100)}% of your salary. ${peso(Math.max(0,m-need))} is left for everything else.</p>`:''}<button class="link" data-pay>Change salary</button></div>`:`<div class="card"><p>Add your salary and pay schedule to get a saving plan.</p><button class="soft" data-pay>Set salary</button></div>`;
- return budget+l.map(goalCard).join('')+'<button class="soft mbtn" data-goal="">Add a savings goal</button>'}
+ const budget=p?`<div class="card"><small>${FREQ[p.freq][0]}: ${peso(p.amt)}</small><h2>${peso(m)} a month</h2><small>Average estimate over the year</small><small>Suggested split (50/30/20 guide)</small>${[['Needs and bills',.5],['Wants',.3],['Savings',.2]].map(([n,r])=>`<div class="row"><span>${n}</span><b>${peso(m*r)}</b></div>`).join('')}${need?`<p class="${need>m*.4?'over':''}">Your goals need ${peso(need)} a month, ${Math.round(need/m*100)}% of your salary. ${debtMonth()?`Debts and loans take about ${peso(debtMonth())}. `:''}${peso(Math.max(0,m-need-debtMonth()))} is left for everything else.</p>`:''}<button class="link" data-pay>Change salary</button></div>`:`<div class="card"><p>Add your salary and pay schedule to get a saving plan.</p><button class="soft" data-pay>Set salary</button></div>`;
+ return (p?monthCard():'')+budget+l.map(goalCard).join('')+'<button class="soft mbtn" data-goal="">Add a savings goal</button>'}
 const goalsLink=()=>{const l=D.goals||[],s=l.reduce((a,g)=>a+g.saved,0),t=l.reduce((a,g)=>a+g.target,0);return `<button class="golink" data-tab="Goals"><span><b>Savings goals</b><small>${l.length?peso(s)+' of '+peso(t):'Plan for travel, emergencies and more'}</small></span><b>›</b></button>`};
-function paySheet(){const p=D.pay||{freq:'semi'};sheet('Your salary',`<small>How often are you paid?</small><select name="freq" aria-label="Pay schedule">${Object.entries(FREQ).map(([k,v])=>`<option value="${k}" ${p.freq===k?'selected':''}>${v[0]}</option>`).join('')}</select>${inp('amt','Take-home pay each payday','number',`required min="1" step="0.01" inputmode="decimal" value="${p.amt||''}"`)}<small>Next payday (not needed for 15th and 30th)</small>${inp('next','Next payday','date',`value="${p.next||today()}"`)}`,'pay','Save salary')}
+function paySheet(){const p=D.pay||{freq:'semi'};sheet('Your salary',`<small>How often are you paid?</small><select name="freq" aria-label="Pay schedule">${Object.entries(FREQ).map(([k,v])=>`<option value="${k}" ${p.freq===k?'selected':''}>${v[0]}</option>`).join('')}</select>${inp('amt','Estimated take-home pay each payday','number',`required min="1" step="0.01" inputmode="decimal" value="${p.amt||''}"`)}<small>Next payday (not needed for 15th and 30th)</small>${inp('next','Next payday','date',`value="${p.next||today()}"`)}`,'pay','Save salary')}
 function goalSheet(id){const g=(D.goals||[]).find(x=>x.id===id)||{};sheet(g.id?'Edit goal':'New savings goal',`<input type="hidden" name="id" value="${g.id||''}">${inp('name','Goal name, such as Japan trip','text',`required value="${esc(g.name||'')}"`)}<small>What is it for?</small><select name="why" aria-label="Saving for">${['Travel','Emergency fund','Gadget','Education','Home','Vehicle','Wedding','Business','Other'].map(x=>`<option ${g.why===x?'selected':''}>${x}</option>`).join('')}</select>${inp('target','Target amount','number',`required min="1" step="0.01" inputmode="decimal" value="${g.target||''}"`)}${inp('saved','Already saved','number',`min="0" step="0.01" inputmode="decimal" value="${g.saved||''}"`)}<small>Reach it by</small>${inp('date','Target date','date',`required min="${today()}" value="${g.date||''}"`)}${g.id?`<button type="button" class="x" data-rmgoal="${g.id}">Delete goal</button>`:''}`,'goal','Save goal')}
 document.addEventListener('submit',e=>{const f=e.target,l=f.dataset.add;if(!D||!['pay','goal','gadd'].includes(l))return;e.preventDefault();e.stopPropagation();const v=Object.fromEntries(new FormData(f));
  if(l==='pay')return commit(()=>D.pay={freq:v.freq,amt:+v.amt,next:v.next});
@@ -1090,6 +1091,33 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  if('pay' in d)paySheet();if('goal' in d)goalSheet(d.goal);
  if(d.gadd)sheet('Add savings',`<input type="hidden" name="id" value="${d.gadd}">${amt('Amount saved')}`,'gadd','Add');
  if(d.rmgoal)ask('Delete this goal?','This can’t be undone.',()=>commit(()=>D.goals=D.goals.filter(g=>g.id!==d.rmgoal)))});
+/* === Actual pay per payday, debts and loans === */
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const est=()=>{const a=Object.entries(D.actual||{}).sort().slice(-6).map(x=>x[1].amt);return a.length?a.reduce((s,x)=>s+x,0)/a.length:D.pay?.amt||0};
+function monthPays(p){const n=at(today()),y=n.getFullYear(),m=n.getMonth(),last=new Date(y,m+1,0).getDate(),out=[];
+ if(p.freq==='weekly'||p.freq==='biweekly'){const step=p.freq==='weekly'?7:14,d=at(p.next||today()),first=new Date(y,m,1);while(d>=first)d.setDate(d.getDate()-step);while(d<first)d.setDate(d.getDate()+step);for(;d.getMonth()===m;d.setDate(d.getDate()+step))out.push(new Date(d))}
+ else for(const x of p.freq==='semi'?[15,30]:[p.next?at(p.next).getDate():30])out.push(new Date(y,m,Math.min(x,last)));
+ return out.map(ymd)}
+function monthCard(){const list=monthPays(D.pay),total=list.reduce((s,d)=>s+(D.actual?.[d]?.amt??est()),0);
+ return `<div class="card"><small>${at(today()).toLocaleDateString('en-PH',{month:'long',year:'numeric'})}: ${list.length} payday${list.length>1?'s':''}</small><h2>${peso(total)}</h2><small>${list.every(d=>D.actual?.[d])?'Actual':'Includes estimates'}</small>${list.map(d=>{const a=D.actual?.[d];return `<div class="row"><span>${nice(at(d))}<small>${a?'Actual':'Estimate'}</small></span><span><b>${peso(a?a.amt:est())}</b> <button class="link" data-actual="${d}">${a?'Edit':'Add real amount'}</button></span></div>`}).join('')}</div>`}
+const debts=()=>D.debts||[],owed=x=>Math.max(0,Math.round((x.total-x.paid)*100)/100);
+const debtMonth=()=>debts().reduce((s,x)=>s+(owed(x)?Math.min(owed(x),x.pay*(x.every==='payday'&&D.pay?FREQ[D.pay.freq][1]:1)):0),0);
+function debtCard(x){const l=owed(x),n=x.pay?Math.ceil(l/x.pay):0;return `<div class="card goal"><div class="row"><span><b>${esc(x.name)}</b><small>${x.kind}${x.due?' · next due '+nice(at(x.due)):''}</small></span><b>${peso(l)}</b></div><progress max="${x.total}" value="${x.paid}"></progress><small>${peso(x.paid)} paid of ${peso(x.total)}</small><p>${l?`${peso(x.pay)} ${x.every==='payday'?'every payday':'a month'}, about ${n} payment${n>1?'s':''} left.`:'Fully paid.'}${l&&x.due&&x.due<today()?' <b class="over">Overdue.</b>':''}</p>${l?`<button class="soft" data-dpay="${x.id}">Record payment</button>`:''}<button class="link" data-debt="${x.id}">Edit</button></div>`}
+const debtsTab=()=>{const t=debts().reduce((s,x)=>s+owed(x),0),m=debtMonth();return `<div class="card"><small>Still to pay</small><h2>${peso(t)}</h2><small>About ${peso(m)} a month</small></div>`+debts().map(debtCard).join('')+'<button class="soft mbtn" data-debt="">Add a debt or loan</button>'};
+const debtsLink=()=>`<button class="golink" data-tab="Debts"><span><b>Debts and loans</b><small>${debts().length?peso(debts().reduce((s,x)=>s+owed(x),0))+' still to pay':'Track what you owe'}</small></span><b>›</b></button>`;
+const acctSelect=label=>`<small>${label}</small><select name="acct" aria-label="${label}">${D.acct.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('')}<option value="">Don’t change an account</option></select>`;
+function debtSheet(id){const x=debts().find(v=>v.id===id)||{};sheet(x.id?'Edit':'New debt or loan',`<input type="hidden" name="id" value="${x.id||''}"><select name="kind" aria-label="Type">${['Loan','Debt'].map(k=>`<option ${x.kind===k?'selected':''}>${k}</option>`).join('')}</select>${inp('name','Who you owe, such as SSS or a friend','text',`required value="${esc(x.name||'')}"`)}${inp('total','Total to pay, with interest','number',`required min="1" step="0.01" value="${x.total||''}"`)}${inp('paid','Already paid','number',`min="0" step="0.01" value="${x.paid||''}"`)}${inp('pay','Each payment','number',`required min="1" step="0.01" value="${x.pay||''}"`)}<select name="every" aria-label="How often"><option value="payday" ${x.every==='payday'?'selected':''}>Every payday</option><option value="month" ${x.every==='month'?'selected':''}>Once a month</option></select><small>Next due date (optional)</small>${inp('due','Due date','date',`value="${x.due||''}"`)}${x.id?`<button type="button" class="x" data-rmdebt="${x.id}">Delete</button>`:''}`,'debt','Save')}
+const addTx=(type,cat,name,amt,acct,id=crypto.randomUUID())=>{D.tx=D.tx.filter(t=>t.id!==id);if(acct)D.tx.push({id,type,cat,name,amt,acct,date:today()});return id};
+document.addEventListener('submit',e=>{const f=e.target,l=f.dataset.add;if(!D||!['actual','debt','dpay'].includes(l))return;e.preventDefault();e.stopPropagation();const v=Object.fromEntries(new FormData(f));
+ if(l==='actual')return commit(()=>{D.actual||={};const id=addTx('Income','Salary','Salary '+v.day,+v.amt,v.acct,D.actual[v.day]?.tx||crypto.randomUUID());D.actual[v.day]={amt:+v.amt,tx:id}});
+ if(l==='dpay')return commit(()=>{const x=D.debts.find(d=>d.id===v.id),a=Math.min(+v.amt,owed(x));x.paid=Math.round((x.paid+a)*100)/100;addTx('Expense','Debt payment',x.name,a,v.acct);if(x.due){const d=at(x.due);x.every==='month'?d.setMonth(d.getMonth()+1):d.setDate(d.getDate()+({weekly:7,biweekly:14,semi:15}[D.pay?.freq]||30));x.due=ymd(d)}});
+ const o={id:v.id||crypto.randomUUID(),kind:v.kind,name:v.name.trim(),total:+v.total,paid:+v.paid||0,pay:+v.pay,every:v.every,due:v.due},i=debts().findIndex(x=>x.id===o.id);
+ commit(()=>{D.debts||=[];if(i<0)D.debts.push(o);else D.debts[i]=o})},true);
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!D)return;const d=b.dataset;
+ if(d.actual)sheet('Real pay received',`<input type="hidden" name="day" value="${d.actual}"><small>Payday: ${nice(at(d.actual))}</small>${inp('amt','Amount received','number',`required min="0" step="0.01" inputmode="decimal" value="${D.actual?.[d.actual]?.amt??''}"`)}${acctSelect('Add it to')}`,'actual','Save');
+ if('debt' in d)debtSheet(d.debt);
+ if(d.dpay){const x=debts().find(v=>v.id===d.dpay);sheet('Record payment',`<input type="hidden" name="id" value="${x.id}">${inp('amt','Amount paid','number',`required min="0.01" step="0.01" value="${Math.min(x.pay,owed(x))}"`)}${acctSelect('Paid from')}`,'dpay','Save payment')}
+ if(d.rmdebt)ask('Delete this record?','This can’t be undone.',()=>commit(()=>D.debts=debts().filter(x=>x.id!==d.rmdebt)))});
 start();
 </script>
 </body>
