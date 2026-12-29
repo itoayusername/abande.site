@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>GoodGet Admin</title>
+<style>body{font-family:system-ui,sans-serif;background:#f4f5ef;color:#1e2d29;max-width:520px;margin:auto;padding:16px}.card{background:#fff;border:1px solid #e4e6dd;border-radius:16px;padding:16px;margin:12px 0;overflow-wrap:anywhere}input,button{font:inherit;width:100%;box-sizing:border-box;padding:12px;margin-top:8px;border-radius:12px;border:1px solid #e4e6dd}button{background:#068b80;color:#fff;font-weight:600}</style>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script></head>
+<body><h1>GoodGet Admin</h1><form id="f"><input id="e" type="email" required placeholder="Admin email"><input id="p" type="password" required placeholder="Password"><button>Sign in</button></form><p id="m" role="status"></p><div id="list"></div>
+<script>
+firebase.initializeApp({apiKey:'AIzaSyCp7cp7X39CA3JvWLd8GX-WwI1tazd2ttE',authDomain:'goodget-880d9.firebaseapp.com',projectId:'goodget-880d9',appId:'1:959599701637:web:468424435a0e772c36c3ec'});
+const auth=firebase.auth(),db=firebase.firestore(),$=i=>document.getElementById(i);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),say=t=>$('m').textContent=t;
+$('f').onsubmit=e=>{e.preventDefault();say('Signing in…');auth.signInWithEmailAndPassword($('e').value.trim(),$('p').value).catch(x=>say(x.message))};
+let off;
+auth.onAuthStateChanged(u=>{off?.();$('list').innerHTML='';$('f').hidden=!!u;if(!u)return;say('');
+ off=db.collection('locks').onSnapshot(s=>{$('list').innerHTML=s.docs.map(d=>{const x=d.data(),lost=Object.entries(x.lost||{}).filter(v=>v[1]);if(!x.locked&&!lost.length)return'';
+  return `<div class="card"><b>${esc(x.email)}</b>${x.locked?`<p>Locked: ${esc(x.reason)}</p><button data-u="${d.id}">Unlock account</button>`:''}${lost.map(([id,v])=>`<p>Lost phone ${esc(id.slice(0,4).toUpperCase())}: ${esc(v.reason)}<br>${esc(v.contact)}</p><button data-u="${d.id}" data-d="${esc(id)}">Unblock this phone</button>`).join('')}</div>`}).join('')||'<p>Nothing is locked or reported lost.</p>'},()=>say('This account isn’t an admin.'))});
+$('list').onclick=async e=>{const b=e.target.closest('[data-u]');if(!b||!confirm('Unblock? Verify the owner’s identity first.'))return;const{u,d}=b.dataset,user=db.collection('users').doc(u).collection('backup');
+ try{if(d){await user.doc('devices').set({[d]:{lost:false}},{merge:true});await db.collection('locks').doc(u).set({lost:{[d]:null}},{merge:true})}
+  else{await user.doc('session').set({swaps:[]},{merge:true});await db.collection('locks').doc(u).set({locked:false},{merge:true})}say('Done.')}catch(x){say(x.message)}};
+</script></body></html>

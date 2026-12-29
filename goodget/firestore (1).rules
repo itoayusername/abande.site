@@ -1,0 +1,38 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function admin() {
+      return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    match /users/{uid}/backup/{part} {
+      function owner() {
+        return request.auth != null && request.auth.uid == uid
+          && request.auth.token.email_verified == true;
+      }
+      allow read: if owner() || (admin() && part in ['devices', 'session']);
+      allow delete: if owner();
+      allow create, update: if (admin() && part in ['devices', 'session']) || (owner() && (
+        (part == 'meta' && request.resource.data.keys().hasOnly(['n', 'at', 'wid']))
+        || part in ['devices', 'session', 'activity']
+        || (!(part in ['meta', 'devices', 'session', 'activity'])
+          && request.resource.data.keys().hasOnly(['d'])
+          && request.resource.data.d is string
+          && request.resource.data.d.size() <= 700000)
+      ));
+    }
+
+    match /locks/{uid} {
+      function owner() {
+        return request.auth != null && request.auth.uid == uid
+          && request.auth.token.email_verified == true;
+      }
+      allow get: if owner() || admin();
+      allow list: if admin();
+      allow create: if owner() || admin();
+      // A locked account can only be changed by the admin
+      allow update: if admin() || (owner() && resource.data.get('locked', false) != true);
+      allow delete: if admin();
+    }
+  }
+}
