@@ -212,6 +212,19 @@ textarea{font:inherit;width:100%;padding:12px;margin-top:8px;border-radius:10px;
 #force .card,#blocked2 .card{width:100%;max-width:420px;margin:0}.alog{margin:10px 0}.alog small{display:block}
 .wnav{margin:0 0 12px}.wnav button{flex:1;min-width:0;font-size:13px;padding-left:4px;padding-right:4px}.modes.wnav{display:flex}
 .rc{display:flex;gap:6px;align-items:center}.rc .rn{flex:2;min-width:0}.rc .ra{flex:1;min-width:0}.rc button{width:auto}.over{color:#c22f3d;font-weight:700}
+
+main{padding-top:calc(56px + env(safe-area-inset-top,0px))}.greet{margin:0 0 10px;padding:0;min-height:0}.greet h1{margin:0;line-height:1.25}
+.greet small b{font-variant-numeric:tabular-nums;color:var(--t)}
+.big .orb{animation:float 4s ease-in-out infinite}
+.hero.big.is-open .orb{animation:none}.hero.big.is-open .orb img{transform:rotate(-6deg) scale(1.06)}
+.hero.big.opening{animation:pop .7s cubic-bezier(.3,1.5,.5,1)}.hero.big.opening .orb{animation:ring .8s ease-out}.hero.big.opening .orb img{animation:flipin .8s cubic-bezier(.3,1.4,.5,1)}
+.hero.big.closing{animation:shut .5s ease-out}.hero.big.closing .orb img{animation:flipin .6s reverse}
+@keyframes float{50%{translate:0 -6px}}
+@keyframes pop{0%{transform:scale(.95)}60%{transform:scale(1.025)}}
+@keyframes shut{50%{transform:scale(.96)}}
+@keyframes ring{from{transform:scale(.6) rotate(-90deg);opacity:.2}}
+@keyframes flipin{from{transform:perspective(600px) rotateY(-180deg) scale(.6)}}
+@media(prefers-reduced-motion:reduce){.hero.big,.hero.big *{animation:none!important}}
 </style>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
@@ -1032,6 +1045,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  if(d.cdel){D.basket.splice(+d.cdel,1);keep()}
  if('cclear' in d){D.basket=[];keep()}
  if('cpay' in d)review(D.basket.map(x=>({name:x.qty>1?x.name+' x'+x.qty:x.name,amt:Math.round(x.amt*x.qty*100)/100})),0,true)});
+/* === Clock and wallet card animation === */
+const clock=()=>new Date().toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit',second:'2-digit'});
+let wasOpen=false;const render3=render;
+render=()=>{render3();const g=A.querySelector('.greet small');if(g)g.insertAdjacentHTML('beforeend',` · <b id="clock">${clock()}</b>`);
+ const h=A.querySelector('.hero.big');if(!h)return;h.classList.toggle('is-open',opened);if(opened!==wasOpen){h.classList.add(opened?'opening':'closing');wasOpen=opened}};
+setInterval(()=>{const c=document.getElementById('clock');if(c&&!document.hidden)c.textContent=clock()},1000);
 start();
 </script>
 </body>
