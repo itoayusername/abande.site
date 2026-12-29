@@ -673,6 +673,28 @@
                             </div>
                         </div>
 
+                        <!-- Slide: GoodGet -->
+                        <div class="project-slide min-w-full w-full flex-shrink-0 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center" data-project-title="GoodGet">
+                            <div class="lg:col-span-5 space-y-4">
+                                <span class="text-[10px] font-bold uppercase tracking-widest text-amber-400 bg-amber-400/10 px-3 py-1 rounded-md">GoodGet</span>
+                                <h3 class="text-2xl sm:text-3xl font-bold text-white">GoodGet</h3>
+                                <p class="text-slate-300 text-sm leading-relaxed">GoodGet is a private wallet app for budgeting, grocery lists, ID and card copies, and encrypted file storage, created by Angelito Abande.</p>
+                                <div class="pt-2">
+                                    <a href="https://abande.site/goodget/home" target="_self" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold px-5 py-2.5 rounded-xl text-xs uppercase tracking-wider transition shadow-md shadow-amber-400/10 inline-flex items-center space-x-2">
+                                        <span>Know More About GoodGet</span>
+                                        <i class="fas fa-arrow-right text-[10px]" aria-hidden="true"></i>
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="lg:col-span-7">
+                                <div class="h-72 sm:h-96 rounded-2xl bg-[#0b0e14] border border-slate-800/80 overflow-hidden relative shadow-inner project-iframe-container">
+                                    <div class="absolute inset-0 w-full h-full overflow-hidden pointer-events-none bg-white">
+                                        <iframe src="https://abande.site/goodget/home" class="absolute top-0 left-0 w-[1440px] h-[900px] border-0 origin-top-left scale-[0.35] sm:scale-[0.48]" title="GoodGet Live Preview"></iframe>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- Slide 2: Thermal Receipt Booth App -->
                         <div class="project-slide min-w-full w-full flex-shrink-0 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center" data-project-title="Thermal Receipt Booth App">
                             <div class="lg:col-span-5 space-y-4">
@@ -769,6 +791,26 @@
                     <div class="pt-2 border-t border-slate-800/80 flex items-center justify-between">
                         <a href="https://abande.site/jia-pos/home" target="_self" class="text-xs font-bold uppercase tracking-wider text-amber-400 hover:text-amber-300 inline-flex items-center space-x-2 transition">
                             <span>Open JIA-POS</span>
+                            <i class="fas fa-arrow-right text-[10px]"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- GOODGET -->
+                <div class="glow-card p-8 rounded-3xl border border-slate-800 flex flex-col justify-between space-y-5 shadow-lg scroll-reveal">
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-medium text-amber-400 font-mono bg-amber-400/10 px-2.5 py-1 rounded-md">Finance &amp; Wallet</span>
+                            <div class="w-10 h-10 rounded-xl bg-amber-400/10 flex items-center justify-center text-amber-400 text-base"><i class="fas fa-wallet"></i></div>
+                        </div>
+                        <h3 class="text-xl font-bold text-white pt-1">
+                            <a href="https://abande.site/goodget/home" target="_self" class="hover:text-amber-400 transition">GoodGet</a>
+                        </h3>
+                        <p class="text-sm text-slate-400 leading-relaxed">Budget tracker and private wallet with expense categories, grocery scanning, notes and reminders, ID and card copies, and an encrypted file vault.</p>
+                    </div>
+                    <div class="pt-2 border-t border-slate-800/80 flex items-center justify-between">
+                        <a href="https://abande.site/goodget/home" target="_self" class="text-xs font-bold uppercase tracking-wider text-amber-400 hover:text-amber-300 inline-flex items-center space-x-2 transition">
+                            <span>Open GoodGet</span>
                             <i class="fas fa-arrow-right text-[10px]"></i>
                         </a>
                     </div>
@@ -1582,6 +1624,18 @@
             currentIndex = (currentIndex - 1 + slides.length) % slides.length;
             updateCarousel(currentIndex);
         });
+
+        // Auto slide every 3 seconds, looping; manual clicks restart the timer
+        let autoSlide;
+        function startAutoSlide() {
+            clearInterval(autoSlide);
+            autoSlide = setInterval(() => {
+                if (!document.hidden) nextBtn.click();
+            }, 3000);
+        }
+        [nextBtn, prevBtn].forEach(b => b.addEventListener('click', e => { if (e.isTrusted) startAutoSlide(); }));
+        updateCarousel(0);
+        startAutoSlide();
 
         // Demo Iframe Modal
         const demoModal = document.getElementById('demo-modal');
