@@ -486,7 +486,7 @@ function home(){
  const hero=`<div class="card hero big"><span class="pill">✦ YOUR WALLET IS ${opened?'OPEN':'READY'}</span><div class="orb"><img src="${MARK}" alt=""></div><h2>A little more room for what matters.</h2><small>Keep your important files together, private, and easy to find.</small><button class="link" data-wallet aria-expanded="${opened}">${opened?'Close':'Open'} wallet →</button><div class="foot"><span>${icon('Vault')}Private to your account</span><span>GoodGet · Personal vault</span></div></div>`;
  const stats=`<div class="stats">${stat('Saved files',f.length,(f.length===1?'file':'files')+' kept close','Document')}${stat('Vault size',bytes(f.reduce((a,v)=>a+size(v),0)),'Across your saved files','Vault','sun')}${stat('Trusted devices',n,'Passkeys on your list','ID')}</div>`;
  const inside=`<div class="inside">${walletNav()}
- ${wsec==='docs'?docsSection():idSections()}
+ ${wsec==='docs'?docsSection():wsec==='budget'?cashHome():idSections()}
  </div>`;
  const recent=`<div class="bar"><div><h2>Recently added</h2><small>The latest additions to your vault.</small></div><div><input type="search" id="find" placeholder="Find a file" aria-label="Find a file"><button class="soft" data-pick>Upload</button></div></div><div class="card table"><div class="th"><span>NAME</span><span>ADDED</span></div>${l.filter(v=>v.file&&!v.gov).slice(0,5).map(row).join('')||'<div class="tr"><small>No files yet.</small></div>'}</div>`;
  const greet=`<div class="greet"><div><h1>Welcome back${me()?', '+esc(me().split(' ')[0]):''}</h1><small>${new Date().toLocaleDateString('en',{weekday:'long',month:'long',day:'numeric'})}</small></div></div>`;
@@ -625,9 +625,10 @@ const BUDGET=['Money','Reports','Trail','Budget','Bills','Cash','Notes'],FILES=[
 const modeBar=()=>`<div class="modes" role="tablist">${[['files','Files','Document'],['budget','Budget','Budget']].map(m=>`<button role="tab" aria-selected="${mode===m[0]}" class="${mode===m[0]?'on':''}" data-mode="${m[0]}">${icon(m[2])}${m[1]}</button>`).join('')}</div>`;
 const goHome=()=>{mode='files';tab='Vault';shut();render();scrollTo(0,0)};
 function cashHome(){const day=buckets0(),total=peso(D.acct.reduce((a,x)=>a+worth(x,today()),0)),due=soon().length;
- return '<button class="soft mbtn" data-receipt>Upload receipt</button><button class="soft mbtn" data-calc>Shopping calculator</button>'+notes().filter(isDue).map(noteCard).join('')+`<div class="card hero"><small>Money in your wallet</small><b>${total}</b><small>${due} bills due soon</small></div>
+ return notes().filter(isDue).map(noteCard).join('')+`<div class="card hero"><small>Money in your wallet</small><b>${total}</b><small>${due} bills due soon</small></div>
  <button class="flow" data-tab="Reports"><span><small>In today</small><b class="in">${peso(day.in)}</b></span><span><small>Out today</small><b class="out">${peso(day.out)}</b></span><span aria-hidden="true">›</span></button>
  <div class="quickadd"><button data-open="Expense">${icon('plus')} Expense</button><button class="soft" data-open="Income">${icon('plus')} Income</button></div>
+ <div class="quickadd"><button class="soft" data-receipt>Upload receipt</button><button class="soft" data-calc>Calculator</button></div>
  <div class="tiles">${[['Money','Accounts','Money'],['Budget','Budget','Budget'],['Reports','Reports','Chart'],['Trail','Money trail','Home'],['Bills','Bills','Bills'],['Notes','Notes','Document']].map(x=>`<button class="soft" data-tab="${x[0]}">${icon(x[2])}<span>${x[1]}</span></button>`).join('')}</div>
  ${D.acct.map(a=>`<div class="note"><span>${esc(a.name)}</span><b>${peso(worth(a,today()))}</b></div>`).join('')}`}
 function render(){
@@ -986,7 +987,7 @@ document.addEventListener('submit',async e=>{const f=e.target;if(!D||f.dataset.a
  if(old)return commit(()=>{old.gov=true;if(name)old.name=name});
  const data=D;try{if(!await signedIn())return;busy('Encrypting and uploading…');const up=await send(file);if(D!==data)return;D.vault.push({id:crypto.randomUUID(),kind:'Document',gov:true,name:name||file.name,user:'',pass:'',file:up,at:today()});if(!await save()){D.vault.pop();await erase(up.path);return}logIt('Added a document');shut();render()}catch(x){alertMsg(x.message)}finally{unbusy()}},true);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-wsec],[data-newdoc]');if(!b||!D)return;if('newdoc' in b.dataset)return docSheet();
- if(b.dataset.wsec==='budget'){mode='budget';tab='Cash';render();scrollTo(0,0)}else{wsec=b.dataset.wsec;render()}});
+ wsec=b.dataset.wsec;render()});
 mode='files';tab='Vault';
 /* === Receipt reader and shopping calculator === */
 function parseReceipt(text){
