@@ -210,6 +210,7 @@ textarea{font:inherit;width:100%;padding:12px;margin-top:8px;border-radius:10px;
 .ft{width:44px;height:44px}
 #force,#blocked2{position:fixed;inset:0;z-index:28;background:#101a30ee;display:flex;align-items:center;justify-content:center;padding:20px}#blocked2{z-index:29}
 #force .card,#blocked2 .card{width:100%;max-width:420px;margin:0}.alog{margin:10px 0}.alog small{display:block}
+.wnav{margin:0 0 12px}.wnav button{flex:1;min-width:0;font-size:13px;padding-left:4px;padding-right:4px}.modes.wnav{display:flex}
 </style>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
@@ -483,10 +484,10 @@ function home(){
  const total=peso(D.acct.reduce((a,x)=>a+worth(x,today()),0)),c=ids(),f=D.vault.filter(v=>v.file),l=[...D.vault].reverse(),n=bioGet()?1:0,due=soon().length;
  const hero=`<div class="card hero big"><span class="pill">✦ YOUR WALLET IS ${opened?'OPEN':'READY'}</span><div class="orb"><img src="${MARK}" alt=""></div><h2>A little more room for what matters.</h2><small>Keep your important files together, private, and easy to find.</small><button class="link" data-wallet aria-expanded="${opened}">${opened?'Close':'Open'} wallet →</button><div class="foot"><span>${icon('Vault')}Private to your account</span><span>GoodGet · Personal vault</span></div></div>`;
  const stats=`<div class="stats">${stat('Saved files',f.length,(f.length===1?'file':'files')+' kept close','Document')}${stat('Vault size',bytes(f.reduce((a,v)=>a+size(v),0)),'Across your saved files','Vault','sun')}${stat('Trusted devices',n,'Passkeys on your list','ID')}</div>`;
- const inside=`<div class="inside">
- ${idSections()}
+ const inside=`<div class="inside">${walletNav()}
+ ${wsec==='docs'?docsSection():idSections()}
  </div>`;
- const recent=`<div class="bar"><div><h2>Recently added</h2><small>The latest additions to your vault.</small></div><div><input type="search" id="find" placeholder="Find a file" aria-label="Find a file"><button class="soft" data-pick>Upload</button></div></div><div class="card table"><div class="th"><span>NAME</span><span>ADDED</span></div>${l.filter(v=>v.file).slice(0,5).map(row).join('')||'<div class="tr"><small>No files yet.</small></div>'}</div>`;
+ const recent=`<div class="bar"><div><h2>Recently added</h2><small>The latest additions to your vault.</small></div><div><input type="search" id="find" placeholder="Find a file" aria-label="Find a file"><button class="soft" data-pick>Upload</button></div></div><div class="card table"><div class="th"><span>NAME</span><span>ADDED</span></div>${l.filter(v=>v.file&&!v.gov).slice(0,5).map(row).join('')||'<div class="tr"><small>No files yet.</small></div>'}</div>`;
  const greet=`<div class="greet"><div><h1>Welcome back${me()?', '+esc(me().split(' ')[0]):''}</h1><small>${new Date().toLocaleDateString('en',{weekday:'long',month:'long',day:'numeric'})}</small></div></div>`;
  return greet+hero+(opened?inside:stats+recent)+'<input type="file" id="up" multiple hidden>';
 }
@@ -539,7 +540,7 @@ function viewClick(e){const b=e.target.closest('button');if(!b)return;
 function removeItem(id){const drop=()=>commit(()=>D.vault=D.vault.filter(x=>x.id!==id)),f=D.vault.find(v=>v.id===id)?.file;
  if(f?.path)signedIn().then(async ok=>{if(ok){busy('Deleting…');await erase(f.path);await drop()}}).catch(x=>alertMsg(x.message)).finally(unbusy);else drop()}
 function files(home){
- const f=D.vault.filter(v=>v.file),l=[...D.vault].reverse(),n=bioGet()?1:0;
+ const f=D.vault.filter(v=>v.file),l=[...D.vault].reverse().filter(v=>!v.gov),n=bioGet()?1:0;
  return head(home?`Welcome back${me()?',<br>'+esc(me().split(' ')[0]):''}`:'All files',home?'Your files, passkeys, and the little things you want to keep.':'Every file here is private to your GoodGet wallet.',true)
  +(home?`<div class="card hero big"><span class="pill">YOUR WALLET IS READY</span><div class="orb"><img src="${MARK}" alt=""></div><h2>A little more room for what matters.</h2><small>Keep your important files together, private, and easy to find.</small><button class="link" data-pick>${f.length?'Add a file':'Add your first file'} →</button><div class="foot"><span>Private to you</span><span>GoodGet Personal vault</span></div></div>`:'')
  +`<div class="stats">${stat('Saved files',f.length,(f.length===1?'file':'files')+' kept close','Document')}${stat('Vault size',bytes(f.reduce((a,v)=>a+size(v),0)),'Across your saved files','Vault','sun')}${stat('Trusted devices',n,'Passkeys on your list','ID')}</div>`
@@ -621,7 +622,7 @@ async function saveEdit(f,kind){
 let mode=localStorage.getItem('goodget-mode')==='budget'?'budget':'files';
 const BUDGET=['Money','Reports','Trail','Budget','Bills','Cash','Notes'],FILES=['Vault','Files','Ids','Devices'];
 const modeBar=()=>`<div class="modes" role="tablist">${[['files','Files','Document'],['budget','Budget','Budget']].map(m=>`<button role="tab" aria-selected="${mode===m[0]}" class="${mode===m[0]?'on':''}" data-mode="${m[0]}">${icon(m[2])}${m[1]}</button>`).join('')}</div>`;
-const goHome=()=>{tab=mode==='budget'?'Cash':'Vault';shut();render();scrollTo(0,0)};
+const goHome=()=>{mode='files';tab='Vault';shut();render();scrollTo(0,0)};
 function cashHome(){const day=buckets0(),total=peso(D.acct.reduce((a,x)=>a+worth(x,today()),0)),due=soon().length;
  return notes().filter(isDue).map(noteCard).join('')+`<div class="card hero"><small>Money in your wallet</small><b>${total}</b><small>${due} bills due soon</small></div>
  <button class="flow" data-tab="Reports"><span><small>In today</small><b class="in">${peso(day.in)}</b></span><span><small>Out today</small><b class="out">${peso(day.out)}</b></span><span aria-hidden="true">›</span></button>
@@ -653,7 +654,7 @@ function render(){
  if(tab==='Money')h=`<div class="card hero">Total across accounts<b>${peso(D.acct.reduce((n,a)=>n+worth(a,now),0))}</b>Investments: ${peso(D.acct.filter(a=>a.kind==='Investment').reduce((n,a)=>n+worth(a,now),0))}</div><div class="row">${add('acct','Account')}${add('move','Move money')}</div><p></p>`
   +D.acct.map(a=>`<div class="card"><div class="row"><div>${esc(a.name)}<small>${a.kind}</small></div><b>${peso(worth(a,now))}</b></div><div class="row"><button data-open="set" data-ref="${a.id}">Update balance</button>${del('acct',a.id)}</div></div>`).join('')
   +`<h2>Savings goals</h2><small>Goals mark money you’re setting aside. They don’t move it between accounts.</small>${add('goal','New goal')}<p></p>`+D.goal.map(g=>`<div class="card"><div class="row">${esc(g.name)}${del('goal',g.id)}</div><progress max="${g.amt}" value="${g.saved}"></progress><small>${peso(g.saved)} of ${peso(g.amt)}</small><form data-save="${g.id}">${inp('n','Add savings (negative to take out)','number','required step="0.01"')}<button>Update goal</button></form></div>`).join('');
- A.innerHTML=`<header><button data-menu aria-label="Menu">${icon('menu')}</button><button class="home" data-home aria-label="Go to home"><img class="wordmark" src="${LOGO}" alt="GoodGet"></button><button class="av" data-tab="Security" aria-label="Account">${initial()}</button></header>${(BUDGET.includes(tab)?mode='budget':FILES.includes(tab)?mode='files':0,localStorage.setItem('goodget-mode',mode),modeBar())}${['Vault','Files','Security','Devices','Cash'].includes(tab)?'':head(title(tab))}<p id="msg" role="status"></p><div class="${tab!==A.dataset.t?'view':''}">${h}</div><footer>GoodGet. Kung may budget, may GoodGet<br>Made for your things, not for tracking you.</footer>`;
+ A.innerHTML=`<header><button data-menu aria-label="Menu">${icon('menu')}</button><button class="home" data-home aria-label="Go to home"><img class="wordmark" src="${LOGO}" alt="GoodGet"></button><button class="av" data-tab="Security" aria-label="Account">${initial()}</button></header>${(BUDGET.includes(tab)?mode='budget':FILES.includes(tab)?mode='files':0,localStorage.setItem('goodget-mode',mode),'')}${['Vault','Files','Security','Devices','Cash'].includes(tab)?'':head(title(tab))}<p id="msg" role="status"></p><div class="${tab!==A.dataset.t?'view':''}">${h}</div><footer>GoodGet. Kung may budget, may GoodGet<br>Made for your things, not for tracking you.</footer>`;
  A.dataset.t=tab;
 }
 async function shrink(f){
@@ -977,6 +978,20 @@ if(localStorage.getItem('goodget-held'))freeze(true);
 /* File icons with a glyph per type */
 const GL={PDF:['#e5252a','#b11216','PDF'],DOC:['#2b7cd3','#103f91','W'],XLS:['#21a366','#0e5c2f','X'],PPT:['#ed6c47','#b7472a','P'],IMG:['#9b6bff','#5b2fc4','▲'],VID:['#ec4899','#9d174d','▶'],AUD:['#14b8c4','#0b6b73','♪'],ZIP:['#d4a017','#855f05','ZIP'],TXT:['#8b95b5','#4b5575','≡'],FILE:['#97a39e','#56615d','•']};
 fileIcon=name=>{const ext=String(name).split('.').pop().toLowerCase(),t=(KINDS.find(k=>k[0].test(ext))||[0,'FILE'])[1],[a,b,g]=GL[t];return `<svg class="ft" viewBox="0 0 48 48" aria-label="${t} file" style="stroke:none"><rect x="12" y="3" width="33" height="42" rx="5" style="fill:${a}"/><path d="M19 13h20M19 21h20M19 29h20M19 37h14" style="stroke:#fff8;stroke-width:2.5;fill:none"/><rect x="2" y="12" width="25" height="25" rx="5" style="fill:${b}"/><text x="14.5" y="30" text-anchor="middle" style="fill:#fff;font:800 ${g.length>1?9:15}px sans-serif">${g}</text></svg>`};
+/* === Wallet buttons and government documents === */
+let wsec='ids';
+const walletNav=()=>`<div class="modes wnav">${[['budget','Budget','Budget'],['ids','IDs','ID'],['docs','Documents','Document']].map(([k,n,i])=>`<button data-wsec="${k}" class="${wsec===k?'on':''}" aria-pressed="${wsec===k}">${icon(i)}${n}</button>`).join('')}</div>`;
+const docsSection=()=>{const l=D.vault.filter(v=>v.gov&&v.file);return `<section class="pocket"><h2>Documents <span>${l.length}</span></h2><small>Government records such as birth certificates.</small>${[...l].reverse().map(row).join('')}<button class="soft mbtn" data-newdoc>Add a document</button></section>`};
+function docSheet(){const other=D.vault.filter(v=>v.file&&!v.gov);
+ sheet('Add a document',`${inp('name','Type, such as Birth certificate','text','list="doctypes"')}<datalist id="doctypes">${['PSA birth certificate','Marriage certificate','NBI clearance','Police clearance','Barangay clearance','Land title','School records'].map(x=>`<option>${x}</option>`).join('')}</datalist><input name="file" type="file" aria-label="File" accept="image/*,.pdf,.doc,.docx">${other.length?`<small>Or move a file you already uploaded</small><select name="old" aria-label="Uploaded file"><option value="">Choose a file</option>${other.map(v=>`<option value="${v.id}">${esc(v.name)}</option>`).join('')}</select>`:''}`,'gov','Save document')}
+document.addEventListener('submit',async e=>{const f=e.target;if(!D||f.dataset.add!=='gov')return;e.preventDefault();e.stopPropagation();
+ const name=f.elements.name.value.trim(),file=f.elements.file.files[0],old=D.vault.find(v=>v.id===f.elements.old?.value);
+ if(!file&&!old)return alertMsg('Choose a file first.');
+ if(old)return commit(()=>{old.gov=true;if(name)old.name=name});
+ const data=D;try{if(!await signedIn())return;busy('Encrypting and uploading…');const up=await send(file);if(D!==data)return;D.vault.push({id:crypto.randomUUID(),kind:'Document',gov:true,name:name||file.name,user:'',pass:'',file:up,at:today()});if(!await save()){D.vault.pop();await erase(up.path);return}logIt('Added a document');shut();render()}catch(x){alertMsg(x.message)}finally{unbusy()}},true);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-wsec],[data-newdoc]');if(!b||!D)return;if('newdoc' in b.dataset)return docSheet();
+ if(b.dataset.wsec==='budget'){mode='budget';tab='Cash';render();scrollTo(0,0)}else{wsec=b.dataset.wsec;render()}});
+mode='files';tab='Vault';
 start();
 </script>
 </body>
