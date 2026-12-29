@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.get_login_creds"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "space.manus.goodget.t209702239477487",
+      "sha256_cert_fingerprints": [
+        "BA:2F:FE:4B:FA:7D:A1:65:F1:E1:96:32:9F:82:7B:26:A4:4D:7F:D8:95:A6:48:BD:4C:25:7B:F9:1B:20:3F:99"
+      ]
+    }
+  }
+]
