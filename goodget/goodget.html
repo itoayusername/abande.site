@@ -221,6 +221,9 @@ textarea{font:inherit;width:100%;padding:12px;margin-top:8px;border-radius:10px;
 .stats .card b{order:-1;font-size:19px;font-weight:700;color:var(--t);margin:0 0 4px;white-space:nowrap}
 .golink{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;margin:8px 0;padding:14px 16px;background:var(--c);color:var(--t);border:1px solid var(--l);border-radius:14px}.golink small{display:block}
 .goal progress{width:100%}
+.hero .greet{margin:12px 0 4px;max-width:66%}.hero .greet h1{font-size:22px}.hero.big:has(.greet)>h2,.hero.big:has(.greet)>small{display:none}
+.hero .greet #clock{display:block;font-size:26px;margin-top:4px}
+.dl{margin:6px 0;gap:12px}.dl b{text-align:right}
 main{padding-top:54px}.greet{margin:0 0 10px;padding:0;min-height:0}.greet h1{margin:0;line-height:1.25}
 .greet small b{font-variant-numeric:tabular-nums;color:var(--t)}
 .big .orb{animation:float 4s ease-in-out infinite}
@@ -1059,7 +1062,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
 /* === Clock and wallet card animation === */
 const clock=()=>new Date().toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit',second:'2-digit'});
 let wasOpen=false;const render3=render;
-render=()=>{render3();const g=A.querySelector('.greet small');if(g)g.insertAdjacentHTML('beforeend',` · <b id="clock">${clock()}</b>`);
+render=()=>{render3();const g=A.querySelector('.greet small');if(g)g.insertAdjacentHTML('beforeend',` <b id="clock">${clock()}</b>`);
  const h=A.querySelector('.hero.big');if(!h)return;h.classList.toggle('is-open',opened);if(opened!==wasOpen){h.classList.add(opened?'opening':'closing');wasOpen=opened}};
 setInterval(()=>{const c=document.getElementById('clock');if(c&&!document.hidden)c.textContent=clock()},1000);
 /* === Pay schedule and savings goals === */
@@ -1103,7 +1106,7 @@ function monthCard(){const list=monthPays(D.pay),total=list.reduce((s,d)=>s+(D.a
 const debts=()=>D.debts||[],owed=x=>Math.max(0,Math.round((x.total-x.paid)*100)/100);
 const debtMonth=()=>debts().reduce((s,x)=>s+(owed(x)?Math.min(owed(x),x.pay*(x.every==='payday'&&D.pay?FREQ[D.pay.freq][1]:1)):0),0);
 function debtCard(x){const l=owed(x),n=x.pay?Math.ceil(l/x.pay):0;return `<div class="card goal"><div class="row"><span><b>${esc(x.name)}</b><small>${x.kind}${x.due?' · next due '+nice(at(x.due)):''}</small></span><b>${peso(l)}</b></div><progress max="${x.total}" value="${x.paid}"></progress><small>${peso(x.paid)} paid of ${peso(x.total)}</small><p>${l?`${peso(x.pay)} ${x.every==='payday'?'every payday':'a month'}, about ${n} payment${n>1?'s':''} left.`:'Fully paid.'}${l&&x.due&&x.due<today()?' <b class="over">Overdue.</b>':''}</p>${l?`<button class="soft" data-dpay="${x.id}">Record payment</button>`:''}<button class="link" data-debt="${x.id}">Edit</button></div>`}
-const debtsTab=()=>{const t=debts().reduce((s,x)=>s+owed(x),0),m=debtMonth();return `<div class="card"><small>Still to pay</small><h2>${peso(t)}</h2><small>About ${peso(m)} a month</small></div>`+debts().map(debtCard).join('')+'<button class="soft mbtn" data-debt="">Add a debt or loan</button>'};
+let debtsTab=()=>{const t=debts().reduce((s,x)=>s+owed(x),0),m=debtMonth();return `<div class="card"><small>Still to pay</small><h2>${peso(t)}</h2><small>About ${peso(m)} a month</small></div>`+debts().map(debtCard).join('')+'<button class="soft mbtn" data-debt="">Add a debt or loan</button>'};
 const debtsLink=()=>`<button class="golink" data-tab="Debts"><span><b>Debts and loans</b><small>${debts().length?peso(debts().reduce((s,x)=>s+owed(x),0))+' still to pay':'Track what you owe'}</small></span><b>›</b></button>`;
 const acctSelect=label=>`<small>${label}</small><select name="acct" aria-label="${label}">${D.acct.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('')}<option value="">Don’t change an account</option></select>`;
 function debtSheet(id){const x=debts().find(v=>v.id===id)||{};sheet(x.id?'Edit':'New debt or loan',`<input type="hidden" name="id" value="${x.id||''}"><select name="kind" aria-label="Type">${['Loan','Debt'].map(k=>`<option ${x.kind===k?'selected':''}>${k}</option>`).join('')}</select>${inp('name','Who you owe, such as SSS or a friend','text',`required value="${esc(x.name||'')}"`)}${inp('total','Total to pay, with interest','number',`required min="1" step="0.01" value="${x.total||''}"`)}${inp('paid','Already paid','number',`min="0" step="0.01" value="${x.paid||''}"`)}${inp('pay','Each payment','number',`required min="1" step="0.01" value="${x.pay||''}"`)}<select name="every" aria-label="How often"><option value="payday" ${x.every==='payday'?'selected':''}>Every payday</option><option value="month" ${x.every==='month'?'selected':''}>Once a month</option></select><small>Next due date (optional)</small>${inp('due','Due date','date',`value="${x.due||''}"`)}${x.id?`<button type="button" class="x" data-rmdebt="${x.id}">Delete</button>`:''}`,'debt','Save')}
@@ -1111,13 +1114,32 @@ const addTx=(type,cat,name,amt,acct,id=crypto.randomUUID())=>{D.tx=D.tx.filter(t
 document.addEventListener('submit',e=>{const f=e.target,l=f.dataset.add;if(!D||!['actual','debt','dpay'].includes(l))return;e.preventDefault();e.stopPropagation();const v=Object.fromEntries(new FormData(f));
  if(l==='actual')return commit(()=>{D.actual||={};const id=addTx('Income','Salary','Salary '+v.day,+v.amt,v.acct,D.actual[v.day]?.tx||crypto.randomUUID());D.actual[v.day]={amt:+v.amt,tx:id}});
  if(l==='dpay')return commit(()=>{const x=D.debts.find(d=>d.id===v.id),a=Math.min(+v.amt,owed(x));x.paid=Math.round((x.paid+a)*100)/100;addTx('Expense','Debt payment',x.name,a,v.acct);if(x.due){const d=at(x.due);x.every==='month'?d.setMonth(d.getMonth()+1):d.setDate(d.getDate()+({weekly:7,biweekly:14,semi:15}[D.pay?.freq]||30));x.due=ymd(d)}});
- const o={id:v.id||crypto.randomUUID(),kind:v.kind,name:v.name.trim(),total:+v.total,paid:+v.paid||0,pay:+v.pay,every:v.every,due:v.due},i=debts().findIndex(x=>x.id===o.id);
+ const o={id:v.id||crypto.randomUUID(),kind:v.kind,name:v.name.trim(),total:+v.total,paid:+v.paid||0,pay:+v.pay,every:v.every,due:v.due,end:v.end||''},i=debts().findIndex(x=>x.id===o.id);
  commit(()=>{D.debts||=[];if(i<0)D.debts.push(o);else D.debts[i]=o})},true);
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!D)return;const d=b.dataset;
  if(d.actual)sheet('Real pay received',`<input type="hidden" name="day" value="${d.actual}"><small>Payday: ${nice(at(d.actual))}</small>${inp('amt','Amount received','number',`required min="0" step="0.01" inputmode="decimal" value="${D.actual?.[d.actual]?.amt??''}"`)}${acctSelect('Add it to')}`,'actual','Save');
  if('debt' in d)debtSheet(d.debt);
  if(d.dpay){const x=debts().find(v=>v.id===d.dpay);sheet('Record payment',`<input type="hidden" name="id" value="${x.id}">${inp('amt','Amount paid','number',`required min="0.01" step="0.01" value="${Math.min(x.pay,owed(x))}"`)}${acctSelect('Paid from')}`,'dpay','Save payment')}
  if(d.rmdebt)ask('Delete this record?','This can’t be undone.',()=>commit(()=>D.debts=debts().filter(x=>x.id!==d.rmdebt)))});
+/* === Greeting inside the wallet card === */
+const render4=render;render=()=>{render4();const g=A.querySelector('.greet'),h=A.querySelector('.hero.big');if(g&&h&&h.querySelector('[data-wallet]'))h.querySelector('.pill').after(g)};
+/* === Loan and debt breakdown === */
+const addMonths=(d,n)=>{const x=new Date(d.getFullYear(),d.getMonth()+n,1);x.setDate(Math.min(d.getDate(),new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));return x};
+const perMonth=x=>x.pay*(x.every==='payday'&&D.pay?FREQ[D.pay.freq][1]:1);
+function endDate(x){const n=Math.ceil(owed(x)/x.pay);if(!n)return null;const first=x.due&&x.due>=today()?at(x.due):at(today());
+ if(x.every==='month'||!D.pay)return addMonths(first,x.due&&x.due>=today()?n-1:n);
+ const d=new Date(first);d.setDate(d.getDate()+Math.round((n-(x.due&&x.due>=today()?1:0))*365/(12*FREQ[D.pay.freq][1])));return d}
+const line=(a,b)=>`<div class="row dl"><span>${a}</span><b>${b}</b></div>`;
+debtCard=x=>{const l=owed(x),e=x.end?at(x.end):endDate(x),late=l&&x.end&&endDate(x)>at(x.end);
+ return `<div class="card goal"><div class="row"><span><b>${esc(x.name)}</b><small>${x.kind}</small></span><b>${Math.min(100,Math.round(x.paid/x.total*100))}%</b></div><progress max="${x.total}" value="${x.paid}"></progress>
+ ${line('Monthly payment',peso(perMonth(x)))}${x.every==='payday'?line('Every payday',peso(x.pay)):''}${line('Total to settle',peso(x.total))}${line('Total paid',peso(x.paid))}${line('Remaining to fully pay',peso(l))}${l&&x.due?line('Next due',nice(at(x.due))):''}${l?line(x.end?'Ends':'Ends (estimate)',nice(e)):line('Status','Fully paid')}
+ ${late?'<p class="over">At this payment amount it will finish after the end date.</p>':''}${l&&x.due&&x.due<today()?'<p class="over">Payment overdue.</p>':''}
+ ${l?`<button class="soft" data-dpay="${x.id}">Record payment</button>`:''}<button class="link" data-debt="${x.id}">Edit</button></div>`};
+debtsTab=()=>{const sum=k=>debts().reduce((s,x)=>s+k(x),0);return `<div class="card">${line('Monthly payments',peso(debtMonth()))}${line('Total to settle',peso(sum(x=>x.total)))}${line('Total paid',peso(sum(x=>x.paid)))}${line('Remaining to fully pay',peso(sum(owed)))}</div>`+debts().map(debtCard).join('')+'<button class="soft mbtn" data-debt="">Add a debt or loan</button>'};
+const sheet0=debtSheet;debtSheet=id=>{sheet0(id);const x=debts().find(v=>v.id===id)||{},f=document.querySelector('[data-add=debt]');
+ f.elements.pay.setAttribute('aria-label','Payment amount');f.elements.pay.placeholder='Payment amount (monthly or per payday)';
+ const s=f.elements.every;s.prepend(s.querySelector('[value=month]'));s.options[0].textContent='Monthly payment';s.options[1].textContent='Payment every payday';s.value=x.every||'month';
+ s.insertAdjacentHTML('afterend',`<small>End date on your agreement (optional)</small>${inp('end','End date','date',`value="${x.end||''}"`)}`)};
 start();
 </script>
 </body>
