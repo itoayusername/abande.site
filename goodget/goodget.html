@@ -185,6 +185,14 @@ textarea{font:inherit;width:100%;padding:12px;margin-top:8px;border-radius:10px;
 #lost,#blocked{position:fixed;inset:0;z-index:15;background:#101715cc;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px}
 #lost .card{width:100%;max-width:420px;max-height:100%;overflow:auto;margin:0}.dev{display:flex;gap:10px;margin-top:10px}.dev input{width:auto}
 #blocked{z-index:30;background:#101a30;color:#fff;text-align:center;overflow:auto}#blocked h1,#blocked small{color:#fff}#blocked form{width:100%;max-width:320px;margin-top:32px}
+
+.stack{touch-action:none}
+.stack .sc{overflow:visible;perspective:1000px;background:none;border:0;box-shadow:none;transition:top .35s,left .35s,width .35s}
+.stack .sc .turn{position:absolute;inset:0;height:auto}.sc.flipped .turn{transform:rotateY(180deg)}
+.sc .sface{position:absolute;inset:0;overflow:hidden;border-radius:16px;border:1px solid #cfe0d8;background:linear-gradient(135deg,#dff3ee,#fdf2d2);box-shadow:0 -3px 10px #1e2d2926;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.sc .sback{transform:rotateY(180deg);display:grid;place-items:center;text-align:center}
+.sc .sback img,.sc.front .sback img{position:static;width:100%;height:100%}
+.sc.front:has(img) b{display:block}.sc.front .sface:has(img) b{display:none}
 </style>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
@@ -768,19 +776,25 @@ const render0=render;render=()=>{render0();remember()};
 
 /* Stacked cards */
 const atFront={};
-const place=(st,id)=>{const c=[...st.children],f=c.find(x=>x.dataset.sc===id)||c[0],o=[...c.filter(x=>x!==f),f];o.forEach((x,i)=>{const d=o.length-1-i;x.style.top=i*44+'px';x.style.left=x.style.right=Math.min(d,4)*8+'px';x.style.zIndex=i;x.classList.toggle('front',x===f)});st.style.setProperty('--n',c.length-1)};
+const place=(st,id)=>{const c=[...st.children],f=c.find(x=>x.dataset.sc===id)||c[0],o=[...c.filter(x=>x!==f),f];o.forEach((x,i)=>{const d=o.length-1-i;x.style.top=i*44+'px';const m=Math.min(d,4)*8;x.style.left=m+'px';x.style.width=`calc(100% - ${2*m}px)`;if(x!==f)x.classList.remove('flipped');x.style.zIndex=i;x.classList.toggle('front',x===f)});st.style.setProperty('--n',c.length-1)};
 slider=(kind,label)=>{const l=D.vault.filter(v=>v.kind===kind);let h=`<section class="pocket"><h2>${label} <span>${l.length}</span></h2>`;
- if(l.length){const st=document.createElement('div');st.className='stack';st.innerHTML=l.map(v=>{const p=v.front||v.img;return `<button class="sc" data-sc="${v.id}" aria-label="${esc(v.name)}"><b>${esc(v.name)}</b>${p?`<img src="${esc(p)}" alt="">`:''}</button>`}).join('');place(st,atFront[kind]||l[0].id);h+=st.outerHTML+`<small class="hint">Tap a card to slide it up. Hold for details.</small><button class="link" data-details="${kind}">Details</button>`}
+ if(l.length){const st=document.createElement('div');st.className='stack';st.innerHTML=l.map(v=>{const p=v.front||v.img,n=esc(v.name);return `<button class="sc" data-sc="${v.id}" aria-label="${n}"><span class="turn"><span class="sface"><b>${n}</b>${p?`<img src="${esc(p)}" alt="">`:''}</span><span class="sface sback">${v.back?`<img src="${esc(v.back)}" alt="Back">`:`<span>${n}<br>No back photo yet</span>`}</span></span></button>`}).join('');place(st,atFront[kind]||l[0].id);h+=st.outerHTML+`<small class="hint">Swipe up or down for the next card. Tap to flip. Hold for details.</small><button class="link" data-details="${kind}">Details</button>`}
  else h+=`<small>No ${label.toLowerCase()} yet.</small>`;
  return h+`<button class="soft" data-add-id="${kind}">Add ${kind==='ID'?'an ID':'a card'}</button></section>`};
 viewId=id=>{const v=D.vault.find(x=>x.id===id),p=[v.front||v.img,v.back];view(v.name).innerHTML=p.map((x,i)=>x?`<img src="${esc(x)}" alt="${i?'Back':'Front'}">`:'').join('')+`<div class="info2">${[['Name',v.user],['ID number',v.pass],['Birth date',v.birth],['Expiry date',v.expiry]].filter(x=>x[1]).map(x=>`<small>${x[0]}</small><b>${esc(x[1])}</b>`).join('')}</div><button data-editv="${id}">Edit</button><button data-move="${id}">Move to ${v.kind==='ID'?'Cards':'IDs'}</button><button class="x" data-delv="${id}">Delete</button>`};
 let hold,held=false,hx,hy;
 A.addEventListener('pointerdown',e=>{const c=e.target.closest('.sc');held=false;if(!c)return;hx=e.clientX;hy=e.clientY;hold=setTimeout(()=>{held=true;viewId(c.dataset.sc)},500)});
 ['pointerup','pointercancel'].forEach(n=>A.addEventListener(n,()=>clearTimeout(hold)));
+let drag;
+A.addEventListener('pointerdown',e=>{drag=e.target.closest('.stack')});
+A.addEventListener('pointercancel',()=>{drag=null});
+addEventListener('pointerup',e=>{const st=drag;drag=null;if(!st||held)return;const dy=e.clientY-hy;if(Math.abs(dy)<30||Math.abs(dy)<Math.abs(e.clientX-hx))return;held=true;
+ const kind=D.vault.find(x=>x.id===st.firstChild.dataset.sc).kind,ids=[...st.children].map(x=>x.dataset.sc),now=ids.indexOf(st.querySelector('.front').dataset.sc);
+ atFront[kind]=ids[(now+(dy<0?1:-1)+ids.length)%ids.length];place(st,atFront[kind])});
 A.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-hx,e.clientY-hy)>10)clearTimeout(hold)});
 A.addEventListener('contextmenu',e=>{if(e.target.closest('.sc'))e.preventDefault()});
 A.addEventListener('click',e=>{const c=e.target.closest('.sc'),d=e.target.closest('[data-details],[data-go]');
- if(c&&!held){const v=D.vault.find(x=>x.id===c.dataset.sc);if(c.classList.contains('front'))viewId(v.id);else{atFront[v.kind]=v.id;place(c.parentNode,v.id)}}
+ if(c&&!held){const v=D.vault.find(x=>x.id===c.dataset.sc);if(c.classList.contains('front'))c.classList.toggle('flipped');else{atFront[v.kind]=v.id;place(c.parentNode,v.id)}}
  if(d){const s=d.closest('.pocket').querySelector('.stack'),f=s.querySelector('.front').dataset.sc;if(d.dataset.go){const v=D.vault.find(x=>x.id===d.dataset.go);atFront[v.kind]=v.id;place(s,v.id);s.scrollIntoView({behavior:'smooth',block:'center'})}else viewId(f)}});
 
 /* Notes and reminders */
