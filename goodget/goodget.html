@@ -224,6 +224,13 @@ textarea{font:inherit;width:100%;padding:12px;margin-top:8px;border-radius:10px;
 .hero .greet{margin:12px 0 4px;max-width:66%}.hero .greet h1{font-size:22px}.hero.big:has(.greet)>h2,.hero.big:has(.greet)>small{display:none}
 .hero .greet #clock{display:block;font-size:26px;margin-top:4px}
 .dl{margin:6px 0;gap:12px}.dl b{text-align:right}
+header .bell{position:relative;width:42px;height:42px;min-width:42px;padding:0;margin:0 8px 0 auto;border:0;background:none;color:var(--t);display:grid;place-items:center}
+header .bell svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+header .bell i{position:absolute;top:2px;right:2px;min-width:18px;height:18px;border-radius:9px;background:#c22f3d;color:#fff;font:700 11px/18px sans-serif;font-style:normal;padding:0 4px}
+.hero.big{position:relative}.hero.big.peek>*:not(.peekface){visibility:hidden}.peekface{position:absolute;inset:0;padding:16px 20px;display:flex;flex-direction:column;justify-content:center;overflow:auto;border-radius:inherit}.peekface h2{margin:2px 0 8px}.peekface .dl{margin:3px 0}
+header .bell+.av{margin-left:0}
+.hero.big .peekface .dl b,.hero.big .peekface .dl span{font-size:14px;margin:0;line-height:1.4}.hero.big .peekface h2{font-size:24px}.hero.big.peek{min-height:250px}
+.vbody .note{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 14px;border-radius:14px;border:1px solid #ffffff24;background:#ffffff14;color:#fff}.vbody .note small{display:block;color:#ffffffb0}
 main{padding-top:54px}.greet{margin:0 0 10px;padding:0;min-height:0}.greet h1{margin:0;line-height:1.25}
 .greet small b{font-variant-numeric:tabular-nums;color:var(--t)}
 .big .orb{animation:float 4s ease-in-out infinite}
@@ -1140,6 +1147,34 @@ const sheet0=debtSheet;debtSheet=id=>{sheet0(id);const x=debts().find(v=>v.id===
  f.elements.pay.setAttribute('aria-label','Payment amount');f.elements.pay.placeholder='Payment amount (monthly or per payday)';
  const s=f.elements.every;s.prepend(s.querySelector('[value=month]'));s.options[0].textContent='Monthly payment';s.options[1].textContent='Payment every payday';s.value=x.every||'month';
  s.insertAdjacentHTML('afterend',`<small>End date on your agreement (optional)</small>${inp('end','End date','date',`value="${x.end||''}"`)}`)};
+/* === Wallet card peek and notifications === */
+let peeking=false;
+function peekFace(){const m=today().slice(0,7),sum=(type,p)=>D.tx.filter(t=>t.type===type&&t.date.startsWith(p)).reduce((a,t)=>a+t.amt,0);
+ return `<div class="peekface"><small>Money in your wallet</small><h2>${peso(D.acct.reduce((a,x)=>a+worth(x,today()),0))}</h2>${[['Income this month',sum('Income',m)],['Expense this month',sum('Expense',m)],['Spent today',sum('Expense',today())],['Debts and loans left',debts().reduce((a,x)=>a+owed(x),0)]].map(([n,v])=>line(n,peso(v))).join('')}${line('Bills due soon',soon().length)}</div>`}
+function paintPeek(){const h=A.querySelector('.hero.big');if(!h||!D)return;h.querySelector('.peekface')?.remove();h.classList.toggle('peek',peeking);if(peeking)h.insertAdjacentHTML('beforeend',peekFace())}
+async function flipCard(){const h=A.querySelector('.hero.big');if(!h||!D||document.hidden||!S.hidden||document.querySelector('#viewer:not([hidden])'))return;
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches||!h.animate){peeking=!peeking;return paintPeek()}
+ h.classList.remove('opening','closing');await h.animate([{transform:'perspective(900px) rotateY(0)'},{transform:'perspective(900px) rotateY(90deg)'}],{duration:260,easing:'ease-in'}).finished;
+ peeking=!peeking;paintPeek();h.animate([{transform:'perspective(900px) rotateY(-90deg)'},{transform:'perspective(900px) rotateY(0)'}],{duration:320,easing:'ease-out'})}
+setInterval(flipCard,10000);
+const SEEN='goodget-seen';
+const seenList=()=>{try{return JSON.parse(localStorage.getItem(SEEN))||[]}catch(e){return[]}};
+function notices(){const t=today(),m=t.slice(0,7),week=ymd(new Date(at(t).getTime()+7*864e5)),out=[],add=(id,title,text,tab)=>out.push({id,title,text,tab});
+ notes().filter(isDue).forEach(n=>add('n'+n.id+n.remind,n.title,'Reminder is due','Notes'));
+ soon().forEach(b=>add('b'+b.name+b.date,b.name,(b.date<t?'Bill overdue since ':'Bill due ')+b.date,'Bills'));
+ debts().filter(x=>owed(x)&&x.due&&x.due<=week).forEach(x=>add('d'+x.id+x.due,x.name,(x.due<t?'Payment overdue since ':'Payment due ')+nice(at(x.due)),'Debts'));
+ if(D.pay)monthPays(D.pay).filter(d=>d<=t&&!D.actual?.[d]).forEach(d=>add('p'+d,'Payday '+nice(at(d)),'Add the real amount you received','Goals'));
+ (D.budget||[]).filter(b=>b.month===m).forEach(b=>{const spent=D.tx.filter(x=>x.type==='Expense'&&x.cat===b.cat&&x.date.startsWith(m)).reduce((a,x)=>a+x.amt,0);if(spent>b.amt)add('o'+m+b.cat,b.cat+' is over budget',peso(spent-b.amt)+' over your limit','Budget')});
+ return out}
+function paintBell(){const h=A.querySelector('header'),av=h?.querySelector('.av');if(!av||!D)return;let b=h.querySelector('.bell');if(!b){b=document.createElement('button');b.className='bell';b.dataset.bell='';av.before(b)}
+ const n=notices().filter(x=>!seenList().includes(x.id)).length;b.setAttribute('aria-label',n?`Notifications, ${n} new`:'Notifications');
+ b.innerHTML=`<svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4"/></svg>${n?`<i>${n>9?'9+':n}</i>`:''}`}
+async function bellPanel(){const l=notices();localStorage.setItem(SEEN,JSON.stringify([...new Set([...seenList(),...l.map(x=>x.id)])].slice(-200)));paintBell();
+ const box=view('Notifications');box.innerHTML=l.map(x=>`<button class="note" data-go2="${x.tab}"><b>${esc(x.title)}</b><small>${esc(x.text)}</small></button>`).join('')||'<p>You’re all caught up.</p>';
+ if(signed())try{const a=((await act().get()).data()?.list||[]).filter(x=>x.dev!==myName).slice(0,5);if(box.isConnected&&a.length)box.insertAdjacentHTML('beforeend','<p>From your other devices</p>'+a.map(x=>`<div class="note"><b>${esc(x.msg)}</b><small>${esc(x.dev)} · ${new Date(x.t).toLocaleString('en-PH')}</small></div>`).join(''))}catch(e){}}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!D)return;if('bell' in b.dataset)bellPanel();if(b.dataset.go2){closeView();tab=b.dataset.go2;mode='budget';render();scrollTo(0,0)}});
+const render5=render;render=()=>{render5();if(D){paintPeek();paintBell()}};
+setInterval(()=>{if(D&&!document.hidden)paintBell()},30000);
 start();
 </script>
 </body>
