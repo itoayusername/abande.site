@@ -1762,7 +1762,7 @@ function msgLog(){const el=$('mlog');if(!el)return;let L=M.filter(m=>inRoom(m,ch
  el.innerHTML=L.map((m,i)=>{const p=L[i-1],n=L[i+1],mine=m.senderEmail===U.email,q=m.replyTo,A=mAtts(m),id=esc(m.id);
   const sep=(!p||dk(p)!==dk(m))?`<div class="msep">${esc(dayLbl(mt(m)))}</div>`:'';
   const rp=q?`<div class="mrp">${ic('reply',12)} ${esc(mine?'You':mname(m))} replied to ${esc(q.name===mname(m)?(mine?'yourself':'themselves'):(q.name||'a message'))}</div><div class="mq" onclick="jumpMsg('${esc(q.id||'')}')"><span>${esc(q.text||'')}</span></div>`:'';
-  const body=imgsHtml(A)+(m.text?`<div class="mb">${rich(m.text)}</div>`:'')+((m.poll||m.prod)?`<div class="mb mbx">${pollHtml(m)}${prodHtml(m)}</div>`:'')+(m.leftNote?`<div class="msep">${esc(m.leftNote)}</div>`:'');
+  const body=imgsHtml(A)+(m.text?`<div class="mb">${rich(m.text)}</div>`:'')+((m.poll||m.prod)?`<div class="mb mbx">${pollHtml(m)}${prodHtml(m)}</div>`:'')+(m.joinNote?`<div class="msep">${esc(m.joinNote)}</div>`:'')+(m.leftNote?`<div class="msep">${esc(m.leftNote)}</div>`:'');
   return mrow({sep,mine,gf:!same(p,m),gl:!same(m,n),ha:A.some(a=>a.type==='image'),id:'m-'+id,k:m.id,av:avHtml(m),name:mine?'':esc(mname(m))+(m.senderPremium?' <span class="pbd">★</span>':''),reply:rp,body,time:mdt(mt(m)),rb:`<button type="button" class="mrb" onclick="replyTo('${id}')" aria-label="Reply" title="Reply">${ic('reply',15)}</button>`})}).join('')||'<p class="mu" style="padding:8px">No messages yet.</p>';
  if(near)el.scrollTop=el.scrollHeight}
 function replyUI(){const r=$('rpl');if(!r)return;if(!REPLY){r.classList.add('hide');return}r.classList.remove('hide');$('rplt').innerHTML='<b>'+esc(REPLY.name)+'</b><span>'+esc(REPLY.text)+'</span>'}
@@ -3577,7 +3577,7 @@ function next(cfg, learned, text, owner, st) {
     const agree = yes && !no && t.split(' ').length <= 7;
     const newTopic = RX.cancel.test(t) || RX.upgrade.test(t) || RX.account.test(t);
     const reask = (q) => (st.asked || 0) >= 2 ? forward(cfg, 'Could not understand the answer') : { text: say_(cfg, st.asked ? 'again2' : 'again') + ' ' + q, kind: 'answer', state: Object.assign({}, st, { asked: (st.asked || 0) + 1 }) };
-    if (/^(i m back|im back|i am back|hi|hello|hey|yo|good (morning|afternoon|evening|day)|kumusta|kamusta|magandang \w+)( po| jia| there| admin)*$/.test(t)) return say(say_(cfg, 'greet'), 'idle');
+    if (/^(i m back|im back|i am back|back|hi|hello|hey|yo|good (morning|afternoon|evening|day)|kumusta|kamusta|magandang \w+)( po| jia| there| admin)*$/.test(t)) return say(say_(cfg, 'greet'), 'idle');
     if (st.step === 'confirm' && /^(what|huh|ha|ano|anong)\b/.test(t) && t.split(' ').length <= 4) return say(say_(cfg, 'clarify'), 'probe');
     if (/^(what|ano)\b.*\b(you|mo)\b.*\b(do|fo|help|offer)\b|^help( me)?( po)?$/.test(t)) return say(say_(cfg, 'can_do'), 'idle');
     if (['paying', 'refund_info'].includes(st.step) && /\d{6}/.test(t.replace(/\s/g, ''))) st = Object.assign({}, st, { details: true });
@@ -3600,6 +3600,8 @@ function next(cfg, learned, text, owner, st) {
     const guide = ['idle', 'more', 'probe', 'confirm'].includes(st.step) && !(evaluate(cfg, learned, text).decision === 'auto') && howTo(cfg, t);
     if (guide) return guide;
     if (/\b(already (pay|paid)|i (have )?paid|bayad na|nakabayad)\b/.test(t)) return forward(cfg, 'Owner says they already paid');
+    // asking for more staff, products or branches: find out how many, then recommend
+    if (st.step !== 'custom' && /\b(add|need|want)\b.*\b(more|additional)\b.*\b(employees?|staff|products?|branch(es)?|business(es)?)\b/.test(t) && !/\b(how|paano)\b/.test(t)) return say('Sure! To add more, how many employees and products do you need in total?', 'size');
     // a plan named directly wins over the question being asked
     const picked = (t.match(/\b(partner|premium)\b/) || [])[1];
     if (picked && !RX.cancel.test(t) && (st.step === 'size' || /^(no |hindi )*((i )?(want|would like|choose) |gusto ko (ng |ang )?|switch to |avail )?(the )?(partner|premium)( plan)?( po| please)?$/.test(t))) {
@@ -3976,13 +3978,30 @@ async function idle(){const cfg=await J.get(R);if(!cfg||!cfg.enabled)return;
  const msg={adminEmail:me,sender:'super',senderName:'JIA',auto:true,server:true,autoKind:closing?'idle_end':'idle',timestamp:Date.now(),text:(say(k)||D[k]).replace(/\{name\}/g,owner.firstName||'there')};
  if(closing)Object.assign(msg,{leftNote:say('left')||D.left,end:false});
  if(await J.create('messages',(closing?'idleend_':'idle_')+m.id,msg)&&closing)await J.set(path,{step:stay?'human':'idle',at:msg.timestamp})}
+// Welcome the owner back after JIA left for being idle (never once the admin has taken over).
+const HELLO=/^(i'?m back|i am back|back|hi|hello|hey)( po| jia)?[.!]*$/i;
+const chatIsOpen=()=>{const i=document.getElementById('mi');return typeof chan!=='undefined'&&chan===SUP&&chatView==='thread'&&!!i&&i.getClientRects().length>0&&!document.hidden};
+let wasOpen=false,opened=false,poll=0;
+async function welcome(){const cfg=await J.get(R);if(!cfg||!cfg.enabled)return;
+ const all=(await mine()).filter(x=>!x.room&&(x.sender==='super'||x.recipient==='super-admin')&&x.autoKind!=='notice');
+ const i=all.findIndex(x=>x.sender==='super'),left=all[i];if(!left||left.autoKind!=='idle_end')return;
+ const after=all.slice(0,i).reverse();if(!after.length&&!opened)return;
+ const st=(await J.get(R+'/convo/'+me))||{};if(st.step==='human')return;
+ const mins=Math.floor(((after[0]?after[0].timestamp:Date.now())-left.timestamp)/6e4),h=Math.floor(mins/60);
+ const gone=h>=1?h+(h>1?' hours':' hour'):Math.max(1,mins)+(mins>1?' minutes':' minute');
+ const at=after[0]?after[0].timestamp-1:Date.now();
+ const sent=await J.create('messages','welcome_'+left.id,{adminEmail:me,sender:'super',senderName:'JIA',auto:true,server:true,autoKind:'welcome',joinNote:'JIA joined the chat',end:false,timestamp:at,
+  text:'Welcome back, '+(owner.firstName||'there')+'! You were away for about '+gone+'. I am ready to assist you. How may I help?'});
+ if(!sent)return;await J.set(R+'/convo/'+me,{step:'idle',at});
+ // a plain "back" or "hi" is already answered by the welcome
+ for(const x of after)if(HELLO.test(String(x.text||'').trim()))await J.set(R+'/done/'+x.id,{at:Date.now()})}
 async function work(){if(!me||!navigator.onLine)return;if(busy){again=true;return}busy=true;
  const safe=async f=>{try{await f()}catch(e){console.error('jia',e)}};
- const run=async()=>{await safe(async()=>{owner=(await J.get('admins/'+me))||{};await E.run(J,E.WINDOW)});await safe(idle);if(Date.now()-slow>6e5){slow=Date.now();await safe(()=>E.expire(J))}};
+ const run=async()=>{await safe(async()=>{owner=(await J.get('admins/'+me))||{};await welcome();opened=false;await E.run(J,E.WINDOW)});await safe(idle);if(Date.now()-slow>6e5){slow=Date.now();await safe(()=>E.expire(J))}};
  try{if(navigator.locks)await navigator.locks.request('jia-pos',{ifAvailable:true},l=>l&&run());else await run()}finally{busy=false;if(again){again=false;setTimeout(work,300)}}}
 APP.auth().onAuthStateChanged(async u=>{if(unsub)unsub();unsub=null;clearInterval(timer);me='';if(!u||!u.email||!E)return;
  try{if(!(await db.doc('admins/'+u.email).get()).exists)return}catch(e){return}
- me=u.email;unsub=db.collection('messages').where('adminEmail','==',me).onSnapshot(()=>setTimeout(work,2500),e=>console.warn('jia',e.code));timer=setInterval(work,60000)})})();
+ me=u.email;unsub=db.collection('messages').where('adminEmail','==',me).onSnapshot(()=>setTimeout(work,2500),e=>console.warn('jia',e.code));timer=setInterval(work,60000);clearInterval(poll);wasOpen=false;poll=setInterval(()=>{const o=me&&chatIsOpen();if(o&&!wasOpen){opened=true;work()}wasOpen=!!o},1500)})})();
 </script>
 </body>
 </html>
