@@ -19,6 +19,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-functions-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
 <style>
 :root{--sat:0px;--sab:0px;--sal:0px;--sar:0px;--hdr:0px;--bg:#f4f1ea;--card:#ffffff;--tx:#241b14;--mu:#665a4e;--bd:#ddd5c6;--ac:#2d5be8;--ac2:#1f45c4;--tc:#9a5b3b;--soft:#e9eefc;--grad:linear-gradient(135deg,#2d5be8,#1f45c4);--ok:#0b8f63;--dg:#cf3f33;--wn:#b86e0a;--sh:0 6px 24px rgba(36,27,20,.09);box-sizing:border-box;padding-top:var(--sat);padding-bottom:var(--sab);color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#171512;--card:#211e1a;--tx:#f3eee4;--mu:#b9afa0;--bd:#38332b;--ac:#4d77f2;--ac2:#2d5be8;--tc:#e0a37e;--soft:#2c2925;--grad:linear-gradient(135deg,#4d77f2,#2d5be8);--ok:#34d399;--dg:#f0786c;--wn:#f0b050;--sh:0 6px 24px rgba(0,0,0,.45);color-scheme:dark}}
@@ -1943,9 +1944,18 @@ function vExtraStores(){const x=AD.extraStores||[];if(!x.length)return'';return 
 /* the store has its own subscription, so editing it never depends on the POS plan */
 let STAB='edit',CATQ='';
 function catFind(){const i=$('catq');if(!i)return;CATQ=i.value;const q=CATQ.trim().toLowerCase(),rows=[...i.closest('.card').querySelectorAll('tr')].filter(r=>r.querySelector('td'));let n=0;rows.forEach(r=>{const hit=!q||r.textContent.replace(/Available|Out of stock|Not available|Put on sale/g,'').toLowerCase().includes(q);r.style.display=hit?'':'none';if(hit)n++});const e=$('catnone');if(e)e.style.display=n?'none':''}
+let LQ='';
+function lsvg(n){const L=window.lucide&&lucide.icons;let x=L&&L[n];if(!x)return'';if(x[0]==='svg')x=x[2];return`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">${x.map(([t,a])=>`<${t} ${Object.entries(a).map(([k,v])=>k+'="'+v+'"').join(' ')}/>`).join('')}</svg>`}
+const kebab=n=>n.replace(/([a-z0-9])([A-Z])/g,'$1-$2').replace(/([a-zA-Z])([0-9])/g,'$1-$2').toLowerCase();
+const catNames=()=>[...new Set([...CT.map(x=>x.name),...PR.map(pcat)].filter(Boolean))].sort();
+function catIconCard(){const m=(SC||{}).catIcons||{};return`<div class="card" style="margin-top:14px"><h3 style="margin:0 0 4px">Category icons</h3><p class="mu">Tap a category to change its store icon.</p><div class="chips" style="flex-wrap:wrap">${catNames().map((n,i)=>{const v=m[n.toLowerCase()],P=v&&v.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join('');return`<button type="button" onclick="catIconM(${i})">${v?lsvg(P)||esc(v):''} ${esc(n)}</button>`}).join('')}</div></div>`}
+function catIconM(i){const n=catNames()[i];openM(`<h3>Icon for ${esc(n)}</h3><input placeholder="Search in English (car, shirt, fish) or type an emoji" oninput="LQ=this.value;catIconList(${i})"><div id="licons" style="display:flex;flex-wrap:wrap;gap:6px;max-height:50vh;overflow:auto;margin-top:10px"></div>`);LQ='';catIconList(i)}
+function catIconList(i){const q=LQ.trim().toLowerCase(),emo=q&&/[^ -~]/.test(q),all=Object.keys((window.lucide&&lucide.icons)||{}).filter(k=>!q||kebab(k).includes(q));
+ $('licons').innerHTML=(emo?`<button type="button" onclick="catIconSave(${i},LQ.trim())">Use ${esc(LQ.trim())}</button>`:`<button type="button" onclick="catIconSave(${i},'')">Automatic</button>`)+all.map(k=>`<button type="button" title="${kebab(k)}" onclick="catIconSave(${i},'${kebab(k)}')">${lsvg(k)}</button>`).join('')}
+async function catIconSave(i,v){const k=skCur(),n=catNames()[i].toLowerCase();try{await db.collection('storeSettings').doc(k).set({storeKey:k,catIcons:{[n]:v||FV.delete()}},{merge:true});closeM();toast('Icon saved')}catch(e){toast(fmsg(e))}}
 function vStore(){if((AD||{}).storeEnabled!==true)return vStore0()+vExtraStores();
  const tabs=[['edit','Edit store'],['items','Products'],['list','Listings'],['info','Link & key']],edit=vStoreCfg();
- const body=STAB==='items'?vCatalog():STAB==='list'?vListings():STAB==='info'?vStore0()+vExtraStores():edit||vListings();
+ const body=STAB==='items'?vCatalog():STAB==='list'?vListings():STAB==='info'?vStore0()+vExtraStores():edit?edit+catIconCard():vListings();
  setTimeout(catFind);
  return`<div class="chips" style="margin-bottom:10px">${tabs.map(([k,n])=>`<button type="button" class="${STAB===k?'on':''}" onclick="STAB='${k}';render()">${n}</button>`).join('')}</div>`+body}
 function vStore0(){const a=AD||{};
