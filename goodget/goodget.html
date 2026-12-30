@@ -231,6 +231,8 @@ header .bell i{position:absolute;top:2px;right:2px;min-width:18px;height:18px;bo
 header .bell+.av{margin-left:0}
 .hero.big .peekface .dl b,.hero.big .peekface .dl span{font-size:14px;margin:0;line-height:1.4}.hero.big .peekface h2{font-size:24px}.hero.big.peek{min-height:250px}
 .vbody .note{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 14px;border-radius:14px;border:1px solid #ffffff24;background:#ffffff14;color:#fff}.vbody .note small{display:block;color:#ffffffb0}
+#offline{position:fixed;inset:0;z-index:25;background:var(--c);color:var(--t);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:32px;text-align:center}#offline img{width:min(70%,260px)}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:0}.sw small{display:block}.sw input{width:24px;height:24px;flex:none}
 main{padding-top:54px}.greet{margin:0 0 10px;padding:0;min-height:0}.greet h1{margin:0;line-height:1.25}
 .greet small b{font-variant-numeric:tabular-nums;color:var(--t)}
 .big .orb{animation:float 4s ease-in-out infinite}
@@ -1175,6 +1177,21 @@ async function bellPanel(){const l=notices();localStorage.setItem(SEEN,JSON.stri
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!D)return;if('bell' in b.dataset)bellPanel();if(b.dataset.go2){closeView();tab=b.dataset.go2;mode='budget';render();scrollTo(0,0)}});
 const render5=render;render=()=>{render5();if(D){paintPeek();paintBell()}};
 setInterval(()=>{if(D&&!document.hidden)paintBell()},30000);
+/* === Available offline === */
+const OFF='goodget-offline',APPC='gg-app-v1',offOk=()=>localStorage.getItem(OFF)==='1';
+const LIBS=['firebasejs/9.23.0/firebase-app-compat.js','firebasejs/9.23.0/firebase-auth-compat.js','firebasejs/9.23.0/firebase-firestore-compat.js'].map(x=>'https://www.gstatic.com/'+x).concat(['jszip/3.10.1/jszip.min.js','mammoth/1.6.0/mammoth.browser.min.js','pdf.js/3.11.174/pdf.min.js','pdf.js/3.11.174/pdf.worker.min.js','xlsx/0.18.5/xlsx.full.min.js'].map(x=>'https://cdnjs.cloudflare.com/ajax/libs/'+x),'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js?app='+encodeURIComponent(location.pathname)).catch(()=>{});
+async function saveOffline(){
+ if(!('serviceWorker' in navigator)||!window.caches)throw Error('This app view can’t save itself for offline use.');
+ await Promise.race([navigator.serviceWorker.ready,new Promise((y,n)=>setTimeout(()=>n(Error('Upload sw.js next to the app, then try again.')),8000))]);
+ const c=await caches.open(APPC),page=await fetch(location.pathname,{cache:'reload'});if(!page.ok)throw Error('Couldn’t save the app. Check your internet.');await c.put(location.pathname,page);
+ await Promise.all(LIBS.map(u=>fetch(u,{mode:'no-cors'}).then(r=>c.put(u,r)).catch(()=>{})))}
+function offlineScreen(){const show=!navigator.onLine&&!offOk();let o=document.getElementById('offline');if(!show){o?.remove();return}if(o)return;o=document.createElement('div');o.id='offline';o.innerHTML=`<img src="${LOGO}" alt="GoodGet"><p>You’re offline. Connect to the internet to continue.</p><small>To use GoodGet offline next time, turn on “Available offline” in Security.</small>`;document.body.append(o)}
+addEventListener('offline',offlineScreen);addEventListener('online',offlineScreen);offlineScreen();
+const sec1=security;security=()=>sec1().replace('<div class="card',()=>`<div class="card"><label class="sw"><span><b>Available offline</b><small>${offOk()?'On. GoodGet opens without internet.':'Off. Only the logo shows when offline.'}</small></span><input type="checkbox" id="offsw" role="switch" ${offOk()?'checked':''}></label></div><div class="card`);
+document.addEventListener('change',async e=>{if(e.target.id!=='offsw')return;const on=e.target.checked;
+ if(!on){localStorage.removeItem(OFF);await window.caches?.delete(APPC);offlineScreen();return render()}
+ busy('Saving GoodGet for offline use…');try{await saveOffline();localStorage.setItem(OFF,'1')}catch(x){e.target.checked=false;unbusy();return ask('Offline use isn’t available',x.message,()=>{})}unbusy();render()});
 start();
 </script>
 </body>
