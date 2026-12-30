@@ -3577,7 +3577,7 @@ function next(cfg, learned, text, owner, st) {
     const agree = yes && !no && t.split(' ').length <= 7;
     const newTopic = RX.cancel.test(t) || RX.upgrade.test(t) || RX.account.test(t);
     const reask = (q) => (st.asked || 0) >= 2 ? forward(cfg, 'Could not understand the answer') : { text: say_(cfg, st.asked ? 'again2' : 'again') + ' ' + q, kind: 'answer', state: Object.assign({}, st, { asked: (st.asked || 0) + 1 }) };
-    if (/^(hi|hello|hey|yo|good (morning|afternoon|evening|day)|kumusta|kamusta|magandang \w+)( po| jia| there| admin)*$/.test(t)) return say(say_(cfg, 'greet'), 'idle');
+    if (/^(i m back|im back|i am back|hi|hello|hey|yo|good (morning|afternoon|evening|day)|kumusta|kamusta|magandang \w+)( po| jia| there| admin)*$/.test(t)) return say(say_(cfg, 'greet'), 'idle');
     if (st.step === 'confirm' && /^(what|huh|ha|ano|anong)\b/.test(t) && t.split(' ').length <= 4) return say(say_(cfg, 'clarify'), 'probe');
     if (/^(what|ano)\b.*\b(you|mo)\b.*\b(do|fo|help|offer)\b|^help( me)?( po)?$/.test(t)) return say(say_(cfg, 'can_do'), 'idle');
     if (['paying', 'refund_info'].includes(st.step) && /\d{6}/.test(t.replace(/\s/g, ''))) st = Object.assign({}, st, { details: true });
@@ -3599,6 +3599,13 @@ function next(cfg, learned, text, owner, st) {
     }
     const guide = ['idle', 'more', 'probe', 'confirm'].includes(st.step) && !(evaluate(cfg, learned, text).decision === 'auto') && howTo(cfg, t);
     if (guide) return guide;
+    if (/\b(already (pay|paid)|i (have )?paid|bayad na|nakabayad)\b/.test(t)) return forward(cfg, 'Owner says they already paid');
+    // a plan named directly wins over the question being asked
+    const picked = (t.match(/\b(partner|premium)\b/) || [])[1];
+    if (picked && !RX.cancel.test(t) && (st.step === 'size' || /^(no |hindi )*((i )?(want|would like|choose) |gusto ko (ng |ang )?|switch to |avail )?(the )?(partner|premium)( plan)?( po| please)?$/.test(t))) {
+        const P = picked === 'partner' ? 'Partner' : 'Premium';
+        return startOffer(cfg, P, 'Sure, here is the ' + P + ' plan.', []);
+    }
     switch (st.step) {
         case 'leaving':
             if (no && t.split(' ').length > 3) return begin(cfg, learned, text.replace(/^\W*(no|nope|hindi)\W*/i, ''), owner, {});
@@ -3673,6 +3680,7 @@ function next(cfg, learned, text, owner, st) {
             let r;
             if (amount) {
                 r = say(say_(cfg, 'pay', { plan: st.plan, price: peso(amount) }) + (cfg.payText ? '\n\n' + cfg.payText : '') + (later ? '\n\nThe change takes effect on ' + phDate(at) + '. ' : ''), 'paying', { noticeId: '' });
+                r.text += '\n\nPlease pay within 24 hours, or this request will be closed.';
                 r.pay = { plan: st.plan, term: st.term, amount, until, effective: at };
                 USED.unshift('pay');
             } else if (later) {
@@ -3947,10 +3955,11 @@ window.JiaEngine = { run, expire, billing, WINDOW };
 const docs=s=>s.docs.map(d=>({id:d.id,...d.data()})),ms=x=>x&&x.toMillis?x.toMillis():Number(x||0);
 const mine=async()=>docs(await db.collection('messages').where('adminEmail','==',me).get()).map(m=>({...m,timestamp:ms(m.timestamp)})).sort((a,b)=>b.timestamp-a.timestamp);
 const own=(c,st)=>db.collection(R+'/'+c).where('email','==',me).get().then(s=>docs(s).filter(x=>x.status===st));
+const clean=v=>JSON.parse(JSON.stringify(v));
 const J={get:async p=>{try{const d=await db.doc(p).get();return d.exists?d.data():null}catch(e){if(/\/(cases|notices|changes|billing)\//.test(p))return null;throw e}},
- set:async(p,v)=>{try{await db.doc(p).set(v)}catch(e){if(!p.includes('/learned/'))throw e}},
- patch:(p,v)=>db.doc(p).update(v),
- create:async(c,id,v)=>{try{await db.collection(c).doc(id).set(v);return true}catch(e){if(e.code==='permission-denied'){console.warn('jia create',id,e);return false}throw e}},
+ set:async(p,v)=>{try{await db.doc(p).set(clean(v))}catch(e){if(!p.includes('/learned/'))throw e}},
+ patch:(p,v)=>db.doc(p).update(clean(v)),
+ create:async(c,id,v)=>{try{await db.collection(c).doc(id).set(clean(v));return true}catch(e){if(e.code==='permission-denied'){console.warn('jia create',id,e);return false}throw e}},
  list:async p=>docs(await db.collection(p).get()),
  query:async(f,op,val)=>(await mine()).filter(m=>m.timestamp>val),
  history:async()=>(await mine()).slice(0,30),

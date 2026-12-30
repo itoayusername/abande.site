@@ -3149,7 +3149,7 @@ window.JiaEngine = { run, expire, billing, WINDOW };
                 const seen = jiaHealth ? Math.round((Date.now() - jiaHealth.at) / 60000) : null, live = seen !== null && seen < 4;
                 if (jiaOn()) jiaBar(jiaProblem ? 'JIA problem: ' + jiaProblem : 'JIA on this phone' + (jiaLast ? ' · ' + jiaLast : ' · ready'), !jiaProblem);
                 else if (live) jiaBar(jiaHealth.problem ? 'JIA problem on the other phone: ' + jiaHealth.problem : 'JIA is running on your other phone' + (jiaHealth.last ? ' · ' + jiaHealth.last : ''), !jiaHealth.problem);
-                else jiaBar('JIA is NOT running. Open this panel on your always-on phone and tick “This device answers chats”.', false);
+                else { const x = document.getElementById('jia-bar'); if (x) x.remove(); }
             }
             const box = $('ar-server'), sw = $('jia-here'); if (!box || !sw) return;
             sw.checked = jiaOn();
