@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://unpkg.com https://www.gstatic.com https://static.cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://unpkg.com https://cdn.jsdelivr.net https://www.gstatic.com https://static.cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#2D5BE8">
 <meta name="color-scheme" content="light">
@@ -457,6 +457,18 @@ function App() {
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [listings, setListings] = useState([]);
   const [storeCfg, setStoreCfg] = useState({});
+  // POS live preview: show the unsaved design sent by the POS (display only, nothing is saved).
+  useEffect(() => {
+    const on = (e) => {
+      let ok = e.origin === location.origin;
+      try { ok = ok || /^(www\.)?abande\.site$/.test(new URL(e.origin).hostname); } catch (x) { }
+      if (!ok || e.source !== window.parent || window.parent === window || !e.data || !e.data.scDraft) return;
+      window.__draft = e.data.scDraft;
+      setStoreCfg((c) => Object.assign({}, c, e.data.scDraft));
+    };
+    window.addEventListener("message", on);
+    return () => window.removeEventListener("message", on);
+  }, []);
   const [detail, setDetail] = useState(null);
   const [detailImg, setDetailImg] = useState(0);
   const [detailQty, setDetailQty] = useState(1);
@@ -971,7 +983,7 @@ function App() {
   // Owner's store settings (logo, colors, texts) come from the POS.
   useEffect(() => {
     if (!storeInfo || !storeInfo.key) return;
-    return db.collection("storeSettings").doc(storeInfo.key).onSnapshot((d) => setStoreCfg(d.exists ? d.data() : {}), () => { });
+    return db.collection("storeSettings").doc(storeInfo.key).onSnapshot((d) => setStoreCfg(Object.assign({}, d.exists ? d.data() : {}, window.__draft)), () => { });
   }, [storeInfo && storeInfo.key]);
   useEffect(() => {
     const terra = storeCfg.accent === "terracotta";
@@ -1321,7 +1333,7 @@ function App() {
     h("div", { className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10" },
       h("div", { className: "grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 items-center" },
         h("div", { className: "lg:col-span-7 card-in" },
-          h("span", { className: "inline-flex items-center gap-1.5 bg-blue-500/15 text-blue-200 border border-blue-400/25 text-[10px] sm:text-xs font-semibold px-2.5 py-1 rounded-full mb-3 sm:mb-6 uppercase tracking-wider" }, h(Icon, { n: "truck", c: "w-4 h-4" }), " ", cfg.badge || "Delivery or Pickup \u2022 Live Stock"),
+          h("span", { className: "inline-flex items-center gap-1.5 bg-blue-500/15 text-blue-200 border border-blue-400/25 text-[10px] sm:text-xs font-semibold px-2.5 py-1 rounded-full mb-3 sm:mb-6 uppercase tracking-wider" }, (cfg.badgeIcon && catIcon("", cfg.badgeIcon)) || h(Icon, { n: "truck", c: "w-4 h-4" }), " ", cfg.badge || "Delivery or Pickup \u2022 Live Stock"),
           h("h1", { className: "text-[22px] sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.15] mb-1.5 sm:mb-4" }, cfg.heroTitle ? cfg.heroTitle : [ "Shop ", storeInfo.name, ", ", h("span", { key: "g", className: "text-transparent bg-clip-text bg-gradient-to-r from-blue-300 to-terra-300" }, "order in a few taps.") ]),
           h("p", { className: "text-xs sm:text-lg text-slate-200 mb-3 sm:mb-8 leading-relaxed max-w-xl" }, cfg.heroText || "Browse what's available, add items to your cart, and pay with GCash, cash on delivery, or at the store."),
           h("div", { className: "flex flex-wrap items-center gap-3" },
@@ -1395,11 +1407,11 @@ function App() {
           shareBtn(k))));
   };
 
-  const catIcon = (c) => {
+  const catIcon = (c, pick) => {
     const t = String(c || "").toLowerCase();
     const M = [[/pen|pencil|marker/, "pen"], [/paper|folder|notebook/, "file-text"], [/cutter|scissor/, "scissors"], [/ink|printer|print/, "printer"], [/tape|ribbon/, "ribbon"], [/thread|zipper|button|fabric/, "shirt"], [/wallet/, "wallet"], [/bag/, "shopping-bag"], [/ball|sport/, "volleyball"], [/trophy/, "trophy"], [/stamp/, "stamp"], [/food|snack|meal/, "utensils"], [/drink|coffee|bever/, "cup-soda"], [/phone|gadget|electr/, "smartphone"], [/shoe/, "footprints"], [/toy|baby|kid/, "baby"], [/health|medic/, "pill"], [/beauty|cosmet/, "sparkles"], [/home|furnit/, "sofa"], [/auto|car|motor/, "car"], [/pet/, "paw-print"], [/service|repair/, "wrench"]];
     const hit = M.find((m) => m[0].test(t));
-    const v = ((storeCfg && storeCfg.catIcons) || {})[t] || (hit ? hit[1] : "tag");
+    const v = pick || ((storeCfg && storeCfg.catIcons) || {})[t] || (hit ? hit[1] : "tag");
     const L = window.lucide && window.lucide.icons;
     let n = L && L[v.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join("")];
     if (!n) return /^[a-z0-9-]+$/.test(v) ? h(Icon, { n: "tag", c: "w-6 h-6" }) : v;
@@ -1801,4 +1813,4 @@ function fs(){if(document.fullscreenElement||document.webkitFullscreenElement||n
 })();
 </script>
 </body>
-</html>
+</html>
