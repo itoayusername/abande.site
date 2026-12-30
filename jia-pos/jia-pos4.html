@@ -1775,7 +1775,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('lb').classList.contains(
 const premToast=f=>toast(f+' is a Premium feature. Redeem a coupon in Settings, or contact Support.');
 function msgBase(){if(!(isAd()&&chan===SUP)){const R=myRooms();if(!R.includes(chan))chan=isAd()?(R.includes(BIZ)?BIZ:CEN):(U.business||'');if(!R.includes(chan))return null}
  return{senderEmail:U.email,senderName:U.name,sender:isAd()?'admin':'staff',business:chan,branch:U.branch||'',recipient:chan===SUP?'super-admin':chan===CEN?'central':'team',...(chan===CEN?{room:'central'}:{}),adminEmail:me(),createdAt:FV.serverTimestamp(),timestamp:Date.now(),...(prem()?{senderPremium:true}:{}),...(isAd()&&prem()&&OW.photoUrl&&String(OW.photoUrl).length<30000?{senderPhoto:OW.photoUrl}:{})}}
-async function postMsg(extra){const b=msgBase();if(!b){toast('No chat is available for your account.');return false}try{await db.collection('messages').add({...b,...extra});return true}catch(err){toast(fmsg(err));return false}}
+async function postMsg(extra){const b=msgBase();if(!b){toast('No chat is available for your account.');return false}try{await db.collection('messages').add({...b,...extra});return true}catch(err){toast(chan===CEN&&err.code==='permission-denied'?'You cannot post in Owners Central. You may have been muted.':fmsg(err));return false}}
 let SENDING=0;
 async function upOne(f,bud){const img=isImgF(f);let b64,name=f.name;
  if(img){const nm=name.replace(/\.[^.]+$/,'')+'.jpg';
@@ -1901,21 +1901,18 @@ function scData(){const c=SC||{},d=scDraft(),o={sc1:c.accent==='terracotta'?'ter
 function scEdit(e){const t=e.target;if(!t||!/^sc\d+$/.test(t.id))return;const d=scDraft();
  if(t.type==='file'){const f=t.files&&t.files[0];if(!f)return;d.img[t.id]={file:f,url:URL.createObjectURL(f)}}else d.v[t.id]=t.value;
  scPv()}
-function scPv(){const el=$('scpv');if(el)el.innerHTML=scPvHtml()}
-function scPvHtml(){const o=scData(),cs=curStore()||{},ac=o.sc1==='terracotta'?'#9a5b3b':'#2d5be8';
- const or=(v,ph)=>v?esc(v):`<span class="pvph">${ph}</span>`;
- const late=o.sc17&&new Date(o.sc17+'T23:59:59').getTime()<Date.now();
- const items=PR.filter(p=>!cs.business||p.business===cs.business||p.storeName===cs.business).slice(0,4);
- const chips=[o.sc9&&'Call '+o.sc9,o.sc10&&'Viber '+o.sc10,o.sc11&&'Messenger',o.sc12&&'Facebook'].filter(Boolean);
- return`<div class="pv" style="--pa:${ac}">${o.sc7&&!late?`<div class="pvan">${esc(o.sc7)}</div>`:''}
- <div class="pvhd">${o.logo?`<img src="${esc(o.logo)}" alt="">`:`<span class="pvlg">${esc(String(cs.name||'S').charAt(0).toUpperCase())}</span>`}<div><b>${esc(cs.name||'Your store')}</b><small>${or(o.sc2,'Default tagline')}</small></div></div>
- <div class="pvhr ${o.heroImage?'im':''}">${o.heroImage?`<img src="${esc(o.heroImage)}" alt="">`:''}<div>${o.sc6?`<em>${esc(o.sc6)}</em>`:''}<h4>${or(o.sc3,'Default headline')}</h4><p>${or(o.sc4,'Default hero text')}</p><span class="pvbt">${esc(o.sc5||'Default button')}</span></div></div>
- ${items.length?`<div class="pvgd">${items.map(p=>{const im=(p.images&&p.images[0])||p.image;return`<div>${im?`<img src="${esc(im)}" alt="">`:'<span></span>'}<b>${esc(p.name)}</b><i>${fmt(p.price)}</i></div>`}).join('')}</div>`:''}
- ${o.sc8?`<div class="pvsc"><b>About</b><p>${esc(o.sc8)}</p></div>`:''}
- ${chips.length?`<div class="pvsc pvch">${chips.map(c=>`<span>${esc(c)}</span>`).join('')}</div>`:''}
- ${o.sc13?`<div class="pvsc"><b>At checkout: payment instructions</b><p>${esc(o.sc13)}</p></div>`:''}
- <div class="pvft">${or(o.sc14,'Default footer')}</div></div>${o.sc7&&late?'<p class="low" style="margin:6px 0 0;font-size:12px">The announcement date has passed, so the banner is hidden.</p>':''}`}
-function scHide(){SCHIDE=!SCHIDE;$('scpv').classList.toggle('hide',SCHIDE);$('schb').textContent=SCHIDE?'Show':'Hide'}
+let PVM='';
+const pvUrl=()=>(curStore()||{}).url||(AD||{}).storeUrl||'';
+function scPvHtml(){const u=pvUrl();if(!u)return'<p class="mu">No store link yet.</p>';const m=PVM||(innerWidth<900?'phone':'desk');
+ setTimeout(pvFit);return`<div class="chips" style="margin:6px 0">${[['phone','Phone'],['desk','Desktop']].map(([k,n])=>`<button type="button" class="${m===k?'on':''}" onclick="PVM='${k}';scRedraw()">${n}</button>`).join('')}</div><div id="pvbox" data-m="${m}" style="overflow:hidden"><iframe id="pvf" title="Store preview" src="${esc(u)}" onload="pvSend();setTimeout(pvSend,1500);setTimeout(pvSend,4000)" style="border:0;transform-origin:0 0"></iframe></div>`}
+function scRedraw(){const el=$('scpv');if(el)el.innerHTML=scPvHtml()}
+function pvFit(){const b=$('pvbox'),f=$('pvf');if(!b||!f||!b.clientWidth)return;const w=b.dataset.m==='desk'?1280:390,h=b.dataset.m==='desk'?800:760,s=Math.min(1,b.clientWidth/w);f.style.width=w+'px';f.style.height=h+'px';f.style.transform=`scale(${s})`;b.style.height=h*s+'px'}
+function pvSend(){const f=$('pvf');if(!f)return;const o=scData(),img=scDraft().img,d={accent:o.sc1,tagline:o.sc2||'',heroTitle:o.sc3||'',heroText:o.sc4||'',cta:o.sc5||'',badge:o.sc6||'',announce:o.sc7||'',about:o.sc8||'',footer:o.sc14||''};
+ for(const id in SCIMG){const p=img[id];if(p&&p.url)d[SCIMG[id]]=p.url}
+ try{f.contentWindow.postMessage({scDraft:d},new URL(f.src,location.href).origin)}catch(e){}}
+function scPv(){$('pvf')?pvSend():scRedraw()}
+addEventListener('resize',pvFit);
+function scHide(){SCHIDE=!SCHIDE;$('scpv').classList.toggle('hide',SCHIDE);pvFit();$('schb').textContent=SCHIDE?'Show':'Hide'}
 function vStoreCfg(){if(!skOK())return'';const o=scData(),c=SC||{},d=scDraft(),f=(id,lb,ex='')=>`<div><label>${lb}</label><input id="${id}" value="${esc(o[id])}" ${ex}></div>`;
  const im=(id,lb)=>{const fld=SCIMG[id],v=o[fld],pend=d.img[id];return`<label>${lb}</label><div class="act" style="margin:0;align-items:center">${v?`<img src="${esc(v)}" alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover">`:''}${ghCfg()?`<input id="${id}" type="file" accept="image/*" style="flex:1;min-width:0">`:'<span class="mu">Set up photo upload first.</span>'}${v?`<button type="button" class="ghost" onclick="scClear('${fld}')">Remove</button>`:''}</div>${pend?`<div class="mu" style="font-size:12px">${esc(pend.file.name)} is shown in the preview. Save to upload it.</div>`:''}`};
  const cs=curStore()||{};return`<div class="card" style="margin-top:14px"><h3 style="margin:0 0 4px">Customize your store page</h3><p class="mu" style="margin:0 0 12px">Editing <b>${esc(cs.name||'your store')}</b>${cs.business?' · dedicated to '+esc(cs.business):' · all businesses'}. These colors, texts and images appear on that online store. Leave a box empty to use the default.</p>
@@ -1948,11 +1945,11 @@ let LQ='';
 function lsvg(n){const L=window.lucide&&lucide.icons;let x=L&&L[n];if(!x)return'';if(x[0]==='svg')x=x[2];return`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">${x.map(([t,a])=>`<${t} ${Object.entries(a).map(([k,v])=>k+'="'+v+'"').join(' ')}/>`).join('')}</svg>`}
 const kebab=n=>n.replace(/([a-z0-9])([A-Z])/g,'$1-$2').replace(/([a-zA-Z])([0-9])/g,'$1-$2').toLowerCase();
 const catNames=()=>[...new Set([...CT.map(x=>x.name),...PR.map(pcat)].filter(Boolean))].sort();
-function catIconCard(){const m=(SC||{}).catIcons||{};return`<div class="card" style="margin-top:14px"><h3 style="margin:0 0 4px">Category icons</h3><p class="mu">Tap a category to change its store icon.</p><div class="chips" style="flex-wrap:wrap">${catNames().map((n,i)=>{const v=m[n.toLowerCase()],P=v&&v.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join('');return`<button type="button" onclick="catIconM(${i})">${v?lsvg(P)||esc(v):''} ${esc(n)}</button>`}).join('')}</div></div>`}
-function catIconM(i){const n=catNames()[i];openM(`<h3>Icon for ${esc(n)}</h3><input placeholder="Search in English (car, shirt, fish) or type an emoji" oninput="LQ=this.value;catIconList(${i})"><div id="licons" style="display:flex;flex-wrap:wrap;gap:6px;max-height:50vh;overflow:auto;margin-top:10px"></div>`);LQ='';catIconList(i)}
+function catIconCard(){const m=(SC||{}).catIcons||{};return`<div class="card" style="margin-top:14px"><h3 style="margin:0 0 4px">Category icons</h3><p class="mu">Tap a category to change its store icon.</p><div class="chips" style="flex-wrap:wrap"><button type="button" onclick="catIconM(-1)">Hero badge icon</button>${catNames().map((n,i)=>{const v=m[n.toLowerCase()],P=v&&v.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join('');return`<button type="button" onclick="catIconM(${i})">${v?lsvg(P)||esc(v):''} ${esc(n)}</button>`}).join('')}</div></div>`}
+function catIconM(i){const n=i<0?'the hero badge':catNames()[i];openM(`<h3>Icon for ${esc(n)}</h3><input placeholder="Search in English (car, shirt, fish) or type an emoji" oninput="LQ=this.value;catIconList(${i})"><div id="licons" style="display:flex;flex-wrap:wrap;gap:6px;max-height:50vh;overflow:auto;margin-top:10px"></div>`);LQ='';catIconList(i)}
 function catIconList(i){const q=LQ.trim().toLowerCase(),emo=q&&/[^ -~]/.test(q),all=Object.keys((window.lucide&&lucide.icons)||{}).filter(k=>!q||kebab(k).includes(q));
  $('licons').innerHTML=(emo?`<button type="button" onclick="catIconSave(${i},LQ.trim())">Use ${esc(LQ.trim())}</button>`:`<button type="button" onclick="catIconSave(${i},'')">Automatic</button>`)+all.map(k=>`<button type="button" title="${kebab(k)}" onclick="catIconSave(${i},'${kebab(k)}')">${lsvg(k)}</button>`).join('')}
-async function catIconSave(i,v){const k=skCur(),n=catNames()[i].toLowerCase();try{await db.collection('storeSettings').doc(k).set({storeKey:k,catIcons:{[n]:v||FV.delete()}},{merge:true});closeM();toast('Icon saved')}catch(e){toast(fmsg(e))}}
+async function catIconSave(i,v){const k=skCur(),n=i<0?'':catNames()[i].toLowerCase();try{await db.collection('storeSettings').doc(k).set(i<0?{storeKey:k,badgeIcon:v||FV.delete()}:{storeKey:k,catIcons:{[n]:v||FV.delete()}},{merge:true});closeM();toast('Icon saved')}catch(e){toast(fmsg(e))}}
 function vStore(){if((AD||{}).storeEnabled!==true)return vStore0()+vExtraStores();
  const tabs=[['edit','Edit store'],['items','Products'],['list','Listings'],['info','Link & key']],edit=vStoreCfg();
  const body=STAB==='items'?vCatalog():STAB==='list'?vListings():STAB==='info'?vStore0()+vExtraStores():edit?edit+catIconCard():vListings();

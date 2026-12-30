@@ -2769,13 +2769,41 @@ window.JiaEngine = { run, expire, billing, WINDOW };
                 log.innerHTML = (hidden ? `<button type="button" class="action-btn" onclick="saAll=activeChatEmailNow();saRepaint()">Show ${hidden} earlier messages</button>` : '') + L.map((m) => {
                     const mine = m.sender === 'super', q = m.replyTo;
                     const nm = mine ? (m.senderName || (activeChatEmail === CENTRAL ? 'System' : 'Support')) : (m.senderName || m.senderEmail || 'Owner');
-                    return `<div class="mg ${mine ? 'me' : ''}"><small>${avSA(m)}<b>${esc(nm)}</b>${m.senderPremium ? '<span class="pbd2">★</span>' : ''}${m.auto ? '<span class="autotag">Auto' + (m.autoRule ? ': ' + esc(m.autoRule) + ' ' + (m.autoScore || '') + '%' : '') + '</span>' : ''} · ${tmSA(m.timestamp)}<button class="rb" onclick="saReply(${ja(m.id)})" title="Reply">↩</button></small>${q ? `<div class="mq"><b>${esc(q.name || '')}</b>${esc(q.text || '')}</div>` : ''}${bodySA(m)}</div>`;
+                    return `<div class="mg ${mine ? 'me' : ''}"><small>${avSA(m)}<b>${esc(nm)}</b>${m.senderPremium ? '<span class="pbd2">★</span>' : ''}${m.auto ? '<span class="autotag">Auto' + (m.autoRule ? ': ' + esc(m.autoRule) + ' ' + (m.autoScore || '') + '%' : '') + '</span>' : ''} · ${tmSA(m.timestamp)}<button class="rb" onclick="saReply(${ja(m.id)})" title="Reply">↩</button>${activeChatEmail === CENTRAL ? centralTools(m) : ''}</small>${q ? `<div class="mq"><b>${esc(q.name || '')}</b>${esc(q.text || '')}</div>` : ''}${bodySA(m)}</div>`;
                 }).join('') || '<div style="text-align:center;color:var(--text-muted);padding:24px;font-size:13px">No messages yet. Start the conversation!</div>';
                 log.scrollTop = log.scrollHeight;
                 if (chatOpenSA) markChatSeen(activeChatEmail);
             }
             paintChatDots();
         }
+
+        // Owners Central moderation: delete any message, mute or unmute an owner.
+        let SAMUTED = null;
+        function centralTools(m) {
+            if (!SAMUTED) {
+                SAMUTED = new Set();
+                onSnapshot(collection(db, 'centralMutes'), (s) => { SAMUTED = new Set(s.docs.map((d) => d.id)); saRepaint(); }, (e) => console.warn('mutes', e.code));
+            }
+            const who = m.sender === 'super' ? '' : (m.senderEmail || m.adminEmail || '');
+            return `<button class="rb" onclick="saDelMsg(${ja(m.id)})" title="Delete message">🗑</button>`
+                + (who ? `<button class="rb" onclick="saMute(${ja(who)})">${SAMUTED.has(who) ? '🔊 Unmute' : '🔇 Mute'}</button>` : '');
+        }
+        window.saDelMsg = async function(id) {
+            const m = _allMsgs.find((x) => x.id === id);
+            if (!m || !confirm('Delete this message for everyone?')) return;
+            try {
+                try { await delAttSA(m); } catch (e) {}
+                await deleteDoc(doc(db, 'messages', id));
+            } catch (e) { alert('Could not delete: ' + e.message); }
+        };
+        window.saMute = async function(email) {
+            const on = SAMUTED.has(email);
+            if (!confirm((on ? 'Unmute ' : 'Mute ') + ownerName(email) + ' in Owners Central?')) return;
+            try {
+                if (on) await deleteDoc(doc(db, 'centralMutes', email));
+                else await setDoc(doc(db, 'centralMutes', email), { mutedAt: Date.now() });
+            } catch (e) { alert('Could not save: ' + e.message); }
+        };
 
         window.saReply = function(id) {
             const bar = $('rpl');
