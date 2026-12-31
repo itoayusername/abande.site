@@ -667,7 +667,6 @@ html #main,html[data-dev=desktop] #main{max-width:min(100%,1400px)}
 <body>
 <div id="login" class="hide"><div class="card lg"><h1 style="display:flex;align-items:center;gap:10px"><span class="lg2"></span>JIA POS</h1><p class="mu">Employee &amp; owner sign in</p>
 <form id="lf"><div id="lacc" style="display:flex;flex-wrap:wrap;gap:14px;justify-content:center"></div><label>Email or username</label><input id="le" type="text" required autocomplete="username" autocapitalize="off" spellcheck="false"><label>Password</label><input id="lp" type="password" required autocomplete="current-password">
-<label style="display:flex;align-items:center;gap:8px"><input id="lrem" type="checkbox" checked style="width:auto"> Show my account on this device</label>
 <div class="err" id="lerr"></div><button class="pri" style="width:100%">Sign in</button></form>
 <button class="ghost" style="width:100%;margin-top:10px" onclick="forgot()">Forgot password?</button>
 <button class="ghost" style="width:100%;margin-top:8px" onclick="regM()">Register as business owner</button></div></div>
@@ -1738,7 +1737,7 @@ function mlogStick(img){const e=img.closest&&img.closest('#mlog,#ccm');if(e&&e.d
 /* photos have no bubble: just the picture(s); files get a small bubble */
 function imgsHtml(A){const im=A.filter(a=>a.url&&a.type==='image'&&/^(https:|data:image\/)/.test(a.url)),fl=A.filter(a=>a.url&&a.type!=='image'&&/^https:/.test(a.url));let h='';
  if(im.length)h+=`<div class="mimgs n${Math.min(im.length,5)}">${im.map(a=>`<img src="${esc(a.url)}" alt="${esc(a.name||'photo')}" ${/^data:/.test(a.url)?'':'loading="lazy"'} onload="mlogStick(this)" onclick="lbOpen(this.src)">`).join('')}</div>`;
- fl.forEach(a=>{h+=`<a class="mb mfile" href="${esc(a.url)}" target="_blank" rel="noopener">${fileIcon(a.name||'')} ${esc(a.name||'file')}${a.size?' · '+fileMb(a.size):''}</a>`});return h}
+ fl.forEach(a=>{h+=`<a class="mb mfile" data-n="${esc(a.name||'file')}" href="${esc(a.url)}" target="_blank" rel="noopener">${fileIcon(a.name||'')} ${esc(a.name||'file')}${a.size?' · '+fileMb(a.size):''}</a>`});return h}
 const MSHOW=new Set();
 function mrow(o){return(o.sep||'')+`<div class="mr${o.mine?' me':''}${o.gf?' gf':''}${o.gl?' gl':''}${o.ha?' ha':''}${o.k&&MSHOW.has(o.k)?' show':''}"${o.id?` id="${o.id}"`:''} data-k="${o.k||''}">${o.mine?'':`<div class="mav">${o.gl?o.av:''}</div>`}<div class="mcol">${o.name&&o.gf?`<div class="mnm">${o.name}</div>`:''}${o.reply||''}${o.body}<div class="mt">${esc(o.time||'')}</div></div>${o.rb||''}</div>`}
 document.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('#mlog .mr,#ccm .mr');if(!r||e.target.closest('a,button,img,.mq,.po,input,textarea'))return;const k=r.dataset.k;r.classList.toggle('show');if(k){r.classList.contains('show')?MSHOW.add(k):MSHOW.delete(k)}});
@@ -1980,7 +1979,8 @@ async function reqPremium(){const note=($('pn')||{}).value?$('pn').value.trim():
  try{const old=chan;chan=SUP;await postMsg({text:'Premium online store request.'+(note?' Contact/note: '+note:''),auto:true});chan=old;
   await db.collection('messages').add({adminEmail:me(),sender:'super',senderName:'System',recipient:'super-admin',auto:true,timestamp:Date.now()+1,text:PREM_TXT})}catch(e){console.warn('premium PM',e&&e.code)}}
 const roleLabel=r=>/^admin/i.test(String(r||''))?'Owner':r;
-function logout(){ask('Log out?'+(cart.length||held.length?' Your current order will be cleared.':''),null,()=>{cart=[];held=[];disc='none';cust='';curTask='';curOrder='';cartOpen=false;tab='reg';try{localStorage.removeItem('jia-cart');sessionStorage.removeItem('jia-sk')}catch(e){}Promise.race([beat(false),new Promise(r=>setTimeout(r,1500))]).then(()=>auth.signOut())},null,'Log out')}
+function logout(){openM(`<h3>Log out</h3><p class="mu">Save this account on this device? Saved accounts show as an icon on the sign-in screen. The password is still required.${cart.length||held.length?' Your current order will be cleared.':''}</p><div class="act" style="flex-wrap:wrap"><button type="button" class="ghost" onclick="closeM()">Cancel</button><button type="button" class="ghost" onclick="logoutGo(false)">Don't save</button><button type="button" class="pri" onclick="logoutGo(true)">Save & log out</button></div>`)}
+function logoutGo(keep){const e=U.email;if(keep){store('jia-accts',[e,...accts().filter(x=>x!==e)].slice(0,6));remember()}else forget(e);closeM();cart=[];held=[];disc='none';cust='';curTask='';curOrder='';cartOpen=false;tab='reg';try{localStorage.removeItem('jia-cart');sessionStorage.removeItem('jia-sk')}catch(e){}Promise.race([beat(false),new Promise(r=>setTimeout(r,1500))]).then(()=>auth.signOut())}
 
 /* ================= icons ================= */
 const IC={handshake:'<path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/>',
@@ -2078,14 +2078,19 @@ const profs=()=>{try{return JSON.parse(localStorage.getItem('jia-prof'))||{}}cat
 function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function remember(){const e=auth.currentUser&&auth.currentUser.email;if(!e||!accts().includes(e)||U.email!==e)return;const p=profs();p[e]={name:U.name,photo:myPic()};store('jia-prof',p)}
 function forget(e){store('jia-accts',accts().filter(x=>x!==e));const p=profs();delete p[e];store('jia-prof',p)}
-function drawAccts(){const box=$('lacc');if(!box)return;const p=profs();box.innerHTML='';
- accts().forEach(e=>{const x=p[e]||{},nm=x.name||e,w=document.createElement('div');w.style.cssText='position:relative;text-align:center;width:72px';
-  w.innerHTML=`<button type="button" style="background:none;border:0;padding:0;width:100%">${okPic(x.photo)?`<img class="av big" src="${esc(x.photo)}" alt="">`:`<span class="av big" style="background:${hue(nm)}">${esc(nm.charAt(0).toUpperCase())}</span>`}<div class="mu" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(nm)}</div></button><button type="button" aria-label="Remove" style="position:absolute;top:-6px;right:0;border:0;background:none;font-size:18px">×</button>`;
-  const [pick,del]=w.querySelectorAll('button');pick.onclick=()=>{$('le').value=e;$('lp').value='';$('lp').focus()};del.onclick=()=>{forget(e);drawAccts()};box.appendChild(w)})}
-auth.onAuthStateChanged(u=>{if(u&&u.email){const e=u.email;if($('lrem').checked)store('jia-accts',[e,...accts().filter(x=>x!==e)].slice(0,6));else forget(e);
+// sign-in screen: saved icons first, then password only; email is shown only for "a different account"
+function lmode(mode,e){const box=$('lacc'),all=accts(),p=profs();if(!box)return;if(!all.length)mode='other';
+ const show=(el,on)=>{if(el){el.style.display=on?'':'none';if(el.previousElementSibling&&el.previousElementSibling.tagName==='LABEL')el.previousElementSibling.style.display=on?'':'none'}};
+ show($('le'),mode==='other');show($('lp'),mode!=='pick');show($('lf').querySelector('button.pri'),mode!=='pick');
+ if(mode!=='other')$('le').value=e||'';else $('le').value='';$('lp').value='';box.innerHTML='';
+ (mode==='pass'?[e]:mode==='pick'?all:[]).forEach(a=>{const x=p[a]||{},nm=x.name||'Saved account',w=document.createElement('div');w.style.cssText='position:relative;text-align:center;width:84px';
+  w.innerHTML=`<button type="button" style="background:none;border:0;padding:0;width:100%">${okPic(x.photo)?`<img class="av big" src="${esc(x.photo)}" alt="">`:`<span class="av big" style="background:${hue(a)}">${esc(nm.charAt(0).toUpperCase())}</span>`}<div class="mu" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(nm)}</div></button>${mode==='pick'?'<button type="button" aria-label="Remove" style="position:absolute;top:-8px;right:-2px;border:0;background:none;font-size:20px">×</button>':''}`;
+  const [pick,del]=w.querySelectorAll('button');pick.onclick=()=>{lmode('pass',a);$('lp').focus()};if(del)del.onclick=()=>{forget(a);lmode('pick')};box.appendChild(w)});
+ if(all.length){const b=document.createElement('button');b.type='button';b.className='ghost';b.style.width='100%';b.textContent=mode==='pick'?'Log in to a different account':'Back to saved accounts';b.onclick=()=>lmode(mode==='pick'?'other':'pick');box.appendChild(b)}}
+auth.onAuthStateChanged(u=>{if(u&&u.email){const e=u.email;
   let n=0;const w=setInterval(()=>{if(U.email===e&&(!U.isAd||OW&&OW.email!==undefined||n>6)){remember();if(n>6)clearInterval(w)}if(++n>20)clearInterval(w)},1000)}
- else{drawAccts();try{const s=sessionStorage.getItem('jia-switch');if(s){$('le').value=s;$('lp').value='';sessionStorage.removeItem('jia-switch')}}catch(e){}}});
-function switchTo(i){try{sessionStorage.setItem('jia-switch',accts()[i])}catch(e){}closeM();logout()}
+ else{let s='';try{s=sessionStorage.getItem('jia-switch')||'';sessionStorage.removeItem('jia-switch')}catch(e){}s&&accts().includes(s)?lmode('pass',s):lmode('pick')}});
+function switchTo(i){try{sessionStorage.setItem('jia-switch',accts()[i])}catch(e){}logout()}
 function extraSet(){const o=accts().map((e,i)=>e===U.email?'':`<button type="button" class="ghost" onclick="switchTo(${i})">${esc(e)}</button>`).join('');
  return(o?`<label>Switch account (password needed)</label><div class="act" style="flex-wrap:wrap">${o}</div>`:'')+(U.isAd?'<div class="act" style="flex-wrap:wrap"><button type="button" class="ghost" onclick="stepsM()">Order steps</button><button type="button" class="ghost" onclick="faceReset()">Saved faces</button></div>':'')}
 function vTasks(){
@@ -4079,6 +4084,39 @@ async function work(){if(!me||!navigator.onLine)return;if(busy){again=true;retur
 APP.auth().onAuthStateChanged(async u=>{if(unsub)unsub();unsub=null;clearInterval(timer);me='';if(!u||!u.email||!E)return;
  try{if(!(await db.doc('admins/'+u.email).get()).exists)return}catch(e){return}
  me=u.email;unsub=db.collection('messages').where('adminEmail','==',me).onSnapshot(()=>setTimeout(work,2500),e=>console.warn('jia',e.code));timer=setInterval(work,60000);clearInterval(poll);wasOpen=false;poll=setInterval(()=>{const o=me&&chatIsOpen();if(o&&!wasOpen){opened=true;work()}wasOpen=!!o},1500)})})();
+</script>
+<script>
+(()=>{const C='https://cdn.jsdelivr.net/npm/';
+const view=`<meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:12px;font:14px system-ui;color:#111;background:#fff;word-wrap:break-word}img,canvas{max-width:100%;height:auto}canvas{display:block;margin:0 auto 10px;box-shadow:0 1px 6px #0003}table{border-collapse:collapse;margin-bottom:16px}td,th{border:1px solid #ccc;padding:4px 8px;white-space:nowrap}pre{white-space:pre-wrap}.s{border:1px solid #ddd;border-radius:10px;padding:12px;margin-bottom:10px}</style><body>Opening…<script>
+const C='${C}',load=s=>new Promise((y,n)=>{const e=document.createElement('script');e.src=C+s;e.onload=y;e.onerror=n;document.head.appendChild(e)}),B=document.body,el=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e};
+onmessage=async m=>{const{buf,ext}=m.data;try{
+if(ext==='pdf'){await load('pdfjs-dist@3.11.174/build/pdf.min.js');await load('pdfjs-dist@3.11.174/build/pdf.worker.min.js');const d=await pdfjsLib.getDocument({data:buf,isEvalSupported:false}).promise;B.textContent='';for(let i=1;i<=Math.min(d.numPages,40);i++){const p=await d.getPage(i),v=p.getViewport({scale:1.5}),c=el('canvas');c.width=v.width;c.height=v.height;B.appendChild(c);await p.render({canvasContext:c.getContext('2d'),viewport:v}).promise}if(d.numPages>40)B.appendChild(el('p','Showing the first 40 pages.'))}
+else if(ext==='docx'){await load('mammoth@1.8.0/mammoth.browser.min.js');B.innerHTML=(await mammoth.convertToHtml({arrayBuffer:buf})).value||'This document is empty.'}
+else if(/^(xlsx|xls|xlsm|csv|ods)$/.test(ext)){await load('xlsx@0.18.5/dist/xlsx.full.min.js');const w=XLSX.read(buf,{type:'array',sheetRows:500});B.textContent='';w.SheetNames.forEach(n=>{B.appendChild(el('h3',n));const d=el('div');d.innerHTML=XLSX.utils.sheet_to_html(w.Sheets[n]);B.appendChild(d)})}
+else if(ext==='pptx'||ext==='zip'){await load('jszip@3.10.1/dist/jszip.min.js');const z=await JSZip.loadAsync(buf);B.textContent='';
+ if(ext==='zip'){Object.keys(z.files).slice(0,500).forEach(n=>B.appendChild(el('div',n)))}else{B.appendChild(el('p','Simple view: slide text and pictures only.'));const num=n=>+n.match(/\\d+/)[0],S=Object.keys(z.files).filter(n=>/^ppt\\/slides\\/slide\\d+\\.xml$/.test(n)).sort((a,b)=>num(a)-num(b)),X=s=>new DOMParser().parseFromString(s,'text/xml');
+ for(const n of S.slice(0,60)){const d=el('div','','s');d.appendChild(el('b','Slide '+num(n)));for(const p of X(await z.file(n).async('string')).getElementsByTagName('a:p')){const x=[...p.getElementsByTagName('a:t')].map(t=>t.textContent).join('');if(x)d.appendChild(el('p',x))}
+  const r=z.file(n.replace('slides/','slides/_rels/')+'.rels');if(r)for(const q of X(await r.async('string')).getElementsByTagName('Relationship')){const g=q.getAttribute('Target');if(/\\.(png|jpe?g|gif)$/i.test(g)){const f=z.file('ppt/'+g.replace('../',''));if(f){const i=el('img');i.src='data:image/'+g.split('.').pop().replace('jpg','jpeg')+';base64,'+await f.async('base64');d.appendChild(i)}}}B.appendChild(d)}}}
+else{const x=new TextDecoder().decode(buf.slice(0,200000));B.textContent='';B.appendChild(el('pre',x))}
+}catch(e){B.textContent='This file could not be previewed. Use Download.'}};
+parent.postMessage('pv-ready','*')<\/script>`;
+async function preview(url,name){const ext=(name.split('.').pop()||'').toLowerCase(),o=document.createElement('div');
+ o.style.cssText='position:fixed;inset:0;z-index:200;background:var(--card,#fff);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)';
+ o.innerHTML=`<div style="display:flex;gap:8px;align-items:center;padding:10px"><button type="button" class="ghost">Close</button><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</b><a class="ghost" style="text-decoration:none" href="${esc(url)}" target="_blank" rel="noopener">Download</a></div><div style="flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:8px;text-align:center"></div>`;
+ document.body.appendChild(o);const box=o.lastChild;let on=null;o.querySelector('button').onclick=()=>{if(on)removeEventListener('message',on);o.remove()};
+ if(/^(mp4|webm|mov|m4v)$/.test(ext))return box.innerHTML=`<video controls playsinline src="${esc(url)}" style="max-width:100%;max-height:100%"></video>`;
+ if(/^(mp3|wav|m4a|ogg|aac)$/.test(ext))return box.innerHTML=`<audio controls src="${esc(url)}" style="width:100%"></audio>`;
+ if(/^(png|jpe?g|gif|webp|bmp)$/.test(ext))return box.innerHTML=`<img src="${esc(url)}" alt="" style="max-width:100%;max-height:100%">`;
+ const office=()=>{box.innerHTML='<p class="mu">This type cannot be previewed inside the POS. Microsoft’s online viewer can open Office files, but the file link is sent to Microsoft.</p><button type="button" class="pri">Open with Microsoft viewer</button>';box.querySelector('button').onclick=()=>{box.style.padding=0;box.innerHTML=`<iframe src="https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}" style="width:100%;height:100%;border:0"></iframe>`}};
+ if(/^(doc|ppt|pps|ppsx|rtf)$/.test(ext))return office();
+ if(!/^(pdf|docx|xlsx|xls|xlsm|csv|ods|pptx|zip|txt|json|md|log|xml|html|js|css)$/.test(ext))return box.innerHTML='<p class="mu">No preview for this file type. Use Download.</p>';
+ box.textContent='Loading…';
+ try{const r=await fetch(url);if(!r.ok)throw r.status;const buf=await r.arrayBuffer();if(!o.isConnected)return;
+  const fr=document.createElement('iframe');fr.setAttribute('sandbox','allow-scripts');fr.style.cssText='width:100%;height:100%;border:0;background:#fff';
+  on=e=>{if(e.source===fr.contentWindow&&e.data==='pv-ready')fr.contentWindow.postMessage({buf,ext},'*',[buf])};addEventListener('message',on);
+  fr.srcdoc=view;box.style.padding=0;box.textContent='';box.appendChild(fr)}
+ catch(e){console.warn('preview',e);/^(xlsx|xls|docx|pptx)$/.test(ext)?office():box.innerHTML='<p class="mu">Could not load this file for preview. Check your internet, or use Download.</p>'}}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.mfile');if(!a)return;e.preventDefault();preview(a.href,a.dataset.n||'file')},true)})();
 </script>
 </body>
 </html>
