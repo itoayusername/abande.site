@@ -1121,10 +1121,10 @@ function prnHtml(){
 function prnUI(){const el=$('prn');if(el)el.innerHTML=prnHtml()}
 /* ---------- online orders ---------- */
 const oq=o=>(o.items||[]).map(i=>({id:i.id||'',name:i.name,price:Number(i.price),qty:i.quantity||i.qty||1,...(i.size?{size:i.size}:{}),...(i.saleUnit&&UNITSTEP[i.saleUnit]&&i.itemType!=='service'?{unit:i.saleUnit}:{})}));
-function vOrd(){const L=O.filter(o=>!['Completed','Task created'].includes(o.status));
+function vOrd(){const L=O.filter(o=>!['Completed','Task created','Cancelled'].includes(o.status)||(o.status!=='Cancelled'&&!TK.some(k=>k.orderId===o.id)&&!['Delivered','Returned'].includes(o.stage)&&(o.stage||Date.now()-tt(o)<2592e5)));
  return`<div class="tgrid">${L.map(o=>{const taken=o.status==='Accepted'&&o.acceptedBy&&o.acceptedBy!==U.email&&!isMgr();
   return`<div class="card tcard"><div style="display:flex;justify-content:space-between;gap:8px"><div><b>${esc(o.customerName||'Customer')}</b><div class="mu">${esc(String(o.fulfillmentMode||'').toUpperCase())} · ${esc(String(o.paymentMethod||'').toUpperCase())}${o.assignee?' · Assigned: '+esc(o.assigneeName||who(o.assignee)):''}</div></div><span class="st ${o.status==='Accepted'?'ip':'pn'}">${o.status==='Accepted'?'Accepted':'New'}</span></div>
- <div class="mu">${oq(o).map(i=>esc(i.name)+' ×'+i.qty).join(', ')}</div><div class="mu">${esc(o.customerPhone||'')} ${esc(o.customerCompany||'')}</div>${o.status==='Accepted'?`<div class="note">Accepted by ${esc(o.acceptedByName||'')}</div>`:''}<div><b>${fmt(o.totalPrice)}</b></div>
+ <div class="mu">${oq(o).map(i=>esc(i.name)+' ×'+i.qty).join(', ')}</div><div class="mu">${esc(o.customerPhone||'')} ${esc(o.customerCompany||'')}</div>${orderBar(o)}${o.status==='Accepted'?`<div class="note">Accepted by ${esc(o.acceptedByName||'')}</div>`:''}<div><b>${fmt(o.totalPrice)}</b></div>
  <div class="act" style="flex-wrap:wrap"><button class="pri" style="flex:none" ${taken?'disabled':''} onclick="oReg('${o.id}')">Open in register</button><button ${taken?'disabled':''} onclick="oTask('${o.id}')">${ic('clipboard',15)} Save as task</button></div></div>`}).join('')||'<p class="mu">No online orders waiting.</p>'}</div>`}
 function oReg(id){const o=O.find(x=>x.id===id);if(!o)return;
  if(o.status==='Accepted'&&o.acceptedBy&&o.acceptedBy!==U.email&&!isMgr())return toast('Already accepted by '+(o.acceptedByName||'a colleague'));
@@ -2023,34 +2023,49 @@ const hi=(action,x)=>FV.arrayUnion({action,by:U.name,time:Date.now(),...(x||{})}
 const tUp=(id,o)=>db.collection('tasks').doc(id).update(o);
 /* ---------- order steps, returns, face check, quick switch ---------- */
 const STEPS0=['Order confirmed','Wrapping','Boxing','On the way','Delivered'],STEPS={},RETS=['Wrong item','Incomplete','Defective','Follow-up'];
-function stepsOf(t){const k=t.storeKey||skCur();if(!STEPS[k]){STEPS[k]=STEPS0;db.collection('storeSettings').doc(k).onSnapshot(d=>{const s=d.exists&&d.data().orderSteps;STEPS[k]=s&&s.length?s:STEPS0;if(tab==='tasks')render()},()=>{})}return STEPS[k]}
+function stepsOf(t){if(t.steps&&t.steps.length)return t.steps;const k=t.storeKey||skCur();if(!STEPS[k]){STEPS[k]=[];db.collection('storeSettings').doc(k).onSnapshot(d=>{const s=d.exists&&d.data().orderSteps;STEPS[k]=s&&s.length?s:[];if(tab==='desk')render()},()=>{})}return STEPS[k]}
 const isOrder=t=>!!(t.customerEmail||t.stage);
-function orderBar(t){if(!isOrder(t)||t.status==='Cancelled'||!(isMgr()||t.assignee===U.email))return'';return`<div class="chips" style="flex-wrap:wrap;margin:6px 0 0">${stepsOf(t).map((s,i)=>`<button type="button" class="${t.stage===s?'on':''}" onclick="setStage('${t.id}',${i})">${esc(s)}</button>`).join('')}<button type="button" class="dg" onclick="retM('${t.id}')">Return</button></div>${t.stage==='Returned'?`<div class="note"><b>Returned: ${esc(t.returnReason||'')}</b> ${esc(t.returnNote||'')}</div>`:''}`}
-async function setStage(id,i){const t=TK.find(x=>x.id===id),s=stepsOf(t)[i];try{await tUp(id,{stage:s,steps:stepsOf(t),stageAt:Date.now(),history:hi('Order: '+s)})}catch(e){toast(fmsg(e))}}
+function orderBar(t){const L=stepsOf(t),ret=isOrder(t)||t.orderId;if(t.status==='Cancelled'||!(t.kind!=='task'||isMgr()||t.assignee===U.email))return'';if(!L.length&&!ret)return'';
+ return`<div class="chips" style="flex-wrap:wrap;margin:6px 0 0">${L.map((s,i)=>`<button type="button" class="${t.stage===s?'on':''}" onclick="setStage('${t.id}',${i})">${i+1}. ${esc(s)}</button>`).join('')}${ret?`<button type="button" class="dg" onclick="retM('${t.id}')">Return</button>`:''}</div>${t.stage==='Returned'?`<div class="note"><b>Returned: ${esc(t.returnReason||'')}</b> ${esc(t.returnNote||'')}</div>`:''}`}
+const findT=id=>TK.find(x=>x.id===id)||O.find(x=>x.id===id);
+// a task made from an online order passes its progress on to the customer's order
+async function stageSave(id,d,h){const t=findT(id);await tUp(id,{...d,history:hi(h)});if(t&&t.orderId)await tUp(t.orderId,{...d,history:hi(h)})}
+async function setStage(id,i){const t=findT(id),L=stepsOf(t),s=L[i];try{await stageSave(id,{stage:s,steps:L,stageAt:Date.now()},'Step: '+s)}catch(e){toast(fmsg(e))}}
 function retM(id){openM(`<h3>Return</h3><label>Reason</label><select id="rr">${RETS.map(r=>`<option>${r}</option>`).join('')}</select><label>Note (the customer sees this)</label><textarea id="rn" maxlength="300"></textarea><button class="pri" onclick="retSave('${id}')">Save return</button>`)}
-async function retSave(id){const r=$('rr').value,n=$('rn').value.trim();try{await tUp(id,{stage:'Returned',returnReason:r,returnNote:n,stageAt:Date.now(),history:hi('Returned: '+r+(n?' - '+n:''))});closeM()}catch(e){toast(fmsg(e))}}
-function stepsM(){const k=skCur(),cur=stepsOf({storeKey:k});openM(`<h3>Order steps</h3><p class="mu">One step per line, in order.</p><textarea id="os" rows="7">${esc(cur.join('\n'))}</textarea><button class="pri" onclick="stepsSave()">Save</button>`)}
+async function retSave(id){const r=$('rr').value,n=$('rn').value.trim();try{await stageSave(id,{stage:'Returned',returnReason:r,returnNote:n,stageAt:Date.now()},'Returned: '+r+(n?' - '+n:''));closeM()}catch(e){toast(fmsg(e))}}
+function stepsM(){const k=skCur(),now=stepsOf({storeKey:k}),cur=now.length?now:STEPS0;openM(`<h3>Order steps</h3><p class="mu">One step per line, in order. Every task and online order will follow these.</p><textarea id="os" rows="7">${esc(cur.join('\n'))}</textarea><button class="pri" onclick="stepsSave()">Save</button>`)}
 async function stepsSave(){const k=skCur(),s=$('os').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,10);try{await db.collection('storeSettings').doc(k).set({storeKey:k,orderSteps:s},{merge:true});closeM();toast('Saved')}catch(e){toast(fmsg(e))}}
 
 const FCDN='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.14/';
 async function faceLib(){if(!window.faceapi)await new Promise((ok,no)=>{const s=document.createElement('script');s.src=FCDN+'dist/face-api.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
  const n=faceapi.nets,m=FCDN+'model/';await Promise.all([n.tinyFaceDetector.loadFromUri(m),n.faceLandmark68Net.loadFromUri(m),n.faceRecognitionNet.loadFromUri(m)])}
-// true only when this employee's face is in front of the camera and they turn their head
-async function faceCheck(){let stream,box;try{
- const ref=db.collection('faces').doc(U.email),doc=await ref.get(),saved=doc.exists?doc.data().d:null;
- if(!saved&&!confirm('First time in: we will save a face signature (numbers, not a photo) to confirm it is you at time in. Your owner can delete it. Continue?'))return false;
- box=document.createElement('div');box.style.cssText='position:fixed;inset:0;z-index:999;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center';
- box.innerHTML='<video autoplay muted playsinline style="width:min(90vw,360px);border-radius:16px;transform:scaleX(-1)"></video><p>Loading camera…</p><button type="button">Cancel</button>';document.body.appendChild(box);
- let stop=false;box.querySelector('button').onclick=()=>stop=true;
- await faceLib();const v=box.querySelector('video'),p=box.querySelector('p');stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});v.srcObject=stream;await v.play();
+// true only when this employee's face is inside the guide and they turn to the side asked
+async function faceCheck(){let stream;const gone=()=>{const o=$('ov');return!document.getElementById('fv')||o.style.display==='none'||o.classList.contains('out')};try{
+ const ref=db.collection('faces').doc(U.email),doc=await ref.get(),saved=doc.exists?doc.data().d:null,side=Math.random()<.5?'left':'right';
+ openM(`<h3>Face check</h3><p class="mu" id="fm">${saved?'Put your face inside the oval.':'First time in: we will save a face signature (numbers, not a photo) to confirm it is you at time in. Your owner can delete it.'}</p>
+ <div style="position:relative;width:min(100%,300px,48vh);aspect-ratio:1;margin:0 auto 12px;border-radius:18px;overflow:hidden;background:#111">
+ <video id="fv" autoplay muted playsinline style="width:100%;height:100%;object-fit:cover;transform:scaleX(-1)"></video>
+ <svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%"><path fill="rgba(0,0,0,.55)" fill-rule="evenodd" d="M0 0H100V100H0ZM50 11a28 38 0 1 0 .1 0Z"/><ellipse id="fo" cx="50" cy="49" rx="28" ry="38" fill="none" stroke="#fff" stroke-width="1.8" stroke-dasharray="5 3"/></svg>
+ <div id="fa" style="position:absolute;top:50%;transform:translateY(-50%);font-size:44px;font-weight:700;color:#fff;text-shadow:0 1px 6px #000;display:none;${side}:8px">${side==='left'?'◀':'▶'}</div></div>
+ <div class="act"><button type="button" class="ghost" onclick="closeM()">Cancel</button>${saved?'':'<button type="button" class="pri" id="fgo">I agree, continue</button>'}</div>`);
+ if(!saved){const go=await new Promise(res=>{const w=setInterval(()=>{if(gone()){clearInterval(w);res(false)}},300);document.getElementById('fgo').onclick=()=>{clearInterval(w);document.getElementById('fgo').remove();res(true)}});if(!go)return false}
+ const v=$('fv'),say=(m,col)=>{if(gone())return;$('fm').textContent=m;$('fo').setAttribute('stroke',col||'#fff')};
+ say('Loading camera…');await faceLib();if(gone())return false;
+ stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});if(gone())return false;v.srcObject=stream;await v.play();
  let face=null,end=Date.now()+45000;
- while(!stop&&Date.now()<end){const r=await faceapi.detectSingleFace(v,new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks().withFaceDescriptor();await new Promise(x=>setTimeout(x,150));
-  if(!r){p.textContent='Face the camera';continue}
-  const L=r.landmarks.positions,turn=(L[30].x-L[36].x)/(L[45].x-L[36].x);
-  if(!face){p.textContent='Look straight';if(turn>.42&&turn<.58){if(saved&&faceapi.euclideanDistance(r.descriptor,saved)>.5){p.textContent='Face does not match this account';continue}face=Array.from(r.descriptor)}}
-  else{p.textContent='Now slowly turn your head to one side';if((turn<.33||turn>.67)&&faceapi.euclideanDistance(r.descriptor,face)<.65){if(!saved)await ref.set({adminEmail:tenant(),d:face,at:Date.now()});return true}}}
- if(!stop)toast('Face check failed. Try again in better light.');return false
-}catch(e){console.error('face',e);toast('Face check could not run. Allow the camera and check your internet.');return false}finally{if(stream)stream.getTracks().forEach(x=>x.stop());if(box)box.remove()}}
+ while(!gone()&&Date.now()<end){const r=await faceapi.detectSingleFace(v,new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks().withFaceDescriptor();await new Promise(x=>setTimeout(x,150));if(gone())break;
+  if(!r){say('Put your face inside the oval','#ef4444');continue}
+  const L=r.landmarks.positions,turn=(L[30].x-L[36].x)/(L[45].x-L[36].x),bx=r.detection.box,W=v.videoWidth,H=v.videoHeight,size=bx.width/Math.min(W,H),cx=(bx.x+bx.width/2)/W,cy=(bx.y+bx.height/2)/H;
+  if(!face){
+   if(size<.32){say('Move closer','#f59e0b');continue}if(size>.8){say('Move a little back','#f59e0b');continue}
+   if(Math.abs(cx-.5)>.14||Math.abs(cy-.5)>.2){say('Center your face in the oval','#f59e0b');continue}
+   if(turn<.41||turn>.59){say('Look straight at the camera','#f59e0b');continue}
+   if(saved&&faceapi.euclideanDistance(r.descriptor,saved)>.5){say('Face does not match this account','#ef4444');continue}
+   face=Array.from(r.descriptor);$('fa').style.display='block';say('Good. Now slowly turn your head to your '+side.toUpperCase(),'#22c55e')}
+  else if((side==='left'?turn>.67:turn<.33)&&faceapi.euclideanDistance(r.descriptor,face)<.65){
+   $('fa').style.display='none';say('Verified ✓','#22c55e');if(!saved)await ref.set({adminEmail:tenant(),d:face,at:Date.now()});await new Promise(x=>setTimeout(x,700));closeM();return true}}
+ if(!gone()){closeM();toast('Face check timed out. Try again in better light.')}return false
+}catch(e){console.error('face',e);if(!gone())closeM();toast('Face check could not run. Allow the camera and check your internet.');return false}finally{if(stream)stream.getTracks().forEach(x=>x.stop())}}
 async function faceReset(){const s=await db.collection('faces').where('adminEmail','==',U.email).get();openM(`<h3>Saved faces</h3>${s.docs.map(d=>`<div class="act"><span>${esc(d.id)}</span><button class="dg" onclick="db.collection('faces').doc('${esc(d.id)}').delete().then(()=>{closeM();toast('Removed')})">Reset</button></div>`).join('')||'<p class="mu">None yet.</p>'}`)}
 
 const accts=()=>{try{return JSON.parse(localStorage.getItem('jia-accts'))||[]}catch(e){return[]}};
@@ -2059,13 +2074,13 @@ function switchTo(i){try{sessionStorage.setItem('jia-switch',accts()[i])}catch(e
 function extraSet(){const o=accts().map((e,i)=>e===U.email?'':`<button type="button" class="ghost" onclick="switchTo(${i})">${esc(e)}</button>`).join('');
  return(o?`<label>Switch account (password needed)</label><div class="act" style="flex-wrap:wrap">${o}</div>`:'')+(U.isAd?'<div class="act" style="flex-wrap:wrap"><button type="button" class="ghost" onclick="stepsM()">Order steps</button><button type="button" class="ghost" onclick="faceReset()">Saved faces</button></div>':'')}
 function vTasks(){
- const L=TK.filter(t=>tf==='mine'?(t.assignee===U.email&&!fin(t)):tf==='ord'?(isOrder(t)&&t.status!=='Cancelled'&&(isMgr()||t.assignee===U.email)):tf==='open'?!fin(t):tf==='done'?(fin(t)&&(isMgr()||t.assignee===U.email)):isMgr()).sort((a,b)=>tt(b)-tt(a));
- const ch=[['mine','My tasks'],['ord','Orders'],['done','Cancelled']].concat(isMgr()?[['open','All open'],['all','All']]:[]);
- return`<div class="act" style="margin:0 0 12px;flex-wrap:wrap"><div class="chips" style="margin:0;flex:1">${ch.map(c=>`<button class="${tf===c[0]?'on':''}" onclick="tf='${c[0]}';render()">${c[1]}</button>`).join('')}</div>${isMgr()?`<button class="pri" style="flex:none" onclick="taskM()">${ic('plus',15)} New task</button>`:''}</div><div class="tgrid">${L.map(tcard).join('')||'<p class="mu">No tasks here yet.</p>'}</div>`}
+ const L=TK.filter(t=>tf==='mine'?(t.assignee===U.email&&!fin(t)):tf==='open'?!fin(t):tf==='done'?fin(t):true).sort((a,b)=>tt(b)-tt(a));
+ const ch=[['mine','My tasks'],['open','All open'],['done','Done / cancelled'],['all','All']];
+ return`<div class="act" style="margin:0 0 12px;flex-wrap:wrap"><div class="chips" style="margin:0;flex:1">${ch.map(c=>`<button class="${tf===c[0]?'on':''}" onclick="tf='${c[0]}';render()">${c[1]}</button>`).join('')}</div>${U.isAd?`<button class="ghost" style="flex:none" onclick="stepsM()">Set up steps</button>`:''}${isMgr()?`<button class="pri" style="flex:none" onclick="taskM()">${ic('plus',15)} New task</button>`:''}</div><div class="tgrid">${L.map(tcard).join('')||'<p class="mu">No tasks here yet.</p>'}</div>`}
 function tcard(t){const open=!fin(t),mineT=t.assignee===U.email,items=t.items||[],cal=calc(items,t.ds||'none'),last=[...(t.history||[])].reverse().find(h=>h.action==='Transferred');
  return`<div class="card tcard"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b style="font-size:15px">${esc(t.title)}</b><div class="mu">${t.customerName?'Customer: '+esc(t.customerName)+' · ':''}Assigned to ${esc(t.assigneeName||who(t.assignee))}${t.dueDate?' · Due '+esc(t.dueDate):''}</div></div><span class="st ${STC[t.status]||'pn'}">${esc(t.status)}</span></div>
  ${t.description?`<div>${esc(t.description)}</div>`:''}<div class="mu">${items.map(i=>esc(i.name)+' ×'+i.qty+(i.pk?' (package)':'')).join(', ')}</div>
- ${orderBar(t)}<div><span class="mu">Amount to finish:</span> <b>${fmt(cal.total)}</b>${cal.d>0?` <span class="mu">(discount −${fmt(cal.d)})</span>`:''}</div>
+ ${open&&t.assignee?`<div class="note">${t.status==='In progress'?'Working on it now':'Waiting for'}: <b>${esc(t.assigneeName||who(t.assignee))}</b></div>`:''}${t.status==='Cancelled'&&t.cancelReason?`<div class="note"><b>Cancelled by ${esc(t.cancelledBy||'')}</b>: ${esc(t.cancelReason)}</div>`:''}${open&&!mineT&&t.status==='Pending'?`<button class="ghost" onclick="tTake('${t.id}')">Work on this</button>`:''}${orderBar(t)}<div><span class="mu">Amount to finish:</span> <b>${fmt(cal.total)}</b>${cal.d>0?` <span class="mu">(discount −${fmt(cal.d)})</span>`:''}</div>
  ${last&&open&&mineT?`<div class="note"><b>Transferred from ${esc(last.fromName||last.from)}</b>${last.note?': '+esc(last.note):''}</div>`:''}
  <details><summary class="mu" style="cursor:pointer">History</summary><ul class="hist">${(t.history||[]).map(h=>`<li>${esc(new Date(h.time).toLocaleString('en-PH'))} · ${esc(h.action)}${h.by?' · '+esc(h.by):''}${h.note?' — '+esc(h.note):''}</li>`).join('')}</ul></details>
  ${open&&(mineT||isMgr())?`<div class="act" style="flex-wrap:wrap;margin-top:4px">${t.status==='Pending'&&mineT?`<button class="ghost" onclick="tStatus('${t.id}','In progress')">Start</button>`:''}<button class="pri" style="flex:none" onclick="tReg('${t.id}')">Open in register</button><button onclick="tXfer('${t.id}')">${ic('swap',15)} Transfer</button>${isMgr()?`<button class="dg" onclick="tCancel('${t.id}')">Cancel</button>`:''}</div>`:''}</div>`}
@@ -2078,7 +2093,8 @@ function tReg(id){const t=TK.find(x=>x.id===id);if(!t)return;const miss=[];cart=
   const p=P.find(x=>x.id===i.id);if(!p){miss.push(i.name);return}const q=trk(p)?Math.min(i.qty,i.size&&hasSz(p)?szLeft(p,i.size):stk(p)):i.qty;if(q>0)cart.push({id:p.id,name:i.size?p.name+' ('+i.size+')':p.name,price:ep(p),qty:q,...(i.size?{size:i.size}:{})});if(q<i.qty)miss.push(i.name)});
  cust=t.customerName||'';disc=t.ds||'none';curTask=id;curOrder=t.orderId||'';tab='reg';render();
  if(miss.length)toast('Not enough stock for: '+miss.join(', '));if(t.status==='Pending')tStatus(id,'In progress')}
-function tCancel(id){ask('Cancel this task?','Reason',async v=>{if(!v)return;try{await tUp(id,{status:'Cancelled',history:hi('Cancelled',{note:v})})}catch(e){toast(fmsg(e))}},'text','Cancel task')}
+function tCancel(id){ask('Cancel this task?','Reason (required)',async v=>{v=String(v||'').trim();if(!v){toast('A reason is required to cancel');return}try{await tUp(id,{status:'Cancelled',cancelReason:v,cancelledBy:U.name,history:hi('Cancelled',{note:v})})}catch(e){toast(fmsg(e))}},'text','Cancel task')}
+async function tTake(id){try{await tUp(id,{assignee:U.email,assigneeName:U.name,status:'In progress',history:hi('Started working on it')})}catch(e){toast(fmsg(e))}}
 function tXfer(id){const t=TK.find(x=>x.id===id),to=targets(t.assignee);if(!to.length)return toast('There is no one else to transfer to.');
  openM(`<h3>Transfer task</h3><p class="mu">${esc(t.title)}</p><label>Transfer to</label><select id="x1">${to.map(o=>`<option value="${esc(o.email)}">${esc(o.name)}</option>`).join('')}</select><label>Reason (the receiver will see this)</label><input id="x2" maxlength="200" placeholder="e.g. Going on break, customer is waiting"><div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="tXferGo('${id}')">Transfer</button></div>`)}
 async function tXferGo(id){const note=$('x2').value.trim();if(!note)return toast('Please add a reason for the transfer.');
