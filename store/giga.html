@@ -1532,6 +1532,10 @@ function App() {
     h("div", { className: "space-y-5" }, customerOrders.length === 0
       ? h("div", { className: "bg-white border border-slate-200 p-12 rounded-3xl text-center text-slate-500" }, "You haven't placed any orders yet.")
       : customerOrders.map((order) => h("div", { key: order.id, className: "bg-white border border-slate-200 p-6 rounded-3xl shadow-sm space-y-4" },
+        order.stage && order.status !== "Cancelled" && h("div", { className: "flex flex-wrap gap-1.5" },
+          order.stage === "Returned"
+            ? h("p", { className: "text-sm font-semibold text-rose-600" }, "Returned: " + (order.returnReason || "") + (order.returnNote ? " - " + order.returnNote : ""))
+            : (order.steps || []).map((s, i) => h("span", { key: s, className: "text-xs font-semibold px-3 py-1 rounded-full " + (i <= order.steps.indexOf(order.stage) ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-500") }, s))),
           h("div", { className: "flex flex-col sm:flex-row justify-between items-start gap-3 border-b border-slate-100 pb-4" },
             h("div", null, h("h3", { className: "font-bold text-slate-900" }, order.title), h("p", { className: "text-xs text-slate-500 mt-0.5" }, order.description)),
             h("div", { className: "flex items-center gap-2" },
