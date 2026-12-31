@@ -2063,9 +2063,9 @@ async function faceCheck(){let stream;const gone=()=>{const o=$('ov');return!doc
    if(saved&&faceapi.euclideanDistance(r.descriptor,saved)>.5){say('Face does not match this account','#ef4444');continue}
    face=Array.from(r.descriptor);$('fa').style.display='block';say('Good. Now slowly turn your head to your '+side.toUpperCase(),'#22c55e')}
   else if((side==='left'?turn>.67:turn<.33)&&faceapi.euclideanDistance(r.descriptor,face)<.65){
-   $('fa').style.display='none';say('Verified ✓','#22c55e');if(!saved)await ref.set({adminEmail:tenant(),d:face,at:Date.now()});await new Promise(x=>setTimeout(x,700));closeM();return true}}
+   $('fa').style.display='none';say('Verified ✓','#22c55e');if(!saved)await ref.set({adminEmail:me(),d:face,at:Date.now()});await new Promise(x=>setTimeout(x,700));closeM();return true}}
  if(!gone()){closeM();toast('Face check timed out. Try again in better light.')}return false
-}catch(e){console.error('face',e);if(!gone())closeM();toast('Face check could not run. Allow the camera and check your internet.');return false}finally{if(stream)stream.getTracks().forEach(x=>x.stop())}}
+}catch(e){console.error('face',e);if(!gone())closeM();toast('Face check could not finish: '+(e.code||e.message||e.name));return false}finally{if(stream)stream.getTracks().forEach(x=>x.stop())}}
 async function faceReset(){const s=await db.collection('faces').where('adminEmail','==',U.email).get();openM(`<h3>Saved faces</h3>${s.docs.map(d=>`<div class="act"><span>${esc(d.id)}</span><button class="dg" onclick="db.collection('faces').doc('${esc(d.id)}').delete().then(()=>{closeM();toast('Removed')})">Reset</button></div>`).join('')||'<p class="mu">None yet.</p>'}`)}
 
 const accts=()=>{try{return JSON.parse(localStorage.getItem('jia-accts'))||[]}catch(e){return[]}};
