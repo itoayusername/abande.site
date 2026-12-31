@@ -2028,18 +2028,20 @@ const hi=(action,x)=>FV.arrayUnion({action,by:U.name,time:Date.now(),...(x||{})}
 const tUp=(id,o)=>db.collection('tasks').doc(id).update(o);
 /* ---------- order steps, returns, face check, quick switch ---------- */
 const STEPS0=['Order confirmed','Wrapping','Boxing','On the way','Delivered'],STEPS={},RETS=['Wrong item','Incomplete','Defective','Follow-up'];
-function stepsOf(t){if(t.steps&&t.steps.length)return t.steps;const k=t.storeKey||skCur();if(!STEPS[k]){STEPS[k]=[];db.collection('storeSettings').doc(k).onSnapshot(d=>{const s=d.exists&&d.data().orderSteps;STEPS[k]=s&&s.length?s:[];if(tab==='desk')render()},()=>{})}return STEPS[k]}
+function stepsOf(t){if(t.steps&&t.steps.length)return t.steps;const k=me();if(!k)return[];if(!STEPS[k]){STEPS[k]=[];db.collection('taskSteps').doc(k).onSnapshot(d=>{const s=d.exists&&d.data().steps;STEPS[k]=s||[];if(tab==='desk')render()},e=>console.warn('steps',e.code))}return STEPS[k]}
+let CFN=null;
+function confirmM(title,msg,fn){CFN=fn;openM(`<h3>${esc(title)}</h3><p class="mu">${esc(msg)}</p><div class="act"><button type="button" class="ghost" onclick="closeM()">Cancel</button><button type="button" class="pri" onclick="const f=CFN;CFN=null;closeM();f&&f()">Confirm</button></div>`)}
 const isOrder=t=>!!(t.customerEmail||t.stage);
-function orderBar(t){const L=stepsOf(t),ret=isOrder(t)||t.orderId;if(t.status==='Cancelled'||!(t.kind!=='task'||isMgr()||t.assignee===U.email))return'';if(!L.length&&!ret)return'';
+function orderBar(t){const L=stepsOf(t),ret=isOrder(t)||t.orderId;if(t.status==='Cancelled'||!(t.kind!=='task'||isMgr()||t.assignee===U.email))return'';if(!L.length&&!ret)return U.isAd?'<p class="mu">No steps yet. Tap “Set up steps” to add them.</p>':'';
  return`<div class="chips" style="flex-wrap:wrap;margin:6px 0 0">${L.map((s,i)=>`<button type="button" class="${t.stage===s?'on':''}" onclick="setStage('${t.id}',${i})">${i+1}. ${esc(s)}</button>`).join('')}${ret?`<button type="button" class="dg" onclick="retM('${t.id}')">Return</button>`:''}</div>${t.stage==='Returned'?`<div class="note"><b>Returned: ${esc(t.returnReason||'')}</b> ${esc(t.returnNote||'')}</div>`:''}`}
 const findT=id=>TK.find(x=>x.id===id)||O.find(x=>x.id===id);
 // a task made from an online order passes its progress on to the customer's order
-async function stageSave(id,d,h){const t=findT(id);await tUp(id,{...d,history:hi(h)});if(t&&t.orderId)await tUp(t.orderId,{...d,history:hi(h)})}
-async function setStage(id,i){const t=findT(id),L=stepsOf(t),s=L[i];try{await stageSave(id,{stage:s,steps:L,stageAt:Date.now()},'Step: '+s)}catch(e){toast(fmsg(e))}}
+async function stageSave(id,d,h){const t=findT(id);await tUp(id,{...d,history:hi(h)});if(t&&t.orderId)try{await tUp(t.orderId,{...d,history:hi(h)})}catch(e){console.warn('order mirror',e.code)}toast(h)}
+function setStage(id,i){const t=findT(id),L=stepsOf(t),s=L[i];if(!s||t.stage===s)return;confirmM('Update progress?','Change to “'+s+'”. This is added to the history.',async()=>{try{await stageSave(id,{stage:s,steps:L,stageAt:Date.now()},'Step: '+s)}catch(e){toast(fmsg(e))}})}
 function retM(id){openM(`<h3>Return</h3><label>Reason</label><select id="rr">${RETS.map(r=>`<option>${r}</option>`).join('')}</select><label>Note (the customer sees this)</label><textarea id="rn" maxlength="300"></textarea><button class="pri" onclick="retSave('${id}')">Save return</button>`)}
 async function retSave(id){const r=$('rr').value,n=$('rn').value.trim();try{await stageSave(id,{stage:'Returned',returnReason:r,returnNote:n,stageAt:Date.now()},'Returned: '+r+(n?' - '+n:''));closeM()}catch(e){toast(fmsg(e))}}
-function stepsM(){const k=skCur(),now=stepsOf({storeKey:k}),cur=now.length?now:STEPS0;openM(`<h3>Order steps</h3><p class="mu">One step per line, in order. Every task and online order will follow these.</p><textarea id="os" rows="7">${esc(cur.join('\n'))}</textarea><button class="pri" onclick="stepsSave()">Save</button>`)}
-async function stepsSave(){const k=skCur(),s=$('os').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,10);try{await db.collection('storeSettings').doc(k).set({storeKey:k,orderSteps:s},{merge:true});closeM();toast('Saved')}catch(e){toast(fmsg(e))}}
+function stepsM(){const now=stepsOf({}),cur=now.length?now:STEPS0;openM(`<h3>Order steps</h3><p class="mu">One step per line, in order. Every task and online order will follow these.</p><textarea id="os" rows="7">${esc(cur.join('\n'))}</textarea><button class="pri" onclick="stepsSave()">Save</button>`)}
+async function stepsSave(){const s=$('os').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,10);try{await db.collection('taskSteps').doc(me()).set({steps:s,updatedAt:Date.now(),updatedBy:U.name});STEPS[me()]=s;closeM();toast('Steps saved');render()}catch(e){toast(fmsg(e))}}
 
 const FCDN='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.14/';
 async function faceLib(){if(!window.faceapi)await new Promise((ok,no)=>{const s=document.createElement('script');s.src=FCDN+'dist/face-api.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
@@ -2104,7 +2106,7 @@ function tcard(t){const open=!fin(t),mineT=t.assignee===U.email,items=t.items||[
  ${last&&open&&mineT?`<div class="note"><b>Transferred from ${esc(last.fromName||last.from)}</b>${last.note?': '+esc(last.note):''}</div>`:''}
  <details><summary class="mu" style="cursor:pointer">History</summary><ul class="hist">${(t.history||[]).map(h=>`<li>${esc(new Date(h.time).toLocaleString('en-PH'))} · ${esc(h.action)}${h.by?' · '+esc(h.by):''}${h.note?' — '+esc(h.note):''}</li>`).join('')}</ul></details>
  ${open&&(mineT||isMgr())?`<div class="act" style="flex-wrap:wrap;margin-top:4px">${t.status==='Pending'&&mineT?`<button class="ghost" onclick="tStatus('${t.id}','In progress')">Start</button>`:''}<button class="pri" style="flex:none" onclick="tReg('${t.id}')">Open in register</button><button onclick="tXfer('${t.id}')">${ic('swap',15)} Transfer</button>${isMgr()?`<button class="dg" onclick="tCancel('${t.id}')">Cancel</button>`:''}</div>`:''}</div>`}
-async function tStatus(id,s){try{await tUp(id,{status:s,history:hi('Status: '+s)})}catch(e){toast(fmsg(e))}}
+function tStatus(id,s){confirmM('Change status?','Set this task to “'+s+'”. This is added to the history.',async()=>{try{await tUp(id,{status:s,history:hi('Status: '+s)});toast('Status: '+s)}catch(e){toast(fmsg(e))}})}
 function tReg(id){const t=TK.find(x=>x.id===id);if(!t)return;const miss=[];cart=[];
  (t.items||[]).forEach(i=>{
   if(i.pre){cart.push({...i});return}
@@ -2114,7 +2116,7 @@ function tReg(id){const t=TK.find(x=>x.id===id);if(!t)return;const miss=[];cart=
  cust=t.customerName||'';disc=t.ds||'none';curTask=id;curOrder=t.orderId||'';tab='reg';render();
  if(miss.length)toast('Not enough stock for: '+miss.join(', '));if(t.status==='Pending')tStatus(id,'In progress')}
 function tCancel(id){ask('Cancel this task?','Reason (required)',async v=>{v=String(v||'').trim();if(!v){toast('A reason is required to cancel');return}try{await tUp(id,{status:'Cancelled',cancelReason:v,cancelledBy:U.name,history:hi('Cancelled',{note:v})})}catch(e){toast(fmsg(e))}},'text','Cancel task')}
-async function tTake(id){try{await tUp(id,{assignee:U.email,assigneeName:U.name,status:'In progress',history:hi('Started working on it')})}catch(e){toast(fmsg(e))}}
+function tTake(id){confirmM('Work on this task?','It will show under your name. This is added to the history.',async()=>{try{await tUp(id,{assignee:U.email,assigneeName:U.name,status:'In progress',history:hi('Started working on it')});toast('Task started')}catch(e){toast(fmsg(e))}})}
 function tXfer(id){const t=TK.find(x=>x.id===id),to=targets(t.assignee);if(!to.length)return toast('There is no one else to transfer to.');
  openM(`<h3>Transfer task</h3><p class="mu">${esc(t.title)}</p><label>Transfer to</label><select id="x1">${to.map(o=>`<option value="${esc(o.email)}">${esc(o.name)}</option>`).join('')}</select><label>Reason (the receiver will see this)</label><input id="x2" maxlength="200" placeholder="e.g. Going on break, customer is waiting"><div class="act"><button class="ghost" onclick="closeM()">Cancel</button><button class="pri" onclick="tXferGo('${id}')">Transfer</button></div>`)}
 async function tXferGo(id){const note=$('x2').value.trim();if(!note)return toast('Please add a reason for the transfer.');
