@@ -666,7 +666,8 @@ html #main,html[data-dev=desktop] #main{max-width:min(100%,1400px)}
 </head>
 <body>
 <div id="login" class="hide"><div class="card lg"><h1 style="display:flex;align-items:center;gap:10px"><span class="lg2"></span>JIA POS</h1><p class="mu">Employee &amp; owner sign in</p>
-<form id="lf"><label>Email or username</label><input id="le" type="text" required autocomplete="username" autocapitalize="off" spellcheck="false"><label>Password</label><input id="lp" type="password" required autocomplete="current-password">
+<form id="lf"><div id="lacc" style="display:flex;flex-wrap:wrap;gap:14px;justify-content:center"></div><label>Email or username</label><input id="le" type="text" required autocomplete="username" autocapitalize="off" spellcheck="false"><label>Password</label><input id="lp" type="password" required autocomplete="current-password">
+<label style="display:flex;align-items:center;gap:8px"><input id="lrem" type="checkbox" checked style="width:auto"> Show my account on this device</label>
 <div class="err" id="lerr"></div><button class="pri" style="width:100%">Sign in</button></form>
 <button class="ghost" style="width:100%;margin-top:10px" onclick="forgot()">Forgot password?</button>
 <button class="ghost" style="width:100%;margin-top:8px" onclick="regM()">Register as business owner</button></div></div>
@@ -1783,7 +1784,7 @@ function lbZoom(e){e.stopPropagation();const l=$('lb');l.classList.toggle('z');i
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('lb').classList.contains('hide'))lbClose()});
 const premToast=f=>toast(f+' is a Premium feature. Redeem a coupon in Settings, or contact Support.');
 function msgBase(){if(!(isAd()&&chan===SUP)){const R=myRooms();if(!R.includes(chan))chan=isAd()?(R.includes(BIZ)?BIZ:CEN):(U.business||'');if(!R.includes(chan))return null}
- return{senderEmail:U.email,senderName:U.name,sender:isAd()?'admin':'staff',business:chan,branch:U.branch||'',recipient:chan===SUP?'super-admin':chan===CEN?'central':'team',...(chan===CEN?{room:'central'}:{}),adminEmail:me(),createdAt:FV.serverTimestamp(),timestamp:Date.now(),...(prem()?{senderPremium:true}:{}),...(isAd()&&prem()&&OW.photoUrl&&String(OW.photoUrl).length<30000?{senderPhoto:OW.photoUrl}:{})}}
+ return{senderEmail:U.email,senderName:U.name,sender:isAd()?'admin':'staff',business:chan,branch:U.branch||'',recipient:chan===SUP?'super-admin':chan===CEN?'central':'team',...(chan===CEN?{room:'central'}:{}),adminEmail:me(),createdAt:FV.serverTimestamp(),timestamp:Date.now(),...(prem()?{senderPremium:true}:{}),...(prem()&&myPic()&&myPic().length<30000?{senderPhoto:myPic()}:{})}}
 async function postMsg(extra){const b=msgBase();if(!b){toast('No chat is available for your account.');return false}try{await db.collection('messages').add({...b,...extra});return true}catch(err){toast(chan===CEN&&err.code==='permission-denied'?'You cannot post in Owners Central. You may have been muted.':fmsg(err));return false}}
 let SENDING=0;
 async function upOne(f,bud){const img=isImgF(f);let b64,name=f.name;
@@ -1834,10 +1835,10 @@ setInterval(()=>{if(U)premSync()},30000);
 const remainTxt=u=>{const ms=u-Date.now();if(ms<=0)return'expired';const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4);return(d?d+'d ':'')+h+'h '+(d?'':m+'m ')+'left'};
 function acctHtml(){const u=Number((OW||{}).premiumUntil||0),pr=prem(),pd=paidOn(),ow=isAd();
  const st=pd?`${esc(planName())} until <b>${esc(new Date(u).toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'short'}))}</b> · ${remainTxt(u)}`:(u?'Your Premium ended on '+esc(new Date(u).toLocaleDateString('en-PH',{dateStyle:'medium'}))+'.':'Premium unlocks a profile picture, polls, files and photo sharing in chat.');
- const nm=String(U.name||'?'),ph=ow&&OW.photoUrl&&/^(https:|data:image\/)/.test(OW.photoUrl)?`<img class="av big" src="${esc(OW.photoUrl)}" alt="">`:`<span class="av big" style="background:${hue(nm)}">${esc(nm.trim().charAt(0).toUpperCase())}</span>`;
+ const nm=String(U.name||'?'),ph=myPic()?`<img class="av big" src="${esc(myPic())}" alt="">`:`<span class="av big" style="background:${hue(nm)}">${esc(nm.trim().charAt(0).toUpperCase())}</span>`;
  return`<div class="card" style="margin-top:12px;padding:12px"><div style="display:flex;align-items:center;gap:8px"><b>Account plan</b>${pd?'<span class="pbd" style="background:'+planGrad(planName())+'">'+planIcon(planName(),12)+' '+esc(planName())+'</span>':'<span class="pbd" style="background:'+planGrad('Free')+'">'+planIcon('Free',12)+' Free</span>'}</div><p class="mu" style="margin:6px 0">${st}</p>${ow&&tsMs(OW.createdAt)?`<div class="kv"><span>Account created</span><b>${esc(new Date(tsMs(OW.createdAt)).toLocaleDateString('en-PH',{year:'numeric',month:'long',day:'numeric'}))}</b></div>`:''}
- ${ow?`<div style="display:flex;align-items:center;gap:12px;margin:10px 0">${ph}<div><b>Profile picture</b><div class="mu" style="font-size:12px">${pr?'Shown next to your name in chat.':'Premium only.'}</div><div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="ghost" onclick="${pr?"document.getElementById('avf').click()":"premToast('A profile picture')"}">${pr?'Change photo':'🔒 Change photo'}</button>${pr&&OW.photoUrl?'<button type="button" class="ghost dg" onclick="avDel()">Remove</button>':''}</div><input id="avf" type="file" accept="image/*" class="hide" onchange="pickAvatar(this)"></div></div>
- <label>Coupon code</label><div style="display:flex;gap:6px"><input id="cpn" placeholder="Enter premium coupon" autocapitalize="characters" style="min-width:0;text-transform:uppercase"><button type="button" class="pri" style="flex:none" onclick="redeemGo()">Redeem</button></div>`:'<p class="mu" style="margin:0">Premium is managed by your business owner.</p>'}</div>`}
+ <div style="display:flex;align-items:center;gap:12px;margin:10px 0">${ph}<div><b>Profile picture</b><div class="mu" style="font-size:12px">${pr?'Shown next to your name in chat.':'Premium only.'}</div><div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="ghost" onclick="${pr?"document.getElementById('avf').click()":"premToast('A profile picture')"}">${pr?'Change photo':'🔒 Change photo'}</button>${pr&&myPic()?'<button type="button" class="ghost dg" onclick="avDel()">Remove</button>':''}</div><input id="avf" type="file" accept="image/*" class="hide" onchange="pickAvatar(this)"></div></div>
+ ${ow?`<label>Coupon code</label><div style="display:flex;gap:6px"><input id="cpn" placeholder="Enter premium coupon" autocapitalize="characters" style="min-width:0;text-transform:uppercase"><button type="button" class="pri" style="flex:none" onclick="redeemGo()">Redeem</button></div>`:'<p class="mu" style="margin:0">Premium is managed by your business owner.</p>'}</div>`}
 const cpnNorm=v=>String(v||'').trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'');
 const TRIAL_CODE='TRIALON30';   /* free 1-month Premium trial, one time per account */
 /* Direct redeem (used when the redeemCoupon Cloud Function is not deployed/reachable). Firestore rules re-check every rule server-side. */
@@ -1863,9 +1864,13 @@ async function redeemGo(){const c=cpnNorm($('cpn').value);if(!c)return toast('En
    if(['functions/internal','functions/unavailable','functions/unknown','functions/deadline-exceeded'].includes(k)||(k==='functions/not-found'&&/^not[-_ ]?found$/i.test(m))){console.warn('redeemCoupon function unavailable, redeeming directly:',k,m);days=await redeemLocal(c)}
    else throw e}
   toast('Coupon redeemed: +'+days+' days of Premium');setTimeout(setM,300)}catch(e){console.error('Redeem failed',e&&e.code,e&&e.message);toast(ferr(e))}}
+const okPic=p=>typeof p==='string'&&/^(https:|data:image\/)/.test(p)?p:'';
+const myPic=()=>okPic(isAd()?(OW||{}).photoUrl:U.photoUrl);
+const myDoc=()=>db.collection(isAd()?'admins':'staff').doc(U.email);
 async function pickAvatar(inp){const f=inp.files&&inp.files[0];inp.value='';if(!f)return;if(!prem())return premToast('A profile picture');
- try{toast('Uploading...');const d=await imgToJpeg(f,WORKER()?320:128,.8);const url=WORKER()?(await ghCall('image',d.split(',')[1],'avatar.jpg')).url:d;await db.collection('admins').doc(U.email).update({photoUrl:url});toast('Profile picture updated');setTimeout(setM,300)}catch(e){toast(ferr(e))}}
-async function avDel(){try{await db.collection('admins').doc(U.email).update({photoUrl:FV.delete()});toast('Photo removed');setTimeout(setM,300)}catch(e){toast(fmsg(e))}}
+ try{toast('Uploading...');let url='';if(WORKER())try{const d=await imgToJpeg(f,320,.8);url=(await ghCall('image',d.split(',')[1],'avatar.jpg')).url}catch(e){console.warn(e)}
+  if(!url)url=await imgToJpeg(f,128,.8);await myDoc().update({photoUrl:url});if(!isAd())U.photoUrl=url;remember();toast('Profile picture updated');setTimeout(setM,300)}catch(e){toast(ferr(e))}}
+async function avDel(){try{await myDoc().update({photoUrl:FV.delete()});if(!isAd())delete U.photoUrl;remember();toast('Photo removed');setTimeout(setM,300)}catch(e){toast(fmsg(e))}}
 
 /* online store (premium) */
 function copyIn(id){const e=$(id);e.select();try{navigator.clipboard.writeText(e.value);toast('Copied')}catch(x){toast('Press Ctrl+C to copy')}}
@@ -2069,7 +2074,17 @@ async function faceCheck(){let stream;const gone=()=>{const o=$('ov');return!doc
 async function faceReset(){const s=await db.collection('faces').where('adminEmail','==',U.email).get();openM(`<h3>Saved faces</h3>${s.docs.map(d=>`<div class="act"><span>${esc(d.id)}</span><button class="dg" onclick="db.collection('faces').doc('${esc(d.id)}').delete().then(()=>{closeM();toast('Removed')})">Reset</button></div>`).join('')||'<p class="mu">None yet.</p>'}`)}
 
 const accts=()=>{try{return JSON.parse(localStorage.getItem('jia-accts'))||[]}catch(e){return[]}};
-auth.onAuthStateChanged(u=>{try{if(u&&u.email){localStorage.setItem('jia-accts',JSON.stringify([u.email,...accts().filter(x=>x!==u.email)].slice(0,6)))}else{const n=sessionStorage.getItem('jia-switch');if(n&&$('le')){$('le').value=n;$('lp').value='';sessionStorage.removeItem('jia-switch')}}}catch(e){}});
+const profs=()=>{try{return JSON.parse(localStorage.getItem('jia-prof'))||{}}catch(e){return{}}};
+function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function remember(){const e=auth.currentUser&&auth.currentUser.email;if(!e||!accts().includes(e)||U.email!==e)return;const p=profs();p[e]={name:U.name,photo:myPic()};store('jia-prof',p)}
+function forget(e){store('jia-accts',accts().filter(x=>x!==e));const p=profs();delete p[e];store('jia-prof',p)}
+function drawAccts(){const box=$('lacc');if(!box)return;const p=profs();box.innerHTML='';
+ accts().forEach(e=>{const x=p[e]||{},nm=x.name||e,w=document.createElement('div');w.style.cssText='position:relative;text-align:center;width:72px';
+  w.innerHTML=`<button type="button" style="background:none;border:0;padding:0;width:100%">${okPic(x.photo)?`<img class="av big" src="${esc(x.photo)}" alt="">`:`<span class="av big" style="background:${hue(nm)}">${esc(nm.charAt(0).toUpperCase())}</span>`}<div class="mu" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(nm)}</div></button><button type="button" aria-label="Remove" style="position:absolute;top:-6px;right:0;border:0;background:none;font-size:18px">×</button>`;
+  const [pick,del]=w.querySelectorAll('button');pick.onclick=()=>{$('le').value=e;$('lp').value='';$('lp').focus()};del.onclick=()=>{forget(e);drawAccts()};box.appendChild(w)})}
+auth.onAuthStateChanged(u=>{if(u&&u.email){const e=u.email;if($('lrem').checked)store('jia-accts',[e,...accts().filter(x=>x!==e)].slice(0,6));else forget(e);
+  let n=0;const w=setInterval(()=>{if(U.email===e&&(!U.isAd||OW&&OW.email!==undefined||n>6)){remember();if(n>6)clearInterval(w)}if(++n>20)clearInterval(w)},1000)}
+ else{drawAccts();try{const s=sessionStorage.getItem('jia-switch');if(s){$('le').value=s;$('lp').value='';sessionStorage.removeItem('jia-switch')}}catch(e){}}});
 function switchTo(i){try{sessionStorage.setItem('jia-switch',accts()[i])}catch(e){}closeM();logout()}
 function extraSet(){const o=accts().map((e,i)=>e===U.email?'':`<button type="button" class="ghost" onclick="switchTo(${i})">${esc(e)}</button>`).join('');
  return(o?`<label>Switch account (password needed)</label><div class="act" style="flex-wrap:wrap">${o}</div>`:'')+(U.isAd?'<div class="act" style="flex-wrap:wrap"><button type="button" class="ghost" onclick="stepsM()">Order steps</button><button type="button" class="ghost" onclick="faceReset()">Saved faces</button></div>':'')}
