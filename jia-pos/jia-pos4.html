@@ -655,6 +655,14 @@ input.xd{display:none!important}
 .hcal .cal-g button small{display:block;font-size:9px;font-weight:700;opacity:.95}
 .hcal .cal-f{display:flex;gap:8px;padding:10px 8px 2px}
 </style>
+<style id="deskfit">
+/* Wide screens: show every category and tool button, no sideways scrolling */
+@media (min-width:701px){
+html .chips,html .tools{flex-wrap:wrap;overflow-x:visible}
+html .regbar .chips{max-height:min(160px,28vh);overflow-y:auto}
+html #main,html[data-dev=desktop] #main{max-width:min(100%,1400px)}
+}
+</style>
 </head>
 <body>
 <div id="login" class="hide"><div class="card lg"><h1 style="display:flex;align-items:center;gap:10px"><span class="lg2"></span>JIA POS</h1><p class="mu">Employee &amp; owner sign in</p>
@@ -1150,11 +1158,12 @@ function vClock(){if(isAd())return teamClock();const c=A.find(x=>x.id===U.email+
  <div class="act" style="flex-wrap:wrap">${b('in','Time in',!c.timeIn,'pri')}${b('lunchS','Start lunch',w&&!c.lunchStart)}${b('lunchE','End lunch',st==='On lunch')}${b('breakS','Start break',w&&!c.breakStart)}${b('breakE','End break',st==='On break')}${b('out','Time out',w,'dg')}</div></div>
  <div class="card wrap" style="margin-top:14px"><table><tr><th>Date</th><th>In</th><th>Lunch</th><th>Break</th><th>Out</th><th>Hours</th></tr>${A.slice(0,14).map(x=>`<tr><td>${esc(x.date)}</td><td>${tm(x.timeIn)}</td><td>${tm(x.lunchStart)}–${tm(x.lunchEnd)}</td><td>${tm(x.breakStart)}–${tm(x.breakEnd)}</td><td>${tm(x.timeOut)}</td><td>${x.totalMs?(x.totalMs/36e5).toFixed(2):'—'}${x.editedBy?` <span class="st cx" title="${esc((x.editedByName||'')+': '+(x.editNote||''))}">edited</span>`:''}</td></tr>`).join('')||'<tr><td colspan="6" class="mu">No records yet.</td></tr>'}</table></div>`+payMine()+teamClock()}
 async function att(a){if(isAd())return;if(!devOK(U)&&prem()){toast('This device is not approved for your account.');auth.signOut();return}const c=A.find(x=>x.id===U.email+'_'+day())||{},n=Date.now(),u={email:U.email,name:U.name,adminEmail:me(),date:day()};
+ if(a==='in'&&!(await faceCheck()))return;
  if(a==='in')u.timeIn=n;if(a==='lunchS')u.lunchStart=n;if(a==='lunchE')u.lunchEnd=n;if(a==='breakS')u.breakStart=n;if(a==='breakE')u.breakEnd=n;
  if(a==='out'){u.timeOut=n;u.totalMs=Math.max(0,n-c.timeIn-(c.lunchEnd&&c.lunchStart?c.lunchEnd-c.lunchStart:0)-(c.breakEnd&&c.breakStart?c.breakEnd-c.breakStart:0))}
  try{await db.collection('attendance').doc(U.email+'_'+day()).set(u,{merge:true});if(a==='out')clockOutLogout()}catch(e){toast(fmsg(e))}}
 /* ---------- settings ---------- */
-function setM(){const m=isMgr(),g=ghCfg();setTimeout(prnPerm,0);openM(`<h3>Settings</h3>${m?`<div class="two"><div><label>Tax rate %</label><input id="s1" type="number" value="${SET.vat}"></div><div><label>VAT</label><input type="hidden" id="s2" value="${SET.inc?1:0}"><div class="seg"><button type="button" class="${SET.inc?'on':''}" onclick="vatSw(1)">Include VAT</button><button type="button" class="${SET.inc?'':'on'}" onclick="vatSw(0)">Do not include</button></div></div><div><label>Tagline (printed under the name)</label><input id="s3" maxlength="48" value="${esc(SET.tag||'')}"></div><div><label>Currency</label><input id="s4" value="${esc(SET.cur)}"></div></div><label>Address</label><input id="s5" value="${esc(SET.addr)}"><label>Receipt footer</label><input id="s6" value="${esc(SET.foot)}"><label>Receipt logo (prints at the top of the receipt)</label><div class="act" style="margin:0;align-items:center"><span id="slg">${SET.logo?`<img src="${esc(SET.logo)}" alt="" style="max-width:96px;max-height:56px;border-radius:8px;background:#fff;padding:2px">`:'<span class="mu">No logo</span>'}</span><input id="s7" type="file" accept="image/*" style="flex:1;min-width:0" onchange="setLogoPick(this)"><button type="button" class="ghost" onclick="setLogoClear()">Remove</button></div><p class="mu" style="margin:8px 0 0">Tax and receipt options are saved on this device.</p>`:''}
+function setM(){const m=isMgr(),g=ghCfg();setTimeout(prnPerm,0);openM(`<h3>Settings</h3>${extraSet()}${m?`<div class="two"><div><label>Tax rate %</label><input id="s1" type="number" value="${SET.vat}"></div><div><label>VAT</label><input type="hidden" id="s2" value="${SET.inc?1:0}"><div class="seg"><button type="button" class="${SET.inc?'on':''}" onclick="vatSw(1)">Include VAT</button><button type="button" class="${SET.inc?'':'on'}" onclick="vatSw(0)">Do not include</button></div></div><div><label>Tagline (printed under the name)</label><input id="s3" maxlength="48" value="${esc(SET.tag||'')}"></div><div><label>Currency</label><input id="s4" value="${esc(SET.cur)}"></div></div><label>Address</label><input id="s5" value="${esc(SET.addr)}"><label>Receipt footer</label><input id="s6" value="${esc(SET.foot)}"><label>Receipt logo (prints at the top of the receipt)</label><div class="act" style="margin:0;align-items:center"><span id="slg">${SET.logo?`<img src="${esc(SET.logo)}" alt="" style="max-width:96px;max-height:56px;border-radius:8px;background:#fff;padding:2px">`:'<span class="mu">No logo</span>'}</span><input id="s7" type="file" accept="image/*" style="flex:1;min-width:0" onchange="setLogoPick(this)"><button type="button" class="ghost" onclick="setLogoClear()">Remove</button></div><p class="mu" style="margin:8px 0 0">Tax and receipt options are saved on this device.</p>`:''}
  ${isAd()?loyCfgHtml():''}
  <label>Appearance</label><select onchange="setTheme(this.value)"><option value="auto" ${(SET.theme||'auto')==='auto'?'selected':''}>Automatic (follow my device)</option><option value="light" ${SET.theme==='light'?'selected':''}>Light mode</option><option value="dark" ${SET.theme==='dark'?'selected':''}>Dark mode</option></select><label>Alert sounds</label><select onchange="SET.mute=this.value==='off';saveLS()"><option value="on" ${SET.mute?'':'selected'}>On</option><option value="off" ${SET.mute?'selected':''}>Muted</option></select>
  <div class="card" style="margin-top:12px;padding:12px;display:flex;align-items:center;gap:10px"><div style="flex:1"><b>Setup guide</b><div class="mu" style="font-size:12px">Pick a topic and learn step by step.</div></div><button type="button" class="ghost" onclick="closeM();tgOpen()">Start</button></div><div class="card" id="prn" style="margin-top:12px;padding:12px">${prnHtml()}</div>${acctHtml()}${isAd()?upSetHtml()+delAcctHtml():''}
@@ -2012,14 +2021,51 @@ const who=em=>{const s=ST.find(x=>x.email===em);return s?s.name:(em===me()?'Owne
 function targets(skip){const L=ST.filter(s=>String(s.status||'Active').toLowerCase()==='active').map(s=>({email:s.email,name:s.name}));if(!L.some(s=>s.email===me()))L.push({email:me(),name:'Owner'});return L.filter(o=>o.email!==skip)}
 const hi=(action,x)=>FV.arrayUnion({action,by:U.name,time:Date.now(),...(x||{})});
 const tUp=(id,o)=>db.collection('tasks').doc(id).update(o);
+/* ---------- order steps, returns, face check, quick switch ---------- */
+const STEPS0=['Order confirmed','Wrapping','Boxing','On the way','Delivered'],STEPS={},RETS=['Wrong item','Incomplete','Defective','Follow-up'];
+function stepsOf(t){const k=t.storeKey||skCur();if(!STEPS[k]){STEPS[k]=STEPS0;db.collection('storeSettings').doc(k).onSnapshot(d=>{const s=d.exists&&d.data().orderSteps;STEPS[k]=s&&s.length?s:STEPS0;if(tab==='tasks')render()},()=>{})}return STEPS[k]}
+const isOrder=t=>!!(t.customerEmail||t.stage);
+function orderBar(t){if(!isOrder(t)||t.status==='Cancelled'||!(isMgr()||t.assignee===U.email))return'';return`<div class="chips" style="flex-wrap:wrap;margin:6px 0 0">${stepsOf(t).map((s,i)=>`<button type="button" class="${t.stage===s?'on':''}" onclick="setStage('${t.id}',${i})">${esc(s)}</button>`).join('')}<button type="button" class="dg" onclick="retM('${t.id}')">Return</button></div>${t.stage==='Returned'?`<div class="note"><b>Returned: ${esc(t.returnReason||'')}</b> ${esc(t.returnNote||'')}</div>`:''}`}
+async function setStage(id,i){const t=TK.find(x=>x.id===id),s=stepsOf(t)[i];try{await tUp(id,{stage:s,steps:stepsOf(t),stageAt:Date.now(),history:hi('Order: '+s)})}catch(e){toast(fmsg(e))}}
+function retM(id){openM(`<h3>Return</h3><label>Reason</label><select id="rr">${RETS.map(r=>`<option>${r}</option>`).join('')}</select><label>Note (the customer sees this)</label><textarea id="rn" maxlength="300"></textarea><button class="pri" onclick="retSave('${id}')">Save return</button>`)}
+async function retSave(id){const r=$('rr').value,n=$('rn').value.trim();try{await tUp(id,{stage:'Returned',returnReason:r,returnNote:n,stageAt:Date.now(),history:hi('Returned: '+r+(n?' - '+n:''))});closeM()}catch(e){toast(fmsg(e))}}
+function stepsM(){const k=skCur(),cur=stepsOf({storeKey:k});openM(`<h3>Order steps</h3><p class="mu">One step per line, in order.</p><textarea id="os" rows="7">${esc(cur.join('\n'))}</textarea><button class="pri" onclick="stepsSave()">Save</button>`)}
+async function stepsSave(){const k=skCur(),s=$('os').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,10);try{await db.collection('storeSettings').doc(k).set({storeKey:k,orderSteps:s},{merge:true});closeM();toast('Saved')}catch(e){toast(fmsg(e))}}
+
+const FCDN='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.14/';
+async function faceLib(){if(!window.faceapi)await new Promise((ok,no)=>{const s=document.createElement('script');s.src=FCDN+'dist/face-api.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+ const n=faceapi.nets,m=FCDN+'model/';await Promise.all([n.tinyFaceDetector.loadFromUri(m),n.faceLandmark68Net.loadFromUri(m),n.faceRecognitionNet.loadFromUri(m)])}
+// true only when this employee's face is in front of the camera and they turn their head
+async function faceCheck(){let stream,box;try{
+ const ref=db.collection('faces').doc(U.email),doc=await ref.get(),saved=doc.exists?doc.data().d:null;
+ if(!saved&&!confirm('First time in: we will save a face signature (numbers, not a photo) to confirm it is you at time in. Your owner can delete it. Continue?'))return false;
+ box=document.createElement('div');box.style.cssText='position:fixed;inset:0;z-index:999;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center';
+ box.innerHTML='<video autoplay muted playsinline style="width:min(90vw,360px);border-radius:16px;transform:scaleX(-1)"></video><p>Loading camera…</p><button type="button">Cancel</button>';document.body.appendChild(box);
+ let stop=false;box.querySelector('button').onclick=()=>stop=true;
+ await faceLib();const v=box.querySelector('video'),p=box.querySelector('p');stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});v.srcObject=stream;await v.play();
+ let face=null,end=Date.now()+45000;
+ while(!stop&&Date.now()<end){const r=await faceapi.detectSingleFace(v,new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks().withFaceDescriptor();await new Promise(x=>setTimeout(x,150));
+  if(!r){p.textContent='Face the camera';continue}
+  const L=r.landmarks.positions,turn=(L[30].x-L[36].x)/(L[45].x-L[36].x);
+  if(!face){p.textContent='Look straight';if(turn>.42&&turn<.58){if(saved&&faceapi.euclideanDistance(r.descriptor,saved)>.5){p.textContent='Face does not match this account';continue}face=Array.from(r.descriptor)}}
+  else{p.textContent='Now slowly turn your head to one side';if((turn<.33||turn>.67)&&faceapi.euclideanDistance(r.descriptor,face)<.65){if(!saved)await ref.set({adminEmail:tenant(),d:face,at:Date.now()});return true}}}
+ if(!stop)toast('Face check failed. Try again in better light.');return false
+}catch(e){console.error('face',e);toast('Face check could not run. Allow the camera and check your internet.');return false}finally{if(stream)stream.getTracks().forEach(x=>x.stop());if(box)box.remove()}}
+async function faceReset(){const s=await db.collection('faces').where('adminEmail','==',U.email).get();openM(`<h3>Saved faces</h3>${s.docs.map(d=>`<div class="act"><span>${esc(d.id)}</span><button class="dg" onclick="db.collection('faces').doc('${esc(d.id)}').delete().then(()=>{closeM();toast('Removed')})">Reset</button></div>`).join('')||'<p class="mu">None yet.</p>'}`)}
+
+const accts=()=>{try{return JSON.parse(localStorage.getItem('jia-accts'))||[]}catch(e){return[]}};
+auth.onAuthStateChanged(u=>{try{if(u&&u.email){localStorage.setItem('jia-accts',JSON.stringify([u.email,...accts().filter(x=>x!==u.email)].slice(0,6)))}else{const n=sessionStorage.getItem('jia-switch');if(n&&$('le')){$('le').value=n;$('lp').value='';sessionStorage.removeItem('jia-switch')}}}catch(e){}});
+function switchTo(i){try{sessionStorage.setItem('jia-switch',accts()[i])}catch(e){}closeM();logout()}
+function extraSet(){const o=accts().map((e,i)=>e===U.email?'':`<button type="button" class="ghost" onclick="switchTo(${i})">${esc(e)}</button>`).join('');
+ return(o?`<label>Switch account (password needed)</label><div class="act" style="flex-wrap:wrap">${o}</div>`:'')+(U.isAd?'<div class="act" style="flex-wrap:wrap"><button type="button" class="ghost" onclick="stepsM()">Order steps</button><button type="button" class="ghost" onclick="faceReset()">Saved faces</button></div>':'')}
 function vTasks(){
- const L=TK.filter(t=>tf==='mine'?(t.assignee===U.email&&!fin(t)):tf==='open'?!fin(t):tf==='done'?(fin(t)&&(isMgr()||t.assignee===U.email)):isMgr()).sort((a,b)=>tt(b)-tt(a));
- const ch=[['mine','My tasks'],['done','Cancelled']].concat(isMgr()?[['open','All open'],['all','All']]:[]);
+ const L=TK.filter(t=>tf==='mine'?(t.assignee===U.email&&!fin(t)):tf==='ord'?(isOrder(t)&&t.status!=='Cancelled'&&(isMgr()||t.assignee===U.email)):tf==='open'?!fin(t):tf==='done'?(fin(t)&&(isMgr()||t.assignee===U.email)):isMgr()).sort((a,b)=>tt(b)-tt(a));
+ const ch=[['mine','My tasks'],['ord','Orders'],['done','Cancelled']].concat(isMgr()?[['open','All open'],['all','All']]:[]);
  return`<div class="act" style="margin:0 0 12px;flex-wrap:wrap"><div class="chips" style="margin:0;flex:1">${ch.map(c=>`<button class="${tf===c[0]?'on':''}" onclick="tf='${c[0]}';render()">${c[1]}</button>`).join('')}</div>${isMgr()?`<button class="pri" style="flex:none" onclick="taskM()">${ic('plus',15)} New task</button>`:''}</div><div class="tgrid">${L.map(tcard).join('')||'<p class="mu">No tasks here yet.</p>'}</div>`}
 function tcard(t){const open=!fin(t),mineT=t.assignee===U.email,items=t.items||[],cal=calc(items,t.ds||'none'),last=[...(t.history||[])].reverse().find(h=>h.action==='Transferred');
  return`<div class="card tcard"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b style="font-size:15px">${esc(t.title)}</b><div class="mu">${t.customerName?'Customer: '+esc(t.customerName)+' · ':''}Assigned to ${esc(t.assigneeName||who(t.assignee))}${t.dueDate?' · Due '+esc(t.dueDate):''}</div></div><span class="st ${STC[t.status]||'pn'}">${esc(t.status)}</span></div>
  ${t.description?`<div>${esc(t.description)}</div>`:''}<div class="mu">${items.map(i=>esc(i.name)+' ×'+i.qty+(i.pk?' (package)':'')).join(', ')}</div>
- <div><span class="mu">Amount to finish:</span> <b>${fmt(cal.total)}</b>${cal.d>0?` <span class="mu">(discount −${fmt(cal.d)})</span>`:''}</div>
+ ${orderBar(t)}<div><span class="mu">Amount to finish:</span> <b>${fmt(cal.total)}</b>${cal.d>0?` <span class="mu">(discount −${fmt(cal.d)})</span>`:''}</div>
  ${last&&open&&mineT?`<div class="note"><b>Transferred from ${esc(last.fromName||last.from)}</b>${last.note?': '+esc(last.note):''}</div>`:''}
  <details><summary class="mu" style="cursor:pointer">History</summary><ul class="hist">${(t.history||[]).map(h=>`<li>${esc(new Date(h.time).toLocaleString('en-PH'))} · ${esc(h.action)}${h.by?' · '+esc(h.by):''}${h.note?' — '+esc(h.note):''}</li>`).join('')}</ul></details>
  ${open&&(mineT||isMgr())?`<div class="act" style="flex-wrap:wrap;margin-top:4px">${t.status==='Pending'&&mineT?`<button class="ghost" onclick="tStatus('${t.id}','In progress')">Start</button>`:''}<button class="pri" style="flex:none" onclick="tReg('${t.id}')">Open in register</button><button onclick="tXfer('${t.id}')">${ic('swap',15)} Transfer</button>${isMgr()?`<button class="dg" onclick="tCancel('${t.id}')">Cancel</button>`:''}</div>`:''}</div>`}
