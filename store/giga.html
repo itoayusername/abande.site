@@ -1821,7 +1821,8 @@ function App() {
       h("div", null,
         h("button", { type: "button", style: { background: "#fff", color: "#111" }, onClick: () => { setAuthView("signup"); setWelcome(false); } }, "Create Account"),
         h("button", { type: "button", onClick: () => setWelcome(false) }, "Log In"),
-        h("button", { type: "button", style: { border: 0, padding: 4 }, onClick: () => setShowAuth(false) }, "Continue browsing"))) : authCard) : (activeTab === "orders" && isAuthenticated ? ordersView : activeTab === "rentpre" ? rentView : activeTab === "sale" ? saleView : activeTab === "rewards" ? rewardsView : catalog),
+        h("button", { type: "button", style: { border: 0, padding: 4 }, onClick: () => setShowAuth(false) }, "Continue browsing"),
+        h("a", { href: "terms.html", target: "_blank", rel: "noopener", style: { textAlign: "center", fontSize: 12, textDecoration: "underline" } }, "Terms and Privacy Notice"))) : authCard) : (activeTab === "orders" && isAuthenticated ? ordersView : activeTab === "rentpre" ? rentView : activeTab === "sale" ? saleView : activeTab === "rewards" ? rewardsView : catalog),
     footer, bottomBar, cartDrawer, detailModal, shareMenu, rentModal, profileModal, chatWidget);
 }
 class ErrorBoundary extends React.Component {
