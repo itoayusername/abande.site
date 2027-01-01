@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdn.jsdelivr.net; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdn.jsdelivr.net https://cdn.sheetjs.com; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>JIA Workspace</title>
 <meta name="theme-color" content="#2D5BE8">
 <script>(function(){try{var s=JSON.parse(localStorage.getItem('jia-pos-set')||'{}'),t=s.theme||'auto',d=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light'}catch(e){}})()</script>
@@ -667,7 +667,8 @@ html #main,html[data-dev=desktop] #main{max-width:min(100%,1400px)}
 <body>
 <div id="login" class="hide"><div class="card lg"><h1 style="display:flex;align-items:center;gap:10px"><span class="lg2"></span>JIA POS</h1><p class="mu">Employee &amp; owner sign in</p>
 <form id="lf"><div id="lacc" style="display:flex;flex-wrap:wrap;gap:14px;justify-content:center"></div><label>Email or username</label><input id="le" type="text" required autocomplete="username" autocapitalize="off" spellcheck="false"><label>Password</label><input id="lp" type="password" required autocomplete="current-password">
-<div class="err" id="lerr"></div><button class="pri" style="width:100%">Sign in</button></form>
+<div class="err" id="lerr"></div><button class="pri" style="width:100%">Sign in</button>
+<p class="mu" style="text-align:center;font-size:12px">By signing in you agree to the <a href="terms.html" target="_blank" rel="noopener">Terms and Privacy Notice</a>.</p></form>
 <button class="ghost" style="width:100%;margin-top:10px" onclick="forgot()">Forgot password?</button>
 <button class="ghost" style="width:100%;margin-top:8px" onclick="regM()">Register as business owner</button></div></div>
 <div id="shell" class="hide"><div id="side"><div class="brand"><span class="lg2"></span><span>JIA POS</span></div><div id="nav"></div><button class="nv logout" id="lo" onclick="logout()"></button></div><main id="main"></main></div>
@@ -1474,7 +1475,7 @@ async function saveCost(pid){if(!isMgr()||!$('p11'))return;const v=$('p11').valu
  const now=Date.now(),hist=[...((old&&old.history)||[]),{at:old?now:0,cost}].slice(-50);
  try{await db.collection('costs').doc(pid).set({adminEmail:me(),cost,history:hist,updatedAt:now})}catch(e){toast('Product saved, but the cost was not: '+fmsg(e))}}
 /* ---------- Excel import / export of products (by store and branch) ---------- */
-const XLSX_URL='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+const XLSX_URL='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
 const loadXLSX=()=>window.XLSX?Promise.resolve(window.XLSX):new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=XLSX_URL;sc.onload=()=>window.XLSX?res(window.XLSX):rej(new Error('The Excel library did not load.'));sc.onerror=()=>rej(new Error('Could not load the Excel library. Check your internet connection and try again.'));document.head.appendChild(sc)});
 const XCOLS=['Name','Category','Barcode','Selling Price','Cost','Stock','Description','Reservation Only','Allow Reservation','Type','Sold By'];
 const XALIAS={name:['name','productname','product','item','itemname'],cat:['category','cat','categories'],barcode:['barcode','sku','code'],price:['sellingprice','price','srp','sellprice','retailprice'],cost:['cost','costprice','unitcost','capital'],stock:['stock','quantity','qty','onhand','stockonhand'],desc:['description','desc','details'],resonly:['reservationonly','reserveonly'],reserv:['allowreservation','reservable','allowreservations'],type:['type','itemtype'],unit:['soldby','unit','saleunit']};
@@ -2073,7 +2074,7 @@ async function faceCheck(){let stream;const gone=()=>{const o=$('ov');return!doc
    $('fa').style.display='none';say('Verified ✓','#22c55e');if(!saved)await ref.set({adminEmail:me(),d:face,at:Date.now()});await new Promise(x=>setTimeout(x,700));closeM();return true}}
  if(!gone()){closeM();toast('Face check timed out. Try again in better light.')}return false
 }catch(e){console.error('face',e);if(!gone())closeM();toast('Face check could not finish: '+(e.code||e.message||e.name));return false}finally{if(stream)stream.getTracks().forEach(x=>x.stop())}}
-async function faceReset(){const s=await db.collection('faces').where('adminEmail','==',U.email).get();openM(`<h3>Saved faces</h3>${s.docs.map(d=>`<div class="act"><span>${esc(d.id)}</span><button class="dg" onclick="db.collection('faces').doc('${esc(d.id)}').delete().then(()=>{closeM();toast('Removed')})">Reset</button></div>`).join('')||'<p class="mu">None yet.</p>'}`)}
+async function faceReset(){const s=await db.collection('faces').where('adminEmail','==',U.email).get();openM(`<h3>Saved faces</h3>${s.docs.map(d=>`<div class="act"><span>${esc(d.id)}</span><button class="dg" data-id="${esc(d.id)}" onclick="db.collection('faces').doc(this.dataset.id).delete().then(()=>{closeM();toast('Removed')})">Reset</button></div>`).join('')||'<p class="mu">None yet.</p>'}`)}
 
 const accts=()=>{try{return JSON.parse(localStorage.getItem('jia-accts'))||[]}catch(e){return[]}};
 const profs=()=>{try{return JSON.parse(localStorage.getItem('jia-prof'))||{}}catch(e){return{}}};
@@ -4115,11 +4116,11 @@ APP.auth().onAuthStateChanged(async u=>{if(unsub)unsub();unsub=null;clearInterva
 <script>
 (()=>{const C='https://cdn.jsdelivr.net/npm/';
 const view=`<meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:12px;font:14px system-ui;color:#111;background:#fff;word-wrap:break-word}img,canvas{max-width:100%;height:auto}canvas{display:block;margin:0 auto 10px;box-shadow:0 1px 6px #0003}table{border-collapse:collapse;margin-bottom:16px}td,th{border:1px solid #ccc;padding:4px 8px;white-space:nowrap}pre{white-space:pre-wrap}.s{border:1px solid #ddd;border-radius:10px;padding:12px;margin-bottom:10px}</style><body>Opening…<script>
-const C='${C}',load=s=>new Promise((y,n)=>{const e=document.createElement('script');e.src=C+s;e.onload=y;e.onerror=n;document.head.appendChild(e)}),B=document.body,el=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e};
+const C='${C}',load=s=>new Promise((y,n)=>{const e=document.createElement('script');e.src=s.startsWith('https:')?s:C+s;e.onload=y;e.onerror=n;document.head.appendChild(e)}),B=document.body,el=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e};
 onmessage=async m=>{const{buf,ext}=m.data;try{
 if(ext==='pdf'){await load('pdfjs-dist@3.11.174/build/pdf.min.js');await load('pdfjs-dist@3.11.174/build/pdf.worker.min.js');const d=await pdfjsLib.getDocument({data:buf,isEvalSupported:false}).promise;B.textContent='';for(let i=1;i<=Math.min(d.numPages,40);i++){const p=await d.getPage(i),v=p.getViewport({scale:1.5}),c=el('canvas');c.width=v.width;c.height=v.height;B.appendChild(c);await p.render({canvasContext:c.getContext('2d'),viewport:v}).promise}if(d.numPages>40)B.appendChild(el('p','Showing the first 40 pages.'))}
-else if(ext==='docx'){await load('mammoth@1.8.0/mammoth.browser.min.js');B.innerHTML=(await mammoth.convertToHtml({arrayBuffer:buf})).value||'This document is empty.'}
-else if(/^(xlsx|xls|xlsm|csv|ods)$/.test(ext)){await load('xlsx@0.18.5/dist/xlsx.full.min.js');const w=XLSX.read(buf,{type:'array',sheetRows:500});B.textContent='';w.SheetNames.forEach(n=>{B.appendChild(el('h3',n));const d=el('div');d.innerHTML=XLSX.utils.sheet_to_html(w.Sheets[n]);B.appendChild(d)})}
+else if(ext==='docx'){await load('mammoth@1.11.0/mammoth.browser.min.js');B.innerHTML=(await mammoth.convertToHtml({arrayBuffer:buf})).value||'This document is empty.'}
+else if(/^(xlsx|xls|xlsm|csv|ods)$/.test(ext)){await load('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js');const w=XLSX.read(buf,{type:'array',sheetRows:500});B.textContent='';w.SheetNames.forEach(n=>{B.appendChild(el('h3',n));const d=el('div');d.innerHTML=XLSX.utils.sheet_to_html(w.Sheets[n]);B.appendChild(d)})}
 else if(ext==='pptx'||ext==='zip'){await load('jszip@3.10.1/dist/jszip.min.js');const z=await JSZip.loadAsync(buf);B.textContent='';
  if(ext==='zip'){Object.keys(z.files).slice(0,500).forEach(n=>B.appendChild(el('div',n)))}else{B.appendChild(el('p','Simple view: slide text and pictures only.'));const num=n=>+n.match(/\\d+/)[0],S=Object.keys(z.files).filter(n=>/^ppt\\/slides\\/slide\\d+\\.xml$/.test(n)).sort((a,b)=>num(a)-num(b)),X=s=>new DOMParser().parseFromString(s,'text/xml');
  for(const n of S.slice(0,60)){const d=el('div','','s');d.appendChild(el('b','Slide '+num(n)));for(const p of X(await z.file(n).async('string')).getElementsByTagName('a:p')){const x=[...p.getElementsByTagName('a:t')].map(t=>t.textContent).join('');if(x)d.appendChild(el('p',x))}
