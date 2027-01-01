@@ -1929,7 +1929,7 @@ function scSub(){const k=skOK()?skCur():'';if(SCK===k)return;SCK=k;if(SCU){SCU()
 let SCD={k:'',v:{},img:{}},SCHIDE=false;
 const SCIMG={sc15:'logo',sc16:'heroImage'};
 function scDraft(){const k=skCur();if(SCD.k!==k)SCD={k,v:{},img:{}};return SCD}
-function scData(){const c=SC||{},d=scDraft(),o={sc1:c.accent==='terracotta'?'terracotta':'cobalt',sc2:c.tagline,sc3:c.heroTitle,sc4:c.heroText,sc5:c.cta,sc6:c.badge,sc7:c.announce,sc8:c.about,sc9:c.phone,sc10:c.viber,sc11:c.messenger,sc12:c.facebook,sc13:c.payNote,sc14:c.footer,sc17:c.announceUntil?new Date(c.announceUntil).toISOString().slice(0,10):''};
+function scData(){const c=SC||{},d=scDraft(),o={sc1:c.accent||'mono',sc18:c.promoText,sc19:c.promoBtn,sc20:c.newTitle,sc21:c.themeMode||'dark',sc2:c.tagline,sc3:c.heroTitle,sc4:c.heroText,sc5:c.cta,sc6:c.badge,sc7:c.announce,sc8:c.about,sc9:c.phone,sc10:c.viber,sc11:c.messenger,sc12:c.facebook,sc13:c.payNote,sc14:c.footer,sc17:c.announceUntil?new Date(c.announceUntil).toISOString().slice(0,10):''};
  for(const k in o)o[k]=k in d.v?d.v[k]:(o[k]||'');
  for(const id in SCIMG)o[SCIMG[id]]=(d.img[id]&&d.img[id].url)||c[SCIMG[id]]||'';
  return o}
@@ -1942,7 +1942,7 @@ function scPvHtml(){const u=pvUrl();if(!u)return'<p class="mu">No store link yet
  setTimeout(pvFit);return`<div class="chips" style="margin:6px 0">${[['phone','Phone'],['desk','Desktop']].map(([k,n])=>`<button type="button" class="${m===k?'on':''}" onclick="PVM='${k}';scRedraw()">${n}</button>`).join('')}</div><div id="pvbox" data-m="${m}" style="overflow:hidden"><iframe id="pvf" title="Store preview" src="${esc(u)}" onload="pvSend();setTimeout(pvSend,1500);setTimeout(pvSend,4000)" style="border:0;transform-origin:0 0"></iframe></div>`}
 function scRedraw(){const el=$('scpv');if(el)el.innerHTML=scPvHtml()}
 function pvFit(){const b=$('pvbox'),f=$('pvf');if(!b||!f||!b.clientWidth)return;const w=b.dataset.m==='desk'?1280:390,h=b.dataset.m==='desk'?800:760,s=Math.min(1,b.clientWidth/w);f.style.width=w+'px';f.style.height=h+'px';f.style.transform=`scale(${s})`;b.style.height=h*s+'px'}
-function pvSend(){const f=$('pvf');if(!f)return;const o=scData(),img=scDraft().img,d={accent:o.sc1,tagline:o.sc2||'',heroTitle:o.sc3||'',heroText:o.sc4||'',cta:o.sc5||'',badge:o.sc6||'',announce:o.sc7||'',about:o.sc8||'',footer:o.sc14||''};
+function pvSend(){const f=$('pvf');if(!f)return;const o=scData(),img=scDraft().img,d={accent:o.sc1,promoText:o.sc18||'',promoBtn:o.sc19||'',newTitle:o.sc20||'',themeMode:o.sc21,tagline:o.sc2||'',heroTitle:o.sc3||'',heroText:o.sc4||'',cta:o.sc5||'',badge:o.sc6||'',announce:o.sc7||'',about:o.sc8||'',footer:o.sc14||''};
  for(const id in SCIMG){const p=img[id];if(p&&p.url)d[SCIMG[id]]=p.url}
  try{f.contentWindow.postMessage({scDraft:d},new URL(f.src,location.href).origin)}catch(e){}}
 function scPv(){$('pvf')?pvSend():scRedraw()}
@@ -1952,7 +1952,9 @@ function vStoreCfg(){if(!skOK())return'';const o=scData(),c=SC||{},d=scDraft(),f
  const im=(id,lb)=>{const fld=SCIMG[id],v=o[fld],pend=d.img[id];return`<label>${lb}</label><div class="act" style="margin:0;align-items:center">${v?`<img src="${esc(v)}" alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover">`:''}${ghCfg()?`<input id="${id}" type="file" accept="image/*" style="flex:1;min-width:0">`:'<span class="mu">Set up photo upload first.</span>'}${v?`<button type="button" class="ghost" onclick="scClear('${fld}')">Remove</button>`:''}</div>${pend?`<div class="mu" style="font-size:12px">${esc(pend.file.name)} is shown in the preview. Save to upload it.</div>`:''}`};
  const cs=curStore()||{};return`<div class="card" style="margin-top:14px"><h3 style="margin:0 0 4px">Customize your store page</h3><p class="mu" style="margin:0 0 12px">Editing <b>${esc(cs.name||'your store')}</b>${cs.business?' · dedicated to '+esc(cs.business):' · all businesses'}. These colors, texts and images appear on that online store. Leave a box empty to use the default.</p>
  <div class="scg"><div class="scf" oninput="scEdit(event)" onchange="scEdit(event)">
- <div class="two"><div><label>Store color</label><select id="sc1"><option value="cobalt" ${o.sc1!=='terracotta'?'selected':''}>Cobalt Blue</option><option value="terracotta" ${o.sc1==='terracotta'?'selected':''}>Terracotta Brown</option></select></div>${f('sc2','Tagline (under the store name)','maxlength="80"')}</div>
+ <div class="two"><div><label>Store color</label><select id="sc1"><option value="mono" ${o.sc1==='mono'?'selected':''}>Black and white</option><option value="cobalt" ${o.sc1==='cobalt'?'selected':''}>Cobalt Blue</option><option value="terracotta" ${o.sc1==='terracotta'?'selected':''}>Terracotta Brown</option></select></div>${f('sc2','Tagline (under the store name)','maxlength="80"')}</div>
+ <label>Default look</label><select id="sc21"><option value="dark">Dark</option><option value="light" ${o.sc21==='light'?'selected':''}>Light</option></select>
+ <div class="two">${f('sc18','Top bar text','maxlength="100"')}${f('sc19','Top bar button','maxlength="30"')}</div>${f('sc20','Products heading','maxlength="40"')}
  ${f('sc3','Hero headline','maxlength="90"')}
  <label>Hero text</label><textarea id="sc4" rows="2" maxlength="240">${esc(o.sc4)}</textarea>
  <div class="two">${f('sc5','Hero button text','maxlength="30"')}${f('sc6','Hero badge text','maxlength="40"')}</div>
@@ -1966,7 +1968,7 @@ function vStoreCfg(){if(!skOK())return'';const o=scData(),c=SC||{},d=scDraft(),f
  <div class="scpw"><div class="scph"><b>Live preview</b><button type="button" id="schb" class="ghost pill" onclick="scHide()">${SCHIDE?'Show':'Hide'}</button></div><div id="scpv" class="${SCHIDE?'hide':''}">${scPvHtml()}</div></div></div></div>`}
 async function scSave(){if(!skOK())return toast('Unlock editing with your store key first.');const k=skCur(),g=id=>($(id)?$(id).value:'').trim();
  const ms=g('sc11'),fb=g('sc12');if((ms&&!/^https:\/\//i.test(ms))||(fb&&!/^https:\/\//i.test(fb)))return toast('Links must start with https://');
- const o={storeKey:k,accent:g('sc1')==='terracotta'?'terracotta':'cobalt',tagline:g('sc2'),heroTitle:g('sc3'),heroText:g('sc4'),cta:g('sc5'),badge:g('sc6'),announce:g('sc7'),announceUntil:g('sc17')?new Date(g('sc17')+'T23:59:59').getTime():0,about:g('sc8'),phone:g('sc9'),viber:g('sc10'),messenger:ms,facebook:fb,payNote:g('sc13'),footer:g('sc14'),updatedAt:Date.now()};
+ const o={storeKey:k,accent:g('sc1'),promoText:g('sc18'),promoBtn:g('sc19'),newTitle:g('sc20'),themeMode:g('sc21'),tagline:g('sc2'),heroTitle:g('sc3'),heroText:g('sc4'),cta:g('sc5'),badge:g('sc6'),announce:g('sc7'),announceUntil:g('sc17')?new Date(g('sc17')+'T23:59:59').getTime():0,about:g('sc8'),phone:g('sc9'),viber:g('sc10'),messenger:ms,facebook:fb,payNote:g('sc13'),footer:g('sc14'),updatedAt:Date.now()};
  const pics=scDraft().img;
  try{for(const id in SCIMG){const f=pics[id]&&pics[id].file;if(f){toast('Uploading image...');o[SCIMG[id]]=await ghUpload(await imgToJpeg(f))}}
   await db.collection('storeSettings').doc(k).set(o,{merge:true});SCD={k,v:{},img:{}};upd('store');toast('Store page saved');const cs0=curStore()||{};dirPub(k,{name:String(cs0.name||''),business:String(cs0.business||''),tagline:o.tagline||'',heroTitle:o.heroTitle||''})}catch(e){toast(fmsg(e))}}
