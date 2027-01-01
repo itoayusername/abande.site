@@ -1532,6 +1532,7 @@ function App() {
     h("div", { className: "space-y-5" }, customerOrders.length === 0
       ? h("div", { className: "bg-white border border-slate-200 p-12 rounded-3xl text-center text-slate-500" }, "You haven't placed any orders yet.")
       : customerOrders.map((order) => h("div", { key: order.id, className: "bg-white border border-slate-200 p-6 rounded-3xl shadow-sm space-y-4" },
+        h("p", { className: "text-xs font-bold text-slate-500" }, "Order no. ORD-" + String(order.id).slice(-6).toUpperCase()),
         order.stage && order.status !== "Cancelled" && h("div", { className: "flex flex-wrap gap-1.5" },
           order.stage === "Returned"
             ? h("p", { className: "text-sm font-semibold text-rose-600" }, "Returned: " + (order.returnReason || "") + (order.returnNote ? " - " + order.returnNote : ""))
