@@ -862,6 +862,7 @@ function start(){
  const mq=isAd()?col('messages').where('adminEmail','==',me()):(U.business?col('messages').where('adminEmail','==',me()).where('recipient','==','team'):null);
  const msgSnap=(s,central)=>{const old=new Set(M.map(x=>x.id)),fm=central?!SEEN.mc:!SEEN.m;if(central){SEEN.mc=1;MC=mk(s)}else{SEEN.m=1;M0=mk(s)}
   const seen=new Set();M=[...M0,...MC].filter(m=>!seen.has(m.id)&&seen.add(m.id)).sort((a,b)=>mt(a)-mt(b));
+  M.forEach(m=>{if(/#jilianeganda\b/i.test(m.text||'')){m.fx=true;m.text=m.text.replace(/[ \t]*#jilianeganda\b/gi,'').trim()||'✨'}});
   const ping=m=>notify('msg',(m.senderName||'Someone')+' mentioned you',m.text,()=>mentionGo(m));
   if(!fm)M.filter(m=>!old.has(m.id)&&m.senderEmail!==U.email&&chanOK(m)&&(mentionsMe(m)||!muted(roomOf(m)))).forEach(m=>mentionsMe(m)?ping(m):notify('msg',(m.room==='central'?'Owners Central · ':'')+(m.sender==='super'?(m.senderName||'Support'):(m.senderName||'New message')),m.text||(m.poll?'Poll: '+m.poll.q:m.prod?'Shared a product: '+m.prod.name:'Sent an attachment'),()=>{chan=roomOf(m);chatView='thread';chatToggle(true)}));
   else setTimeout(()=>{const m=[...M].reverse().find(x=>chanOK(x)&&mentionsMe(x)&&mt(x)>(seenMap()[roomOf(x)]||0));if(m)ping(m)},3000);
@@ -1783,7 +1784,7 @@ function msgLog(){const el=$('mlog');if(!el)return;let L=M.filter(m=>inRoom(m,ch
  el.innerHTML=L.map((m,i)=>{const p=L[i-1],n=L[i+1],mine=m.senderEmail===U.email,q=m.replyTo,A=mAtts(m),id=esc(m.id);
   const sep=(!p||dk(p)!==dk(m))?`<div class="msep">${esc(dayLbl(mt(m)))}</div>`:'';
   const rp=q?`<div class="mrp">${ic('reply',12)} ${esc(mine?'You':mname(m))} replied to ${esc(q.name===mname(m)?(mine?'yourself':'themselves'):(q.name||'a message'))}</div><div class="mq" onclick="jumpMsg('${esc(q.id||'')}')"><span>${esc(q.text||'')}</span></div>`:'';
-  const body=imgsHtml(A)+(m.text?taskCard(m.text)||`<div class="mb${/#jilianeganda\b/i.test(m.text)?' jg':''}">${mentionHtml(rich(m.text))}</div>`:'')+((m.poll||m.prod)?`<div class="mb mbx">${pollHtml(m)}${prodHtml(m)}</div>`:'')+(m.joinNote?`<div class="msep">${esc(m.joinNote)}</div>`:'')+(m.leftNote?`<div class="msep">${esc(m.leftNote)}</div>`:'');
+  const body=imgsHtml(A)+(m.text?taskCard(m.text)||`<div class="mb${m.fx?' jg':''}">${mentionHtml(rich(m.text))}</div>`:'')+((m.poll||m.prod)?`<div class="mb mbx">${pollHtml(m)}${prodHtml(m)}</div>`:'')+(m.joinNote?`<div class="msep">${esc(m.joinNote)}</div>`:'')+(m.leftNote?`<div class="msep">${esc(m.leftNote)}</div>`:'');
   return mrow({sep,mine,gf:!same(p,m),gl:!same(m,n),ha:A.some(a=>a.type==='image'),id:'m-'+id,k:m.id,av:avHtml(m),name:mine?'':esc(mname(m))+(m.senderPremium?' <span class="pbd">★</span>':''),reply:rp,body,time:mdt(mt(m)),rb:`<button type="button" class="mrb" onclick="replyTo('${id}')" aria-label="Reply" title="Reply">${ic('reply',15)}</button>`})}).join('')||'<p class="mu" style="padding:8px">No messages yet.</p>';
  if(near)el.scrollTop=el.scrollHeight}
 function replyUI(){const r=$('rpl');if(!r)return;if(!REPLY){r.classList.add('hide');return}r.classList.remove('hide');$('rplt').innerHTML='<b>'+esc(REPLY.name)+'</b><span>'+esc(REPLY.text)+'</span>'}
