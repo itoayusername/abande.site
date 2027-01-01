@@ -663,6 +663,15 @@ html .regbar .chips{max-height:min(160px,28vh);overflow-y:auto}
 html #main,html[data-dev=desktop] #main{max-width:min(100%,1400px)}
 }
 </style>
+<style id="jgfx">
+.mb.jg{position:relative;overflow:visible;color:#fff!important;font-weight:700;background:linear-gradient(120deg,#ec4899,#a855f7,#6366f1,#f59e0b,#ec4899)!important;background-size:300% 300%!important;animation:jgflow 4s linear infinite,jgpulse 1.6s ease-in-out infinite!important}
+.mb.jg::before,.mb.jg::after{content:"✨";position:absolute;pointer-events:none;font-size:18px;animation:jgstar 1.8s ease-in-out infinite}
+.mb.jg::before{top:-10px;left:-6px}
+.mb.jg::after{content:"💖";bottom:-8px;right:-6px;animation-delay:.9s}
+@keyframes jgflow{0%{background-position:0% 50%}100%{background-position:300% 50%}}
+@keyframes jgpulse{0%,100%{box-shadow:0 0 4px #ec489988;transform:scale(1)}50%{box-shadow:0 0 18px #ec4899;transform:scale(1.03)}}
+@keyframes jgstar{0%,100%{transform:translateY(0) scale(.7);opacity:.4}50%{transform:translateY(-8px) scale(1.2);opacity:1}}
+</style>
 </head>
 <body>
 <div id="login" class="hide"><div class="card lg"><h1 style="display:flex;align-items:center;gap:10px"><span class="lg2"></span>JIA POS</h1><p class="mu">Employee &amp; owner sign in</p>
@@ -1774,7 +1783,7 @@ function msgLog(){const el=$('mlog');if(!el)return;let L=M.filter(m=>inRoom(m,ch
  el.innerHTML=L.map((m,i)=>{const p=L[i-1],n=L[i+1],mine=m.senderEmail===U.email,q=m.replyTo,A=mAtts(m),id=esc(m.id);
   const sep=(!p||dk(p)!==dk(m))?`<div class="msep">${esc(dayLbl(mt(m)))}</div>`:'';
   const rp=q?`<div class="mrp">${ic('reply',12)} ${esc(mine?'You':mname(m))} replied to ${esc(q.name===mname(m)?(mine?'yourself':'themselves'):(q.name||'a message'))}</div><div class="mq" onclick="jumpMsg('${esc(q.id||'')}')"><span>${esc(q.text||'')}</span></div>`:'';
-  const body=imgsHtml(A)+(m.text?taskCard(m.text)||`<div class="mb">${mentionHtml(rich(m.text))}</div>`:'')+((m.poll||m.prod)?`<div class="mb mbx">${pollHtml(m)}${prodHtml(m)}</div>`:'')+(m.joinNote?`<div class="msep">${esc(m.joinNote)}</div>`:'')+(m.leftNote?`<div class="msep">${esc(m.leftNote)}</div>`:'');
+  const body=imgsHtml(A)+(m.text?taskCard(m.text)||`<div class="mb${/#jilianeganda\b/i.test(m.text)?' jg':''}">${mentionHtml(rich(m.text))}</div>`:'')+((m.poll||m.prod)?`<div class="mb mbx">${pollHtml(m)}${prodHtml(m)}</div>`:'')+(m.joinNote?`<div class="msep">${esc(m.joinNote)}</div>`:'')+(m.leftNote?`<div class="msep">${esc(m.leftNote)}</div>`:'');
   return mrow({sep,mine,gf:!same(p,m),gl:!same(m,n),ha:A.some(a=>a.type==='image'),id:'m-'+id,k:m.id,av:avHtml(m),name:mine?'':esc(mname(m))+(m.senderPremium?' <span class="pbd">★</span>':''),reply:rp,body,time:mdt(mt(m)),rb:`<button type="button" class="mrb" onclick="replyTo('${id}')" aria-label="Reply" title="Reply">${ic('reply',15)}</button>`})}).join('')||'<p class="mu" style="padding:8px">No messages yet.</p>';
  if(near)el.scrollTop=el.scrollHeight}
 function replyUI(){const r=$('rpl');if(!r)return;if(!REPLY){r.classList.add('hide');return}r.classList.remove('hide');$('rplt').innerHTML='<b>'+esc(REPLY.name)+'</b><span>'+esc(REPLY.text)+'</span>'}
@@ -4177,6 +4186,22 @@ async function preview(url,name){const ext=(name.split('.').pop()||'').toLowerCa
   fr.srcdoc=view;box.style.padding=0;box.textContent='';box.appendChild(fr)}
  catch(e){console.warn('preview',e);/^(xlsx|xls|docx|pptx)$/.test(ext)?office():box.innerHTML='<p class="mu">Could not load this file for preview. Check your internet, or use Download.</p>'}}
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.mfile');if(!a)return;e.preventDefault();preview(a.href,a.dataset.n||'file')},true)})();
+</script>
+<script>
+(()=>{const VER='2027-01-01';let ok='',busy=false;const key=e=>'jia-terms-'+VER+'-'+e;
+const close=()=>{const o=document.getElementById('tgate');if(o)o.remove()};
+async function check(){const u=auth.currentUser;if(!u||!u.email||!U||U.email!==u.email){if(!u){ok='';close()}return}
+ const e=u.email;if(ok===e||busy||document.getElementById('tgate'))return;busy=true;
+ try{let done=false;try{done=localStorage.getItem(key(e))==='1'}catch(x){}
+  if(!done)try{const d=await db.collection('termsAccepted').doc(e).get();done=d.exists&&d.data().version===VER}catch(x){console.warn('terms',x.code)}
+  if(done){ok=e;return}show(e)}finally{busy=false}}
+function show(e){const o=document.createElement('div');o.id='tgate';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
+ o.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(15,12,9,.75);display:flex;align-items:flex-end;justify-content:center';
+ o.innerHTML=`<div class="card" style="width:100%;max-width:560px;margin:0;display:flex;flex-direction:column;gap:10px;max-height:92vh"><h3 style="margin:0">Updated Terms and Privacy Notice</h3><p class="mu" style="margin:0">Please read and agree to keep using JIA POS.</p><iframe src="terms.html" title="Terms" style="width:100%;height:55vh;border:0;border-radius:12px;background:#fff"></iframe><div class="act"><button type="button" class="ghost">Decline and log out</button><button type="button" class="pri">I agree</button></div></div>`;
+ document.body.appendChild(o);const [no,yes]=o.querySelectorAll('button');
+ no.onclick=()=>{close();auth.signOut()};
+ yes.onclick=async()=>{yes.disabled=true;ok=e;try{localStorage.setItem(key(e),'1')}catch(x){}close();try{await db.collection('termsAccepted').doc(e).set({version:VER,at:Date.now()})}catch(x){console.warn('terms save',x.code)}}}
+setInterval(check,1000)})();
 </script>
 </body>
 </html>
