@@ -10,11 +10,11 @@ function seed(){const d={},put=(c,id,v)=>(d[c]=d[c]||{})[id]=v,biz='Demo Shop',b
  put('customers',CU,{name:'Carla Customer',email:CU,phone:'09170000000',barcode:'2900000000001',address:'Sample address'});put('storeMembers',CU,{stores:{DEMO:true}});
  put('loyaltyCfg',O,{on:true,spendPerPoint:100,pointValue:1});put('loyalty',O+'__'+CU,{adminEmail:O,customerEmail:CU,name:'Carla Customer',phone:'09170000000',barcode:'2900000000001',points:25,spent:2500,visits:6});
  put('tasks','t1',{...base,kind:'order',title:'Online Order',customerEmail:CU,customerName:'Carla Customer',storeKey:'DEMO',status:'Completed',items:[{id:'p0',name:'Iced Coffee',price:95,qty:2}],amount:190,createdAt:{__ts:now-day},createdMs:now-day});
- const ord=(id,o)=>put('tasks',id,{...base,customerEmail:CU,customerName:'Carla Customer',storeKey:'DEMO',status:'Pending',assignee:O,assigneeName:'Demo Owner',createdAt:{__ts:now},createdMs:now,...o});
+ const ord=(id,o)=>put('tasks',id,{...base,customerEmail:CU,customerName:'Carla Customer',storeKey:'DEMO',status:'Pending',assignee:'juan@demo.test',assigneeName:'Juan Cruz',createdAt:{__ts:now},createdMs:now,...o});
  ord('t2',{kind:'order',title:'Online Order',items:[{id:'p2',name:'Chicken Meal',price:149,qty:2}],amount:298,fulfillmentMode:'pickup'});
  ord('t3',{kind:'task',title:'Restock cups',description:'Check the beverage supplies',items:[]});
  ord('t4',{kind:'reservation',title:'Reservation: Haircut',items:[{id:'p8',name:'Haircut',price:200,qty:1}],amount:200,date:new Date(now+day).toISOString().slice(0,10),time:'14:00',scheduledAt:now+day});
- const cid='DEMO__'+CU;put('custChats',cid,{adminEmail:O,storeKey:'DEMO',storeName:'Demo Store',customerEmail:CU,customerName:'Carla Customer',assignee:O,assigneeName:'Demo Owner',status:'open',startedAt:now-6e4,createdAt:now-6e4,lastAt:now,lastText:'Do you have shirts?',unreadStaff:true});
+ const cid='DEMO__'+CU;put('custChats',cid,{adminEmail:O,storeKey:'DEMO',storeName:'Demo Store',customerEmail:CU,customerName:'Carla Customer',assignee:'juan@demo.test',assigneeName:'Juan Cruz',status:'open',startedAt:now-6e4,createdAt:now-6e4,lastAt:now,lastText:'Do you have shirts?',unreadStaff:true});
  put('custMsgs','m1',{cid,adminEmail:O,customerEmail:CU,sender:'customer',senderName:'Carla Customer',senderEmail:CU,text:'Hi! Do you have shirts in stock?',timestamp:now-5e4});return d}
 let DB;const load=()=>{try{DB=JSON.parse(localStorage.getItem(K))}catch(e){}if(!DB){DB=seed();save()}},save=()=>{try{localStorage.setItem(K,JSON.stringify(DB))}catch(e){console.warn('demo storage full')}};
 const subs=new Set();let tm;const ping=()=>{clearTimeout(tm);tm=setTimeout(()=>subs.forEach(f=>f()),30)};load();
@@ -43,7 +43,7 @@ function col(c,w=[],ord,lim){let seen=new Map();const q={where:(f,op,v)=>col(c,[
  get:async()=>q.run(),onSnapshot:(...a)=>watch(()=>q.run(),s=>s.sig,a)};return q}
 const batch=()=>{const L=[],b={set:(r,v,o)=>(L.push(()=>r.write(v,o)),b),update:(r,...a)=>(L.push(()=>r.upd(a)),b),delete:r=>(L.push(()=>r.del()),b),commit:async()=>L.forEach(f=>f())};return b};
 const db={collection:col,batch,runTransaction:async f=>{const b=batch(),r=await f({get:x=>x.get(),set:b.set,update:b.update,delete:b.delete});await b.commit();return r},enablePersistence:async()=>{},settings(){},waitForPendingWrites:async()=>{}};
-const email=isStore?CU:O,user={email,uid:isStore?'demo-customer':'demo-owner',displayName:isStore?'Carla Customer':'Demo Owner',emailVerified:true,providerData:[],getIdToken:async()=>'demo',reload:async()=>{},updateProfile:async()=>{}};
+const emp=!!window.DEMO_EMP,email=isStore?CU:emp?'juan@demo.test':O,user={email,uid:isStore?'demo-customer':emp?'demo-employee':'demo-owner',displayName:isStore?'Carla Customer':emp?'Juan Cruz':'Demo Owner',emailVerified:true,providerData:[],getIdToken:async()=>'demo',reload:async()=>{},updateProfile:async()=>{}};
 const auth={currentUser:user,onAuthStateChanged:f=>(setTimeout(()=>f(user),50),()=>{}),onIdTokenChanged:()=>()=>{},signOut:async()=>alert('Sign out is turned off in the demo.'),setPersistence:async()=>{},signInWithEmailAndPassword:async()=>({user}),createUserWithEmailAndPassword:async()=>({user}),sendPasswordResetEmail:async()=>{}};
 const app=n=>({name:n,auth:()=>auth,firestore:()=>db,functions:()=>fns,delete:async()=>{}}),fns={httpsCallable:()=>async()=>({data:{}})};
 const F=()=>db;Object.assign(F,{FieldValue:{serverTimestamp:()=>new FV('ts'),increment:n=>new FV('inc',n),arrayUnion:(...a)=>new FV('union',a),arrayRemove:(...a)=>new FV('remove',a),delete:()=>new FV('del')},FieldPath:FP,Timestamp:{now:()=>out({__ts:Date.now()}),fromDate:x=>out({__ts:+x}),fromMillis:m=>out({__ts:m})}});
@@ -52,5 +52,6 @@ window.firebase={apps:[],initializeApp:(c,n='[DEFAULT]')=>{const a=app(n);fireba
 if(navigator.serviceWorker)navigator.serviceWorker.register=()=>new Promise(()=>{});
 if(isStore&&!/[?&]store=/.test(location.search))history.replaceState(null,'','?store=DEMO');
 addEventListener('DOMContentLoaded',()=>{const b=document.createElement('div');b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:4px;z-index:100000;display:flex;gap:10px;align-items:center;background:#111;color:#fff;padding:4px 12px;border-radius:99px;font:600 12px system-ui;white-space:nowrap';
- b.innerHTML=`Demo <a style="color:#9cc2ff" target="_blank" href="${isStore?'demo-pos.html':'demo-store.html?store=DEMO'}">Open ${isStore?'POS':'store'}</a><button style="all:unset;cursor:pointer;color:#ffb4a8">Reset</button>`;
+ const here=isStore?'store':window.DEMO_EMP?'emp':'pos';
+ b.innerHTML='Demo '+[['pos','Owner POS','demo-pos.html'],['emp','Employee POS','demo-employee.html'],['store','Store','demo-store.html?store=DEMO']].filter(x=>x[0]!==here).map(x=>`<a style="color:#9cc2ff" target="_blank" href="${x[2]}">${x[1]}</a>`).join('')+'<button style="all:unset;cursor:pointer;color:#ffb4a8">Reset</button>';
  b.querySelector('button').onclick=()=>{if(confirm('Restore the original demo data?')){Object.keys(localStorage).filter(k=>k.startsWith('jia')).forEach(k=>localStorage.removeItem(k));location.reload()}};document.body.appendChild(b)})})();
