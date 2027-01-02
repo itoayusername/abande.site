@@ -262,6 +262,16 @@ html body .authx button.bg-blue-600{background:#fff!important;color:#111!importa
 .pd .pimg>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .pd .arw{position:absolute;z-index:5;top:calc(50% - 22px);width:44px;height:44px;border-radius:99px;display:flex;align-items:center;justify-content:center;background:#fff;color:#111;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 html[data-theme=dark] .pd .bg-slate-100{background:#222!important}
+/* header fits every width */
+.nb nav{flex:0 1 auto;min-width:0;overflow-x:auto}.nb nav button{flex:none}
+.nb .brand{min-width:0;flex:0 1 auto;margin-right:auto}.nb .brand img{flex:none}.nb .brand span{overflow:hidden;text-overflow:ellipsis}
+@media(min-width:1024px){.nb .brand{margin-right:16px;flex:0 0 auto;max-width:280px}.nb .pill-s{min-width:180px}}
+@media(max-width:639px){.nb>div{padding-inline:8px;gap:0}.nb .brand{font-size:17px;gap:6px}.nb .brand img{height:30px;max-width:40px}.nb .ib{width:34px}}
+@media(max-width:479px){.nb .thm-t{display:none}}
+.nb .mcats{display:flex;gap:8px;overflow-x:auto;height:48px;align-items:center;padding:0 12px}
+.nb .mcats button{flex:none;border-radius:99px;padding:6px 14px;font-size:13px;font-weight:600;text-transform:capitalize;white-space:nowrap;background:rgba(127,127,127,.2)}
+.nb .mcats button.on{background:#000;color:#fff}html[data-theme=dark] .nb .mcats button.on{background:#fff;color:#000}
+@media(max-width:1023px){.nb.ov.hasc{margin-bottom:-112px}}@media(min-width:1024px){.nb .mcats{display:none}}
 /* product rows */
 .row,.sgrid{align-items:flex-start}
 </style>
@@ -356,6 +366,10 @@ function popup(msg, yes) {
   });
 }
 const notify = (msg) => { popup(msg); };
+// Accounts the customer chose to save on this device: email, name and picture only, never the password.
+const ACK = "jia-cust-accts";
+const savedAccts = () => { try { const v = JSON.parse(localStorage.getItem(ACK) || "[]"); return Array.isArray(v) ? v.filter((a) => a && a.e) : []; } catch (e) { return []; } };
+const putAccts = (list) => { try { localStorage.setItem(ACK, JSON.stringify(list.slice(0, 5))); } catch (e) {} };
 const ask = (msg, yes) => popup(msg, yes || "Yes");
 // An order is still open until it is delivered, completed or cancelled.
 const isOpenOrder = (o) => !/cancel|reject|void/i.test(o.status || "") && (o.stage ? !["Delivered", "Returned"].includes(o.stage) : o.status !== "Completed");
@@ -485,21 +499,24 @@ function drawCard(o){
   const cover=(i,x,y,w,h)=>{const k=Math.max(w/i.width,h/i.height);g.drawImage(i,(i.width-w/k)/2,(i.height-h/k)/2,w/k,h/k,x,y,w,h)};
   const text=(t,x,y,px,c,wt,max)=>{g.font=(wt||600)+' '+px+'px system-ui,sans-serif';g.fillStyle=c;g.fillText(t,x,y,max)};
   box(0,0,1012,638,36);g.save();g.clip();
-  if(skin){cover(skin,0,0,1012,638);g.fillStyle='rgba(0,0,0,.3)';g.fillRect(0,0,1012,638)}
-  else{const b=g.createLinearGradient(0,0,1012,638);b.addColorStop(0,'#0b1f4d');b.addColorStop(.6,'#1d4ed8');b.addColorStop(1,'#0b1f4d');g.fillStyle=b;g.fillRect(0,0,1012,638)}
-  g.restore();g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=8;
-  text(o.store||'Loyalty card',48,82,48,'#fff',800,620);text('Loyalty card',48,124,26,'#f5d27a');
-  text(o.name||'Member',48,388,46,'#fff',800,640);text('Card holder',48,340,22,'#dbeafe');g.shadowBlur=0;
-  g.save();g.beginPath();g.arc(128,232,76,0,7);g.fillStyle='#dbeafe';g.fill();g.clip();
-  if(pic)cover(pic,52,156,152,152);else text(String(o.name||'?')[0].toUpperCase(),102,262,84,'#1d4ed8',800);g.restore();
-  if(/^\d{1,34}$/.test(code)){box(712,40,252,252,18);g.fillStyle='#fff';g.fill();qrDigits(code).forEach((r,y)=>r.forEach((v,x)=>{if(v){g.fillStyle='#000';g.fillRect(733+x*10,61+y*10,10,10)}}))}
-  box(36,420,940,190,20);g.fillStyle='#fff';g.fill();
+  if(skin)cover(skin,0,0,1012,400);
+  else{const b=g.createLinearGradient(0,0,1012,400);b.addColorStop(0,'#0b1220');b.addColorStop(1,'#1e3a8a');g.fillStyle=b;g.fillRect(0,0,1012,400)}
+  const sh=g.createLinearGradient(0,0,1012,0);sh.addColorStop(0,'rgba(5,8,20,.86)');sh.addColorStop(.6,'rgba(5,8,20,.5)');sh.addColorStop(1,'rgba(5,8,20,.18)');g.fillStyle=sh;g.fillRect(0,0,1012,400);
+  g.fillStyle='#fff';g.fillRect(0,400,1012,238);g.fillStyle='#d4af37';g.fillRect(0,394,1012,6);
+  g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=6;
+  text(o.store||'Loyalty card',56,92,46,'#fff',800,900);text('L O Y A L T Y   C A R D',56,134,22,'#e8c766',700);
+  text('CARD HOLDER',216,288,20,'#cbd5e1',600);text(o.name||'Member',216,338,44,'#fff',700,740);g.shadowBlur=0;
+  g.save();g.beginPath();g.arc(124,306,68,0,7);g.fillStyle='#e2e8f0';g.fill();g.clip();
+  if(pic)cover(pic,56,238,136,136);else{g.textAlign='center';text(String(o.name||'?')[0].toUpperCase(),124,332,72,'#1e3a8a',800);g.textAlign='left'}g.restore();
+  g.beginPath();g.arc(124,306,70,0,7);g.lineWidth=5;g.strokeStyle='#fff';g.stroke();
   if(/^\d{13}$/.test(code)){
    const L=['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'],R=d=>L[d].replace(/./g,c=>c==='1'?'0':'1');
    const P=['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'][+code[0]];
    let bits='101';for(let i=1;i<7;i++)bits+=P[i-1]==='L'?L[+code[i]]:[...R(+code[i])].reverse().join('');bits+='01010';for(let i=7;i<13;i++)bits+=R(+code[i]);bits+='101';
-   g.fillStyle='#000';[...bits].forEach((v,i)=>{if(v==='1')g.fillRect(221+i*6,436,6,i<3||i>91||(i>44&&i<50)?138:122)})}
-  g.textAlign='center';text(code.split('').join(' '),506,598,28,'#000',700);
+   g.fillStyle='#000';[...bits].forEach((v,i)=>{if(v==='1')g.fillRect(80+i*6,428,6,i<3||i>91||(i>44&&i<50)?156:140)})}
+  if(/^\d{1,34}$/.test(code)){g.fillStyle='#000';qrDigits(code).forEach((r,y)=>r.forEach((v,x)=>{if(v)g.fillRect(774+x*9,425+y*9,9,9)}))}
+  g.textAlign='center';text(code.split('').join(' '),365,616,28,'#000',700);
+  g.restore();
   return cv.toDataURL('image/png')})}
 function LoyaltyCard({ code, name, store, photo, skin }) {
   const [url, setUrl] = useState("");
@@ -662,6 +679,13 @@ function App() {
   const [gallery, setGallery] = useState(null);
   const [showAuth, setShowAuth] = useState(false);
   const signupBusy = useRef(false);
+  const [authTry, setAuthTry] = useState(0);
+  const [accts, setAccts] = useState(savedAccts);
+  const [picked, setPicked] = useState("");
+  const [otherAcct, setOtherAcct] = useState(false);
+  const [askSave, setAskSave] = useState(false);
+  const keepAccts = (list) => { putAccts(list); setAccts(list.slice(0, 5)); };
+  const pickAcct = (e) => { setPicked(e); setEmail(e); setPassword(""); setAuthMsg(""); };
   const [authMsg, setAuthMsg] = useState("");
   const [resetBusy, setResetBusy] = useState(false);
   const [resetSent, setResetSent] = useState(false);
@@ -731,13 +755,21 @@ function App() {
   const manifestUrl = useRef("");
   useEffect(() => { if (isAuthenticated) setShowAuth(false); }, [isAuthenticated]);
   useEffect(() => {
+    const p = currentUserProfile; if (!p || !p.email) return;
+    const em = String(p.email).toLowerCase(), list = savedAccts();
+    if (list.some((a) => a.e === em)) keepAccts(list.map((a) => a.e === em ? { e: em, name: p.name || "", photo: p.photo || "" } : a));
+  }, [currentUserProfile && currentUserProfile.name, currentUserProfile && currentUserProfile.photo]);
+  useEffect(() => {
+    // Wait until the store is known. Checking membership earlier signed people out on every refresh.
+    if (!storeInfo) return;
+    let retry = 0;
     const unsubscribe = auth.onAuthStateChanged(async (user) => {
       if (user) {
         // A sign-up is still writing the customer profile; the sign-up handler finishes the login.
         if (signupBusy.current) return;
         // Only registered customers may sign in here. The same Firebase project also holds business-owner and staff
         // accounts, and they must not become "customers" just because the password is right.
-        let ok = false;
+        let ok = false, failed = false;
         try {
           const custDoc = await db.collection("customers").doc(String(user.email || "").toLowerCase()).get();
           const custDoc2 = custDoc.exists ? custDoc : await db.collection("customers").doc(user.email).get();
@@ -758,9 +790,14 @@ function App() {
             }
           }
         } catch (err) {
+          failed = true;
           console.error("Error loading customer profile:", err);
         }
-        if (ok) {
+        if (failed) {
+          // A weak connection is not a reason to sign out: keep the login and try again.
+          if (authTry < 4) { retry = setTimeout(() => setAuthTry((n) => n + 1), 2500); return; }
+          setAuthMsg("We could not load your account. Check your connection and refresh the page.");
+        } else if (ok) {
           setIsAuthenticated(true);
         } else {
           setIsAuthenticated(false);
@@ -774,8 +811,8 @@ function App() {
       }
       setAuthLoading(false);
     });
-    return () => unsubscribe();
-  }, [storeInfo && storeInfo.key]);
+    return () => { clearTimeout(retry); unsubscribe(); };
+  }, [storeInfo && storeInfo.key, authTry]);
   useEffect(() => {
     if (!storeInfo) return;
     // A store dedicated to one business shows only that business's items (set per store in the POS).
@@ -1041,6 +1078,7 @@ function App() {
     setAuthMsg("");
     try {
       await auth.signInWithEmailAndPassword(email.trim(), password);
+      setPassword("");
     } catch (err) {
       notify(fmsg(err));
     }
@@ -1091,8 +1129,13 @@ function App() {
       signupBusy.current = false;
     }
   };
-  const handleSignOut = async () => {
-    setShowProfile(false); setDelOpen(false); setDelPw("");
+  const handleSignOut = () => setAskSave(true);
+  const signOutGo = async (keep) => {
+    const p = currentUserProfile || {}, em = String(p.email || "").toLowerCase();
+    const rest = savedAccts().filter((a) => a.e !== em);
+    keepAccts(keep && em ? [{ e: em, name: p.name || "", photo: p.photo || "" }].concat(rest) : rest);
+    setAskSave(false); setShowProfile(false); setDelOpen(false); setDelPw("");
+    setPicked(""); setOtherAcct(false); setPassword(""); setEmail("");
     await auth.signOut();
   };
   // Delete the account: confirm the password, remove the customer's own records, then the login itself.
@@ -1126,6 +1169,7 @@ function App() {
         await wipe(() => mref.delete());
         await db.collection("customers").doc(p._id || em).delete();
         await user.delete();
+        keepAccts(savedAccts().filter((a) => a.e !== em));
       }
       try { await auth.signOut(); } catch (e) {}
       setShowProfile(false); setDelOpen(false); setDelPw("");
@@ -1524,28 +1568,31 @@ function App() {
   const onHome = activeTab === "catalog" && !showAuth && !showAll && searchQuery.trim() === "" && categoryFilter === "all";
   const goShop = (c) => { goTab("catalog"); setCategoryFilter(c || "all"); setShowAll(true); setMenu(false); };
   const catCount = (c) => entries.filter((e) => e.cat === c).length;
-  const topCats = categories.filter((c) => c !== "all").sort((a, b) => catCount(b) - catCount(a)).slice(0, 4);
+  const picks = (Array.isArray(storeCfg.topCats) ? storeCfg.topCats : []).filter((c) => c !== "all" && categories.includes(c));
+  const topCats = picks.length ? picks : categories.filter((c) => c !== "all").sort((a, b) => catCount(b) - catCount(a)).slice(0, 4);
   const signUp = () => { setWelcome(true); setAuthView("login"); setShowAuth(true); };
   const typeSearch = (e) => { setSearchQuery(e.target.value); if (activeTab !== "catalog" || showAuth) goTab("catalog"); setShowAll(true); };
   const header = h(React.Fragment, null,
     !isAuthenticated && h("div", { className: "top" }, cfg.promoText || "Sign up to track orders and earn rewards.", h("button", { type: "button", onClick: signUp }, cfg.promoBtn || "Sign Up Now")),
-    h("header", { className: "nb" + (onHome ? " ov" + (!scrolled && !searchOpen ? " clear" : "") : "") }, h("div", null,
+    h("header", { className: "nb" + (topCats.length ? " hasc" : "") + (onHome ? " ov" + (!scrolled && !searchOpen ? " clear" : "") : "") }, h("div", null,
       ib("menu", "Menu", () => setMenu(true)),
       h("button", { type: "button", className: "brand", onClick: () => { goTab("catalog"); setShowAll(false); setCategoryFilter("all"); setSearchQuery(""); } }, imgSafe(cfg.logo) ? h("img", { src: imgSafe(cfg.logo), alt: "" }) : null, h("span", null, storeInfo.name)),
-      h("nav", null, h("button", { type: "button", onClick: () => goShop("all") }, "Shop"), topCats.map((c) => h("button", { key: c, type: "button", onClick: () => goShop(c) }, c)), isAuthenticated && h("button", { type: "button", onClick: showOrders }, "My orders" + (openList.length ? " (" + openList.length + ")" : ""))),
+      h("nav", null, h("button", { type: "button", onClick: () => goShop("all") }, "Shop"), topCats.map((c) => h("button", { key: c, type: "button", onClick: () => goShop(c) }, c))),
       h("label", { className: "pill-s" }, h(Icon, { n: "search", c: "w-4 h-4" }), h("input", { type: "search", "aria-label": "Search", value: searchQuery, onChange: typeSearch, placeholder: "Search for products..." })),
-      ib("moon", "Toggle theme", toggleTheme),
+      h("button", { type: "button", className: "ib thm-t", "aria-label": "Toggle theme", onClick: toggleTheme }, h(Icon, { n: "moon", c: "w-5 h-5" })),
       h("button", { type: "button", className: "ib s-m", "aria-label": "Search", onClick: () => setSearchOpen((v) => !v) }, h(Icon, { n: "search", c: "w-5 h-5" })),
       ib("cart", "Open cart", openCart, cartCount || (openList.length ? "\u2022" : 0)),
       ib("heart", "Wishlist", () => setWishOpen(true), wish.filter((k) => entryMap[k]).length),
       isAuthenticated && currentUserProfile
         ? h("button", { type: "button", className: "ib", "aria-label": "My profile", onClick: openProfile }, currentUserProfile.photo ? h("img", { src: currentUserProfile.photo, alt: "", className: "av" }) : h(Icon, { n: "user", c: "w-5 h-5" }))
         : ib("user", "Sign in", signUp)),
+      topCats.length > 0 && h("div", { className: "mcats" }, ["all"].concat(topCats).map((c) => h("button", { key: c, type: "button", className: showAll && categoryFilter === c ? "on" : "", onClick: () => goShop(c) }, c === "all" ? "All" : c))),
       searchOpen && h("input", { type: "search", autoFocus: true, className: "sin", value: searchQuery, onChange: typeSearch, placeholder: "Search for products..." })),
     menu && h("div", { className: "dw", onClick: () => setMenu(false) }, h("aside", { onClick: (e) => e.stopPropagation() },
       ib("x", "Close menu", () => setMenu(false)),
-      navItems.map((x) => h("button", { key: x[0], type: "button", onClick: go(() => (x[0] === "catalog" ? goShop("all") : goTab(x[0]))) }, x[1])),
-      !isAuthenticated && h("button", { type: "button", onClick: go(signUp) }, "Sign in / My orders"),
+      h("button", { type: "button", onClick: toggleTheme }, "Light / dark mode"),
+      navItems.filter((x) => x[0] !== "orders").map((x) => h("button", { key: x[0], type: "button", onClick: go(() => (x[0] === "catalog" ? goShop("all") : goTab(x[0]))) }, x[1])),
+      !isAuthenticated && h("button", { type: "button", onClick: go(signUp) }, "Sign in"),
       h("hr", null),
       categories.filter((c) => c !== "all").map((c) => h("button", { key: "c" + c, type: "button", onClick: () => goShop(c) }, c)))));
 
@@ -1584,11 +1631,36 @@ function App() {
         h("div", null, h("h4", null, "More"), fbtn("On sale", () => goTab("sale")), fbtn("Rewards", () => goTab("rewards")), rentItems.length > 0 && fbtn("Rent & pre-order", () => goTab("rentpre")))),
       h("p", { className: "copy" }, cfg.footer || ("\u00A9 " + new Date().getFullYear() + " " + storeInfo.name + ". Powered by JIA POS."))));
 
+  const quick = authView === "login" && accts.length > 0 && !otherAcct;
+  const chosen = quick ? (accts.find((a) => a.e === picked) || (accts.length === 1 ? accts[0] : null)) : null;
+  const face = (a, cls) => imgSafe(a.photo) ? h("img", { src: a.photo, alt: "", className: cls + " rounded-full object-cover" }) : h("span", { className: cls + " rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-2xl" }, String(a.name || a.e).charAt(0).toUpperCase());
+  const linkBtn = (label, fn) => h("button", { type: "button", onClick: fn, className: "text-sm text-blue-600 font-semibold hover:underline" }, label);
+  const quickView = !chosen
+    ? h("div", { className: "space-y-4" },
+        h("div", { className: "flex flex-wrap justify-center gap-4" }, accts.map((a) => h("div", { key: a.e, className: "relative w-24 text-center" },
+          h("button", { type: "button", onClick: () => pickAcct(a.e), className: "w-full flex flex-col items-center gap-2" }, face(a, "w-20 h-20"), h("span", { className: "w-full truncate text-sm font-semibold" }, a.name || a.e)),
+          h("button", { type: "button", "aria-label": "Remove saved account " + (a.name || a.e), onClick: () => keepAccts(accts.filter((x) => x.e !== a.e)), className: "absolute -top-1 right-0 w-7 h-7 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center" }, h(Icon, { n: "x", c: "w-3.5 h-3.5" }))))),
+        h("div", { className: "text-center" }, linkBtn("Use a different account", () => { setOtherAcct(true); setEmail(""); setPassword(""); })))
+    : h("form", { onSubmit: (e) => { e.preventDefault(); if (email !== chosen.e) { setEmail(chosen.e); } auth.signInWithEmailAndPassword(chosen.e, password).then(() => setPassword("")).catch((err) => notify(fmsg(err))); }, className: "space-y-4" },
+        h("div", { className: "flex flex-col items-center gap-2" }, face(chosen, "w-24 h-24"), h("p", { className: "font-bold" }, chosen.name || chosen.e)),
+        h("div", null, lbl("Password"), h("input", { type: "password", required: true, autoFocus: true, autoComplete: "current-password", value: password, onChange: (e) => setPassword(e.target.value), placeholder: "Type your password", className: inp })),
+        h("button", { type: "submit", className: "w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl transition text-sm" }, "Sign In"),
+        h("div", { className: "flex justify-between gap-3" },
+          linkBtn("Forgot password?", () => { setEmail(chosen.e); setResetSent(false); setAuthMsg(""); setAuthView("forgot"); }),
+          accts.length > 1 ? linkBtn("Switch account", () => pickAcct("")) : linkBtn("Different account", () => { setOtherAcct(true); setEmail(""); setPassword(""); })),
+        accts.length === 1 && h("div", { className: "text-center" }, h("button", { type: "button", onClick: () => { keepAccts([]); setEmail(""); setPassword(""); }, className: "text-xs text-slate-500 underline" }, "Remove from this device")));
+  const saveAsk = askSave && currentUserProfile && h("div", { className: "pp", onClick: (e) => { if (e.target === e.currentTarget) setAskSave(false); } },
+    h("div", { className: "pp-card", role: "dialog", "aria-modal": "true", "aria-label": "Sign out" },
+      imgSafe(currentUserProfile.photo) ? h("img", { src: currentUserProfile.photo, alt: "", className: "w-20 h-20 rounded-full object-cover mx-auto" }) : h("span", { className: "pp-ic" }, String(currentUserProfile.name || "?").charAt(0).toUpperCase()),
+      h("h3", null, "Save your login?"), h("p", null, "Next time on this device, tap your picture and type your password."),
+      h("div", { className: "pp-row" }, h("button", { type: "button", onClick: () => signOutGo(false) }, "Don't save"), h("button", { type: "button", className: "go", onClick: () => signOutGo(true) }, "Save & sign out")),
+      h("button", { type: "button", onClick: () => setAskSave(false), className: "mt-3 text-sm opacity-70" }, "Cancel")));
+
   const authCard = h("main", { className: "max-w-md w-full mx-auto px-4 py-12" },
     h("div", { className: "bg-white border border-slate-200 rounded-3xl p-8 shadow-xl" },
       h("div", { className: "text-center mb-6" },
         logoEl("w-14 h-14 rounded-2xl mx-auto mb-3 shadow-lg"),
-        h("h1", { className: "text-2xl font-bold text-slate-900 tracking-tight" }, authView === "login" ? "Welcome back" : authView === "forgot" ? "Reset your password" : "Create your account"),
+        h("h1", { className: "text-2xl font-bold text-slate-900 tracking-tight" }, authView === "login" ? (quick && !chosen ? "Who is signing in?" : "Welcome back") : authView === "forgot" ? "Reset your password" : "Create your account"),
         h("p", { className: "text-sm text-slate-500 mt-1" }, authView === "forgot" ? "We will email you a link to choose a new password." : "Sign in to place orders and track them.")),
       authMsg && h("div", { className: "mb-4 text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 font-medium" }, authMsg),
       authView === "forgot"
@@ -1600,7 +1672,7 @@ function App() {
               h("div", null, lbl("Email Address"), h("input", { type: "email", required: true, value: email, onChange: (e) => setEmail(e.target.value), placeholder: "customer@gmail.com", className: inp })),
               h("button", { type: "submit", disabled: resetBusy, className: "w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-semibold py-3 rounded-xl transition text-sm shadow-lg shadow-blue-600/20" }, resetBusy ? "Sending..." : "Send reset link"),
               h("div", { className: "text-center pt-1" }, h("button", { type: "button", onClick: () => { setAuthView("login"); setAuthMsg(""); }, className: "text-sm text-blue-600 font-semibold hover:underline" }, "Back to sign in"))))
-      : authView === "login"
+      : quick ? quickView : authView === "login"
         ? h("form", { onSubmit: handleLogin, className: "space-y-4" },
             h("div", null, lbl("Email Address"), h("input", { type: "email", required: true, value: email, onChange: (e) => setEmail(e.target.value), placeholder: "customer@gmail.com", className: inp })),
             h("div", null, lbl("Password"), h("input", { type: "password", required: true, value: password, onChange: (e) => setPassword(e.target.value), placeholder: "••••••••", className: inp })),
@@ -1715,12 +1787,12 @@ function App() {
   const ts = (e) => { const c = e.item.createdAt; return c && c.toMillis ? c.toMillis() : Number(c) || 0; };
   const onSale = entries.filter((e) => e.item.origPrice > e.item.price);
   const row = (title, list) => list.length > 0 && h("section", { className: "sec" }, h("h2", null, title), h("div", { className: "row" }, list.slice(0, 8).map((e, i) => cardOf(e, i))), h("button", { type: "button", className: "va", onClick: () => goShop("all") }, "View All"));
-  const tiles = categories.filter((c) => c !== "all").map((c) => { const l = entries.filter((e) => e.cat === c); const w = l.find((e) => productImages(e.item)[0]); return { c, n: l.length, img: w && productImages(w.item)[0] }; }).sort((x, y) => !!y.img - !!x.img || y.n - x.n).slice(0, 4);
+  const tiles = categories.filter((c) => c !== "all").map((c) => { const l = entries.filter((e) => e.cat === c); const w = l.find((e) => productImages(e.item)[0]); return { c, n: l.length, img: w && productImages(w.item)[0] }; }).sort((x, y) => (picks.includes(y.c) - picks.includes(x.c)) || (picks.includes(x.c) && picks.includes(y.c) ? picks.indexOf(x.c) - picks.indexOf(y.c) : (!!y.img - !!x.img || y.n - x.n))).slice(0, 4);
   const aboutView =
     cfg.about && h("section", { className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-4" },
       h("div", { className: "bg-white border border-slate-200 rounded-3xl p-6 sm:p-10 grid md:grid-cols-3 gap-8 items-start" },
         h("div", { className: "md:col-span-2" }, h("span", { className: "text-terra-700 text-xs font-bold uppercase tracking-widest bg-terra-50 px-3 py-1 rounded-full" }, "About us"), h("h2", { className: "text-2xl font-bold text-slate-900 mt-3" }, storeInfo.name), h("p", { className: "text-slate-600 mt-3 whitespace-pre-line leading-relaxed" }, cfg.about)),
-        contactLinks.length > 0 && h("div", { className: "flex flex-col gap-2" }, contactLinks.map((c, i) => h("a", { key: i, href: c.href, target: c.href.indexOf("http") === 0 ? "_blank" : undefined, rel: "noopener", className: "inline-flex items-center gap-3 px-4 min-h-[48px] rounded-xl bg-slate-50 border border-slate-200 hover:bg-blue-50 hover:border-blue-200 font-semibold text-slate-700 transition" }, h(Icon, { n: c.icon, c: "w-5 h-5 text-blue-600" }), c.label)))));
+        false && h("div", { className: "flex flex-col gap-2" }, contactLinks.map((c, i) => h("a", { key: i, href: c.href, target: c.href.indexOf("http") === 0 ? "_blank" : undefined, rel: "noopener", className: "inline-flex items-center gap-3 px-4 min-h-[48px] rounded-xl bg-slate-50 border border-slate-200 hover:bg-blue-50 hover:border-blue-200 font-semibold text-slate-700 transition" }, h(Icon, { n: c.icon, c: "w-5 h-5 text-blue-600" }), c.label)))));
   const homeView = h("div", null, hero,
     row(cfg.newTitle || "New Arrivals", entries.slice().sort((x, y) => ts(y) - ts(x))),
     row("Top Selling", entries.filter((e) => e.item.featured === true)),
@@ -2123,7 +2195,7 @@ function App() {
         h("p", { className: "text-xs text-slate-500" }, "Payment is taken by the team when you " + (rentSel.type === "rent" ? "pick up the item." : "collect your order.")),
         h("button", { onClick: submitRent, disabled: rentBusy || (rentSel.type === "rent" && !(rc0 && rc0.ok && rentQty <= rc0.free)), className: "w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-semibold py-3 rounded-xl transition" }, rentBusy ? "Sending..." : rentSel.type === "rent" ? "Request rental" : "Place pre-order")))) : null;
   return h("div", { className: "min-h-screen flex flex-col bg-slate-50 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:pb-0" }, announce, header,
-    showAuth && !isAuthenticated ? (welcome && authView === "login" && !authMsg ? h("div", { className: "welcome" },
+    showAuth && !isAuthenticated ? (welcome && authView === "login" && !authMsg && !accts.length ? h("div", { className: "welcome" },
       heroBg && h("img", { src: heroBg, alt: "" }),
       h("h1", null, storeInfo.name),
       h("div", null,
@@ -2131,7 +2203,7 @@ function App() {
         h("button", { type: "button", onClick: () => setWelcome(false) }, "Log In"),
         h("button", { type: "button", style: { border: 0, padding: 4 }, onClick: () => setShowAuth(false) }, "Continue browsing"),
         h("a", { href: "terms.html", target: "_blank", rel: "noopener", style: { textAlign: "center", fontSize: 12, textDecoration: "underline" } }, "Terms and Privacy Notice"))) : h("div", { className: "authx" }, heroBg && h("img", { className: "bg", src: heroBg, alt: "" }), h("div", { className: "shade" }), h("div", { className: "wrap" }, authCard))) : (activeTab === "orders" && isAuthenticated ? ordersView : activeTab === "rentpre" ? rentView : activeTab === "sale" ? saleView : activeTab === "rewards" ? rewardsView : catalog),
-    footer, bottomBar, cartDrawer, wishDrawer, detailModal, shareMenu, rentModal, profileModal, chatWidget);
+    footer, bottomBar, cartDrawer, wishDrawer, detailModal, shareMenu, rentModal, profileModal, saveAsk, chatWidget);
 }
 class ErrorBoundary extends React.Component {
   constructor(p) {
@@ -2162,5 +2234,14 @@ function fs(){if(document.fullscreenElement||document.webkitFullscreenElement||n
 /* auto fullscreen is disabled on purpose: it was annoying. Installed (PWA) windows still open as the app's display mode decides. */
 })();
 </script>
-</body>
+<style>@media(max-width:639px){.nb .brand img+span{display:none}}
+.row>*{animation:up .6s both;transition:transform .25s}.row>*:hover{transform:translateY(-6px)}@keyframes up{from{opacity:0;transform:translateY(18px)}}
+#owe{position:fixed;left:12px;bottom:12px;z-index:60;background:#b42318;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700}
+@media(prefers-reduced-motion:reduce){.row>*{animation:none}}</style>
+<script>
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setInterval(()=>{document.querySelectorAll('.row').forEach(r=>{if(r.matches(':hover')||Date.now()-(r.t||0)<5000||!r.firstElementChild)return;const end=r.scrollLeft+r.clientWidth>=r.scrollWidth-5;r.scrollTo({left:end?0:r.scrollLeft+r.firstElementChild.offsetWidth+14,behavior:'smooth'})})},3000);
+addEventListener('touchstart',e=>{const r=e.target.closest&&e.target.closest('.row');if(r)r.t=Date.now()},{passive:true});
+const wait=setInterval(()=>{if(!window.firebase||!firebase.apps.length)return;clearInterval(wait);let off;firebase.auth().onAuthStateChanged(u=>{if(off)off();off=null;const old=document.getElementById('owe');if(old)old.remove();if(!u)return;
+off=firebase.firestore().collection('loyalty').where('customerEmail','==',u.email.toLowerCase()).onSnapshot(q=>{let n=0;q.forEach(d=>n+=d.data().debt||0);let b=document.getElementById('owe');if(!n){if(b)b.remove();return}if(!b){b=document.createElement('div');b.id='owe';document.body.appendChild(b)}b.textContent='Unpaid balance: ₱'+n.toFixed(2)},()=>{})})},500);
+</script></body>
 </html>
