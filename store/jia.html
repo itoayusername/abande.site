@@ -1315,6 +1315,8 @@ function App() {
   const canReserve = (i) => mustReserve(i) || i.reservable === true;
   const todayStr = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const hasReservationOnlyItem = useMemo(() => cart.some((i) => i.isReservationOnly), [cart]);
+  const mustPickup = hasReservationOnlyItem || cart.some((i) => i.pickupOnly);
+  useEffect(() => { if (mustPickup && paymentMethod === "cod") setPaymentMethod("store_pay"); }, [mustPickup, paymentMethod]);
   const handleCheckout = async (e) => {
     e.preventDefault();
     if (cart.length === 0) return;
@@ -1324,7 +1326,7 @@ function App() {
       if (!storeGroups[storeKey2]) storeGroups[storeKey2] = [];
       storeGroups[storeKey2].push(item);
     });
-    const effectiveFulfillment = hasReservationOnlyItem ? "pickup" : fulfillmentMode;
+    const effectiveFulfillment = mustPickup ? "pickup" : fulfillmentMode;
     try {
       await db.runTransaction(async (tx) => {
         var _a, _b;
@@ -1346,6 +1348,8 @@ function App() {
             it.resAssignee = p.resAssignee || "";
             it.resAssigneeName = p.resAssigneeName || "";
             if (p.storeStatus === "off" || p.storeStatus === "out") throw new Error((p.name || it.name) + " is currently unavailable.");
+            if (p.pickupOnly === true && effectiveFulfillment !== "pickup") throw new Error((p.name || it.name) + " is for store pick-up only. Please choose Pick up at Store.");
+            it.pickupOnly = p.pickupOnly === true;
             it.price = saleP(p);
             it.stock = Number(p.stock || 0);
             if (Number(p.pointsPrice) > 0) throw new Error((p.name || it.name) + " can only be redeemed with points. Please remove it from your cart.");
@@ -1510,6 +1514,7 @@ function App() {
       h("div", { className: "flex justify-between items-start gap-2" },
         h("div", null, h("b", null, "ORD-" + String(o.id).slice(-6).toUpperCase()), h("p", { className: "text-xs opacity-60" }, [o.kind === "reservation" ? "Reservation" : o.fulfillmentMode === "pickup" ? "Pickup" : "Delivery", String(o.paymentMethod || "").toUpperCase()].filter(Boolean).join(" \u00B7 "))),
         h("span", { className: "ostat" + (dead ? " bad" : open ? "" : " good") }, dead ? (o.stage === "Returned" ? "Returned" : "Cancelled") : open ? st.label : o.stage || "Completed")),
+      o.paymentMethod !== "points" && !dead && h("span", { className: "ostat self-start" + (o.paid || o.saleInv ? " good" : "") }, o.paid || o.saleInv ? "Paid" : "Not yet paid"),
       !dead && h("ol", { className: "osteps" }, st.steps.map((s, i) => h("li", { key: s, className: i <= st.at || !open ? "on" : "" }, h("span", null, s)))),
       (o.items || []).map((it, i) => h("div", { key: i, className: "flex justify-between gap-3 text-sm" }, h("span", { className: "min-w-0 truncate" }, it.name + " \u00D7" + qtyTxt(it, it.quantity)), h("span", null, peso(it.price * it.quantity)))),
       o.resDate && h("p", { className: "text-xs opacity-60" }, "Reserved for " + o.resDate + " " + (o.resTime || "")),
@@ -1659,7 +1664,8 @@ function App() {
             p.origPrice > p.price && h("div", { className: "flex items-center gap-1" },
               h("span", { className: "text-[10px] text-slate-400 line-through" }, peso(p.origPrice)), h("span", { className: "pill" }, "-" + Math.round((1 - p.price / p.origPrice) * 100) + "%"))),
           h("button", { onClick: (e) => addToCart(p, undefined, e.currentTarget), disabled: sold, "aria-label": sold ? "Sold out" : "Add " + p.name + " to cart", title: sold ? "Sold out" : "Add to cart", className: (addedId === p.id ? "added " : "") + "shrink-0 w-8 h-8 rounded-full inline-flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed shadow-md shadow-blue-600/25 disabled:shadow-none transition" }, h(Icon, { n: addedId === p.id ? "check" : "cart", c: "w-4 h-4" }))),
-        h("span", { className: "text-[10px] font-semibold mt-0.5 " + (sold ? "text-rose-600" : isResOnly ? "text-amber-600" : "text-emerald-600") }, p.outOfStock ? "Out of stock" : isResOnly ? "Reservation only" : svc ? "Service" : sold ? "Sold out" : qtyTxt(p, stock) + " in stock")));
+        h("span", { className: "text-[10px] font-semibold mt-0.5 " + (sold ? "text-rose-600" : isResOnly ? "text-amber-600" : "text-emerald-600") }, p.outOfStock ? "Out of stock" : isResOnly ? "Reservation only" : svc ? "Service" : sold ? "Sold out" : qtyTxt(p, stock) + " in stock"),
+        p.pickupOnly && h("span", { className: "text-[10px] font-semibold text-amber-600" }, "Store pick-up only")));
   };
 
   const listingCard = (l, i) => {
@@ -1901,7 +1907,7 @@ function App() {
         verified ? h("p", { className: "text-sm text-emerald-700" }, "Your account is verified. You can pay cash on delivery.")
           : myVer && myVer.status === "pending" ? h("p", { className: "text-sm text-amber-700" }, "Your photos were sent and are waiting for review.")
           : h("div", { className: "space-y-2" },
-              h("p", { className: "text-xs text-slate-500" }, (myVer && myVer.status === "rejected" ? "Your last photos were not accepted" + (myVer.reason ? ": " + myVer.reason : "") + ". Please send new ones. " : "") + "Send a selfie and a photo of a valid ID. The store owner and the assigned staff will review it. Verified customers can pay cash on delivery."),
+              h("p", { className: "text-xs text-slate-500" }, (myVer && myVer.status === "rejected" ? "Your last photos were not accepted" + (myVer.reason ? ": " + myVer.reason : "") + ". Please send new ones. " : "") + "Send a selfie and a photo of a valid ID. The store owner and the assigned staff will review it. By sending, you agree that face recognition is used to compare your selfie with your ID. Verified customers can pay cash on delivery."),
               h("div", { className: "grid grid-cols-2 gap-2" },
                 h("label", { className: "block text-center text-xs font-semibold border border-dashed border-slate-300 rounded-xl p-2 cursor-pointer" }, pfSelfie ? h("img", { src: pfSelfie, alt: "Selfie", className: "w-full h-24 object-cover rounded-lg" }) : "Add selfie", h("input", { type: "file", accept: "image/*", capture: "user", className: "hidden", onChange: (e) => pickPhoto(e, setPfSelfie, 640) })),
                 h("label", { className: "block text-center text-xs font-semibold border border-dashed border-slate-300 rounded-xl p-2 cursor-pointer" }, pfId ? h("img", { src: pfId, alt: "ID", className: "w-full h-24 object-cover rounded-lg" }) : "Add ID photo", h("input", { type: "file", accept: "image/*", className: "hidden", onChange: (e) => pickPhoto(e, setPfId, 1100) }))),
@@ -1930,11 +1936,12 @@ function App() {
         customerOrders.length > 0 && h("button", { type: "button", className: "btn-s", onClick: () => { setIsCartOpen(false); goTab("orders"); } }, "See all orders")) :
       h("div", { className: "flex-1 overflow-y-auto px-6 py-5" },
         hasReservationOnlyItem && h("div", { className: "mb-4 bg-amber-50 border border-amber-200 p-3 rounded-xl text-xs text-amber-800" }, "Your cart has a ", h("strong", null, "Reservation Only"), " item, so fulfillment is set to ", h("strong", null, "Store Pickup"), "."),
+        !hasReservationOnlyItem && mustPickup && h("div", { className: "mb-4 bg-amber-50 border border-amber-200 p-3 rounded-xl text-xs text-amber-800" }, "Your cart has a ", h("strong", null, "store pick-up only"), " item, so the whole order is for pick-up."),
         h("div", { className: "space-y-3 mb-6" }, cart.length === 0
           ? h("div", { className: "text-sm text-slate-400 text-center py-32 flex flex-col items-center gap-3" }, h(Icon, { n: "cart", c: "w-12 h-12" }), "Your cart is empty")
           : cart.map((item) => h("div", { key: lineKey(item), className: "bg-slate-50 border border-slate-100 p-3 rounded-2xl flex items-center gap-3" },
               h("div", { className: "w-14 h-14 rounded-xl bg-slate-200 overflow-hidden shrink-0 flex items-center justify-center text-slate-400" }, productImages(item).length ? h("img", { src: productImages(item)[0], alt: "", className: "w-full h-full object-cover" }) : h(Icon, { n: "package", c: "w-6 h-6" })),
-              h("div", { className: "flex-1 min-w-0" }, h("p", { className: "font-semibold text-slate-900 text-sm truncate" }, item.name), item.size && h("p", { className: "text-xs text-slate-500" }, "Size: " + item.size), h("p", { className: "text-terra-600 text-sm font-semibold" }, peso(item.price)), item.isReservationOnly && h("span", { className: "text-[10px] text-amber-600 font-bold" }, "Reservation Only")),
+              h("div", { className: "flex-1 min-w-0" }, h("p", { className: "font-semibold text-slate-900 text-sm truncate" }, item.name), item.size && h("p", { className: "text-xs text-slate-500" }, "Size: " + item.size), h("p", { className: "text-terra-600 text-sm font-semibold" }, peso(item.price)), item.isReservationOnly && h("span", { className: "text-[10px] text-amber-600 font-bold" }, "Reservation Only"), item.pickupOnly && h("span", { className: "block text-[10px] text-amber-600 font-bold" }, "Store pick-up only")),
               h("div", { className: "flex items-center gap-2" }, h("button", { onClick: () => updateCartQty(lineKey(item), -1), className: "w-8 h-8 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 font-bold text-slate-700" }, "−"), h("span", { className: "min-w-[1.25rem] px-1 text-center text-sm font-semibold text-slate-800" }, qtyTxt(item, item.quantity)), h("button", { onClick: () => updateCartQty(lineKey(item), 1), className: "w-8 h-8 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 font-bold text-slate-700" }, "+"))))),
         cart.length > 0 && isAuthenticated && h("form", { id: "checkoutForm", onSubmit: handleCheckout, className: "space-y-4 border-t border-slate-100 pt-5" },
           ...cart.filter(canReserve).map((item) => { const k = lineKey(item), sl = resSlots[k] || {}, must = mustReserve(item), name = item.name + (item.size ? " (" + item.size + ")" : "");
@@ -1945,7 +1952,7 @@ function App() {
               (must || sl.on) && h("div", { className: "grid grid-cols-2 gap-2" + (must ? "" : " mt-2") },
                 h("input", { type: "date", required: true, min: todayStr, value: sl.d || "", onChange: (e) => set({ d: e.target.value }), className: inp }),
                 h("input", { type: "time", required: true, value: sl.t || "", onChange: (e) => set({ t: e.target.value }), className: inp }))); }),
-          h("div", null, lbl("Fulfillment Method"), h("select", { disabled: hasReservationOnlyItem, value: hasReservationOnlyItem ? "pickup" : fulfillmentMode, onChange: (e) => setFulfillmentMode(e.target.value), className: inp + " disabled:opacity-50" }, h("option", { value: "delivery" }, "Deliver to Address"), h("option", { value: "pickup" }, "Pick up at Store"))),
+          h("div", null, lbl("Fulfillment Method"), h("select", { disabled: mustPickup, value: mustPickup ? "pickup" : fulfillmentMode, onChange: (e) => setFulfillmentMode(e.target.value), className: inp + " disabled:opacity-50" }, h("option", { value: "delivery" }, "Deliver to Address"), h("option", { value: "pickup" }, "Pick up at Store"))),
           h("div", null, lbl("Payment Method"), h("select", { value: paymentMethod, onChange: (e) => setPaymentMethod(e.target.value), className: inp }, h("option", { value: "gcash" }, "GCash / Online Wallet"), h("option", { value: "cod", disabled: !verified }, verified ? "Cash on Delivery (COD)" : "Cash on Delivery (verify your account first)"), h("option", { value: "store_pay" }, "Pay upon Store Pickup")), (!verified ? h("p", { className: "text-xs text-slate-500 mt-1" }, "Cash on delivery is for verified customers. ", h("button", { type: "button", onClick: () => { setIsCartOpen(false); openProfile(); }, className: "text-terra-600 font-bold underline" }, "Verify my account")) : null)),
           (cfg.payNote ? h("p", { className: "text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3 whitespace-pre-line" }, cfg.payNote) : null), paymentMethod === "gcash" && h("div", null, lbl("GCash Account Number"), h("input", { type: "text", required: true, value: gcashNumber, onChange: (e) => setGcashNumber(e.target.value), placeholder: "09123456789", className: inp })),
           h("div", null, lbl("Delivery Address / Contact Notes"), (currentUserProfile && currentUserProfile.address2 ? h("div", { className: "flex gap-2 mb-2" }, h("button", { type: "button", onClick: () => setCustomerAddress(currentUserProfile.address || ""), className: "flex-1 text-xs font-bold py-1.5 rounded-lg border border-slate-300" }, "Primary address"), h("button", { type: "button", onClick: () => setCustomerAddress(currentUserProfile.address2 || ""), className: "flex-1 text-xs font-bold py-1.5 rounded-lg border border-slate-300" }, "Secondary address")) : null), h("textarea", { required: true, value: customerAddress, onChange: (e) => setCustomerAddress(e.target.value), placeholder: "Enter complete delivery address...", className: inp + " h-20 resize-none" })))),
@@ -2011,6 +2018,7 @@ function App() {
                 it.origPrice && h("span", { className: "text-base font-semibold text-slate-400 line-through" }, peso(it.origPrice)),
                 it.origPrice && h("span", { className: "text-[11px] font-bold text-terra-700 bg-terra-100 px-2 py-0.5 rounded-full" }, "-" + Math.round((1 - it.price / it.origPrice) * 100) + "%  \u00B7  Save " + peso(it.origPrice - it.price))),
           isP && h("span", { className: "self-start text-[11px] font-semibold px-2.5 py-1 rounded-full border " + (sold ? "bg-rose-50 text-rose-700 border-rose-200" : resOnly ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-emerald-50 text-emerald-700 border-emerald-200") }, it.outOfStock ? "Out of stock" : resOnly ? "Reservation only" : svcD ? "Service" : sold ? "Sold out" : qtyTxt(it, stock) + " in stock"),
+          isP && it.pickupOnly && h("span", { className: "self-start text-[11px] font-semibold px-2.5 py-1 rounded-full border bg-amber-50 text-amber-700 border-amber-200" }, "Store pick-up only"),
           szs.length > 0 && h("div", null, h("h3", { className: "text-sm font-bold text-slate-900 mb-2" }, "Choose size"), h("div", { className: "chips" }, szs.map((z) => h("button", { key: z.name, type: "button", className: "chip" + (size === z.name ? " on" : ""), "aria-pressed": size === z.name, disabled: !resOnly && !(Number(z.stock) > 0), onClick: () => { setDetailSize(z.name); setDetailQty(1); } }, z.name)))),
           specs.length > 0 && h("div", { className: "grid grid-cols-2 gap-2" }, specs.map((x, j) => h("div", { key: j, className: "bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" }, h("div", { className: "text-[11px] uppercase font-semibold text-slate-500" }, x[0]), h("div", { className: "text-sm font-bold text-slate-800" }, x[1])))),
           plans.length > 0 && h("div", { className: "bg-blue-50/70 border border-blue-100 rounded-2xl p-4" }, h("div", { className: "text-xs font-bold text-blue-900 uppercase tracking-wider mb-2" }, "Monthly installment"), plans.map((x, j) => h("div", { key: j, className: "flex justify-between text-sm py-1" }, h("span", { className: "text-slate-600" }, x[0]), h("b", { className: "text-slate-900" }, "\u20B1" + x[1] + " / mo")))),
