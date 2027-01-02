@@ -10,6 +10,10 @@ function seed(){const d={},put=(c,id,v)=>(d[c]=d[c]||{})[id]=v,biz='Demo Shop',b
  put('customers',CU,{name:'Carla Customer',email:CU,phone:'09170000000',barcode:'2900000000001',address:'Sample address'});put('storeMembers',CU,{stores:{DEMO:true}});
  put('loyaltyCfg',O,{on:true,spendPerPoint:100,pointValue:1});put('loyalty',O+'__'+CU,{adminEmail:O,customerEmail:CU,name:'Carla Customer',phone:'09170000000',barcode:'2900000000001',points:25,spent:2500,visits:6});
  put('tasks','t1',{...base,kind:'order',title:'Online Order',customerEmail:CU,customerName:'Carla Customer',storeKey:'DEMO',status:'Completed',items:[{id:'p0',name:'Iced Coffee',price:95,qty:2}],amount:190,createdAt:{__ts:now-day},createdMs:now-day});
+ const ord=(id,o)=>put('tasks',id,{...base,customerEmail:CU,customerName:'Carla Customer',storeKey:'DEMO',status:'Pending',assignee:O,assigneeName:'Demo Owner',createdAt:{__ts:now},createdMs:now,...o});
+ ord('t2',{kind:'order',title:'Online Order',items:[{id:'p2',name:'Chicken Meal',price:149,qty:2}],amount:298,fulfillmentMode:'pickup'});
+ ord('t3',{kind:'task',title:'Restock cups',description:'Check the beverage supplies',items:[]});
+ ord('t4',{kind:'reservation',title:'Reservation: Haircut',items:[{id:'p8',name:'Haircut',price:200,qty:1}],amount:200,date:new Date(now+day).toISOString().slice(0,10),time:'14:00',scheduledAt:now+day});
  const cid='DEMO__'+CU;put('custChats',cid,{adminEmail:O,storeKey:'DEMO',storeName:'Demo Store',customerEmail:CU,customerName:'Carla Customer',assignee:O,assigneeName:'Demo Owner',status:'open',startedAt:now-6e4,createdAt:now-6e4,lastAt:now,lastText:'Do you have shirts?',unreadStaff:true});
  put('custMsgs','m1',{cid,adminEmail:O,customerEmail:CU,sender:'customer',senderName:'Carla Customer',senderEmail:CU,text:'Hi! Do you have shirts in stock?',timestamp:now-5e4});return d}
 let DB;const load=()=>{try{DB=JSON.parse(localStorage.getItem(K))}catch(e){}if(!DB){DB=seed();save()}},save=()=>{try{localStorage.setItem(K,JSON.stringify(DB))}catch(e){console.warn('demo storage full')}};
