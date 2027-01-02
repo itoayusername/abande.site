@@ -1,7 +1,7 @@
 // Bump VERSION on every release: that is what makes phones download the new files.
-const VERSION = 'v1.0.0';
-const CACHE = 'walkie-' + VERSION;
-const ASSETS = ['./', 'index.html', 'styles.css', 'app.js', 'qr.js', 'manifest.json', 'icon-192.png', 'icon-512.png'];
+const VERSION = 'v1.2.0';
+const CACHE = 'taptalk-' + VERSION;
+const ASSETS = ['./', 'index.html', 'styles.css', 'app.js', 'qr.js', 'jsqr.js', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 
 // All-or-nothing download, so a dropped connection never leaves a half-updated app.
 self.addEventListener('install', e => {
@@ -10,7 +10,7 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
-    for (const key of await caches.keys()) if (key.startsWith('walkie-') && key !== CACHE) await caches.delete(key);
+    for (const key of await caches.keys()) if (/^(walkie|taptalk)-/.test(key) && key !== CACHE) await caches.delete(key);
     await self.clients.claim();
   })());
 });

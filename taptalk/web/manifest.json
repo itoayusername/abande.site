@@ -1,6 +1,6 @@
 {
-  "name": "Hotspot Walkie",
-  "short_name": "Walkie",
+  "name": "TapTalk",
+  "short_name": "TapTalk",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -189,6 +189,6 @@ setInterval(() => { const now = Date.now(); for (const c of conns) if (now - c.s
 
 server.listen(PORT, '0.0.0.0', () => {
   const s = TLS ? 's' : '';
-  console.log(`Walkie relay ready.\n  This phone:  http${s}://localhost:${PORT}`);
+  console.log(`TapTalk relay ready.\n  This phone:  http${s}://localhost:${PORT}`);
   for (const ip of hostIps()) console.log(`  Others:      ws${s}://${ip}:${PORT}`);
 });

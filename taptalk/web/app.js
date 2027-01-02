@@ -9,6 +9,7 @@ const MAX_VIDEO_BPS = 650000;
 const MAX_TX_MS = 45000;
 const HB_MS = 3000, DEAD_MS = 9000, RING_MS = 30000;
 const DEFAULT_PORT = 8787;
+const native = window.TapTalkNative || null;   // present inside the Android app
 
 const store = {
   get(k, s = localStorage) { try { return s.getItem(k); } catch { return null; } },
@@ -92,6 +93,9 @@ function lost(ws) {
   S.floors.forEach(f => clearTimeout(f.expiry)); S.floors.clear();
   if (!S.active) return;
   setStatus('RECONNECTING', 'wait');
+  if (S.retry >= 2) warn(S.mode === 'host'
+    ? 'No relay is running on this phone. Host with the TapTalk Android app, or start relay.js first.'
+    : 'Cannot reach ' + S.url + '. Check: this phone is on the host hotspot, mobile data is off, and the host has TapTalk open with CONNECT tapped.');
   const delay = Math.min(5000, 500 * 2 ** S.retry++) + Math.random() * 300;
   S.retryTimer = setTimeout(connect, delay);
   render();
@@ -122,6 +126,8 @@ function onSignal(m) {
   switch (m.t) {
     case 'welcome': {
       clearTimeout(S.connectTimer);
+      warn('');
+      if (!S.relayInfo && S.mode === 'host') $('sharePanel').hidden = false; // show the invite QR right away
       S.joined = true; S.retry = 0; S.lastAck = Date.now(); S.relayInfo = m;
       setStatus('ONLINE', 'on');
       const present = new Set(m.peers.map(p => p.id));
@@ -626,13 +632,16 @@ function parseTarget(raw) {
   return { url: u.href, room };
 }
 
+function nativeIps() {
+  try { return native ? JSON.parse(native.hostIps()) : []; } catch { return []; }
+}
 function setupShare(w) {
   if (S.mode !== 'host') return;
   $('shareBtn').hidden = false;
   const own = location.hostname;
-  const ips = [...new Set([...(w.hostIps || []), ...(isLocalName(own) && !/^(localhost|127\.|\[)/.test(own) ? [own] : [])])];
+  const ips = [...new Set([...nativeIps(), ...(w.hostIps || []), ...(isLocalName(own) && !/^(localhost|127\.|\[)/.test(own) ? [own] : [])])];
   $('ipSelect').replaceChildren(...ips.map(ip => new Option(ip, ip)));
-  if (!ips.length) { $('ipSelect').append(new Option('not detected, type it below', '')); }
+  if (!ips.length) { $('ipSelect').append(new Option('not detected: joiners using the app find it themselves', '')); }
   updateShare();
 }
 function updateShare() {
@@ -652,7 +661,10 @@ function updateShare() {
 }
 $('ipSelect').onchange = updateShare;
 $('ipManual').oninput = updateShare;
-$('shareBtn').onclick = () => { $('sharePanel').hidden = !$('sharePanel').hidden; };
+$('shareBtn').onclick = () => {
+  $('sharePanel').hidden = !$('sharePanel').hidden;
+  if (!$('sharePanel').hidden && S.relayInfo) setupShare(S.relayInfo); // the hotspot IP may have changed
+};
 $('copyBtn').onclick = async () => {
   try { await navigator.clipboard.writeText($('linkOut').value); flash('Link copied'); }
   catch { $('linkOut').select(); }
@@ -660,24 +672,34 @@ $('copyBtn').onclick = async () => {
 
 let scanStream = null;
 function stopScan() { scanStream?.getTracks().forEach(t => t.stop()); scanStream = null; $('scanVideo').hidden = true; }
-$('scanBtn').hidden = !('BarcodeDetector' in window);
+$('scanBtn').hidden = false;
+const scanCanvas = document.createElement('canvas');
+function readQR(video) {
+  if (!video.videoWidth) return '';
+  scanCanvas.width = video.videoWidth; scanCanvas.height = video.videoHeight;
+  const g = scanCanvas.getContext('2d', { willReadFrequently: true });
+  g.drawImage(video, 0, 0);
+  const img = g.getImageData(0, 0, scanCanvas.width, scanCanvas.height);
+  return window.jsQR(img.data, img.width, img.height)?.data || '';
+}
 $('scanBtn').onclick = async () => {
   if (scanStream) return stopScan();
   const video = $('scanVideo');
   try {
-    const detector = new BarcodeDetector({ formats: ['qr_code'] });
-    scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-    video.srcObject = scanStream; video.hidden = false; await video.play();
-    while (scanStream) {
-      const [hit] = await detector.detect(video);
-      const target = hit && parseTarget(hit.rawValue);
+    const stream = scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 640 } } });
+    video.srcObject = stream; video.hidden = false; await video.play();
+    while (scanStream === stream) {
+      const text = readQR(video), target = text && parseTarget(text);
       if (target) {
-        $('hostInput').value = hit.rawValue;
+        $('hostInput').value = text;
+        hostTyped = true;
         if (target.room) $('pinInput').value = target.room;
         stopScan();
-      } else await new Promise(r => setTimeout(r, 250));
+        flash('Code scanned');
+        if (target.room && $('nameInput').value.trim()) joinRoom();
+      } else await new Promise(r => setTimeout(r, 200));
     }
-  } catch (e) { stopScan(); warn('Scanner unavailable: ' + e.name + '. Paste the link instead.'); }
+  } catch (e) { stopScan(); warn('Scanner unavailable: ' + e.name + '. Type the host IP instead.'); }
 };
 
 /* ================= join / leave ================= */
@@ -685,6 +707,21 @@ async function keepAwake() {
   if (!S.active || document.hidden) return;
   try { S.wake = await navigator.wakeLock?.request('screen'); } catch { /* not supported */ }
 }
+
+// In the app, a joiner never has to type the IP: the hotspot host is the Wi-Fi gateway.
+let hostTyped = false;
+function autoHost() {
+  if (!native || S.active || S.mode !== 'join' || hostTyped) return;
+  let ip = '';
+  try { ip = native.gatewayIp(); } catch { /* older build */ }
+  if (ip) $('hostInput').value = ip;
+  $('joinHint').textContent = ip
+    ? 'Host found on this Wi-Fi: ' + ip + '. Enter the room PIN shown on the host screen.'
+    : 'Connect this phone to the host hotspot first, then return here.';
+}
+$('hostInput').addEventListener('input', () => { hostTyped = Boolean($('hostInput').value); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) autoHost(); });
+setInterval(autoHost, 3000);
 
 function setMode(mode) {
   S.mode = mode;
@@ -694,15 +731,25 @@ function setMode(mode) {
   $('joinFields').hidden = mode !== 'join';
   $('signalInput').closest('details').hidden = mode !== 'host';
   if (mode !== 'join') stopScan();
+  autoHost();
 }
 
 async function joinRoom() {
   warn('');
+  autoHost();
   const target = parseTarget(S.mode === 'host' ? $('signalInput').value : $('hostInput').value);
   if (!target) return warn('Enter a valid host IP, ws:// address or join link.');
   const pin = (S.mode === 'join' && target.room) || $('pinInput').value.trim();
   if (!pin) return warn('Enter the room PIN shown on the host phone.');
   if (!window.isSecureContext || !navigator.mediaDevices) return warn('This address cannot use the microphone. Open the installed HTTPS app, http://localhost on the host phone, or set up certificates (see README).');
+  if (native) {
+    if (S.mode === 'host') {
+      const problem = native.startRelay();
+      if (problem) return warn(problem);
+      target.url = 'ws://localhost:' + DEFAULT_PORT + '/';
+    }
+    native.bindWifi(S.mode === 'join');
+  }
   $('connectBtn').disabled = true;
   audioCtx();
   try {
@@ -727,18 +774,24 @@ function leaveRoom() {
   S.active = false; S.joined = false;
   clearTimeout(S.retryTimer); clearTimeout(S.connectTimer);
   send({ t: 'leave' });
+  S.relayInfo = null;
   if (S.ws) { S.ws.onclose = S.ws.onerror = S.ws.onmessage = null; S.ws.close(); S.ws = null; }
   for (const p of S.peers.values()) closeLink(p);
   S.peers.clear(); rows.clear(); $('peers').replaceChildren();
   S.floors.forEach(f => clearTimeout(f.expiry)); S.floors.clear();
   S.mic?.getTracks().forEach(t => t.stop()); S.mic = null;
+  if (native) { native.stopRelay(); native.bindWifi(false); }
+  warn('');
   S.wake?.release().catch(() => {}); S.wake = null;
   $('connectView').hidden = false; $('radioView').hidden = true; $('shareBtn').hidden = true; $('sharePanel').hidden = true;
   setStatus('OFFLINE', 'off');
 }
 
 $('hostTab').onclick = () => setMode('host');
-$('joinTab').onclick = () => setMode('join');
+$('joinTab').onclick = () => {
+  if (!store.get('wt.pin') && $('pinInput').value === newPin) $('pinInput').value = '';
+  setMode('join');
+};
 $('connectBtn').onclick = joinRoom;
 $('leaveBtn').onclick = leaveRoom;
 window.addEventListener('pagehide', () => { releaseAll(); if (call) endCall(''); send({ t: 'leave' }); });
@@ -748,7 +801,7 @@ const query = new URLSearchParams(location.search);
 $('nameInput').value = store.get('wt.name') || '';
 const savedChannel = store.get('wt.channel');
 if (CHANNELS.includes(savedChannel)) S.channel = savedChannel;
-const servedByRelay = isLocalName(location.hostname) && location.port !== '';
+const servedByRelay = !native && isLocalName(location.hostname) && location.port !== '';
 $('signalInput').value = servedByRelay
   ? (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host
   : 'ws://localhost:' + DEFAULT_PORT;
@@ -758,15 +811,21 @@ if (query.get('signal')) {
   $('hostInput').value = query.get('signal');
   $('pinInput').value = query.get('room') || '';
 } else {
-  setMode(store.get('wt.mode') === 'join' ? 'join' : 'host');
   $('hostInput').value = store.get('wt.host') || '';
-  $('pinInput').value = store.get('wt.pin') || newPin;
+  setMode(store.get('wt.mode') === 'join' ? 'join' : 'host');
+  $('pinInput').value = store.get('wt.pin') || (S.mode === 'host' ? newPin : '');
+}
+if (native) {
+  autoHost();
+  $('signalInput').closest('label').hidden = true;
+  $('signalInput').closest('details').style.display = 'none';
+  $('hostHint').textContent = "Turn on this phone's hotspot, then tap CONNECT. Keep TapTalk open: this phone runs the room.";
 }
 if (!window.isSecureContext) warn('Insecure address: microphone and camera are blocked here. See README for setup.');
 render();
 
 /* ---- offline support + updates ---- */
-if ('serviceWorker' in navigator && window.isSecureContext) {
+if (!native && 'serviceWorker' in navigator && window.isSecureContext) { // the app ships its files in the APK
   let restarting = false;
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
     const offerUpdate = worker => {

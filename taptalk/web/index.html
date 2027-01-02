@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0f0c">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' ws: wss:; media-src 'self' blob: mediastream:; img-src 'self' data:">
-<title>Hotspot Walkie</title>
+<title>TapTalk</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header>
-  <h1>HOTSPOT WALKIE</h1>
+  <h1>TAPTALK</h1>
   <span id="status" class="pill off" role="status">OFFLINE</span>
 </header>
 <div id="warning" class="banner" hidden></div>
@@ -26,9 +26,10 @@
     </div>
     <label>Callsign <input id="nameInput" maxlength="24" autocomplete="off" placeholder="e.g. Alpha"></label>
     <div id="hostFields">
-      <p class="hint">Turn on the hotspot and start <code>relay.js</code> on this phone first.</p>
+      <p class="hint" id="hostHint">Turn on this phone's hotspot, then tap CONNECT. A browser cannot host by itself: use the TapTalk Android app, or run <code>relay.js</code> on this phone.</p>
     </div>
     <div id="joinFields" hidden>
+      <p class="hint" id="joinHint"></p>
       <label>Host IP or join link <input id="hostInput" inputmode="url" autocomplete="off" autocapitalize="off" placeholder="192.168.43.1"></label>
       <button id="scanBtn" class="ghost" hidden>Scan QR code</button>
       <video id="scanVideo" playsinline muted hidden></video>
@@ -85,6 +86,7 @@
 </div>
 
 <script src="qr.js"></script>
+<script src="jsqr.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

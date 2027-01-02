@@ -9,10 +9,10 @@ cd "$(dirname "$0")"; mkdir -p certs; cd certs; umask 077
 SAN="DNS:localhost,IP:127.0.0.1"
 for ip in "$@"; do SAN="$SAN,IP:$ip"; done
 if [ ! -f ca.key ]; then
-  openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -keyout ca.key -out ca.crt -subj "/CN=Walkie Local CA" \
+  openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -keyout ca.key -out ca.crt -subj "/CN=TapTalk Local CA" \
     -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign,cRLSign"
 fi
-openssl req -newkey rsa:2048 -nodes -keyout server.key -out server.csr -subj "/CN=Walkie Relay"
+openssl req -newkey rsa:2048 -nodes -keyout server.key -out server.csr -subj "/CN=TapTalk Relay"
 printf 'subjectAltName=%s\nbasicConstraints=CA:FALSE\nkeyUsage=digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\n' "$SAN" > ext.cnf
 openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 397 -extfile ext.cnf -out server.crt
 rm server.csr ext.cnf
