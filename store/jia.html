@@ -237,6 +237,34 @@ html[data-theme=dark] .btn-p{background:#fff;color:#000}
 .ft.nlb{margin-top:0}.nl{margin-top:64px}
 .hx button.go{display:block;width:max-content;margin-inline:auto}
 </style>
+<style id="mx2">
+/* hero photo stays behind the text and button */
+.hx>div>img{z-index:0;pointer-events:none}.hx .t{z-index:1}
+/* see-through header everywhere */
+html body header.nb{background:rgba(255,255,255,.62)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+html[data-theme=dark] body header.nb{background:rgba(13,13,13,.55)!important}
+html body header.nb.clear{background:transparent!important;color:#fff!important;backdrop-filter:none;-webkit-backdrop-filter:none;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.nb.clear svg{filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
+/* sign in, create account and reset use the welcome background */
+.authx{position:fixed;inset:0;z-index:55;overflow-y:auto;background:linear-gradient(160deg,rgb(var(--b600)),#111);color:#fff}
+.authx>.bg{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
+.authx>.shade{position:fixed;inset:0;background:linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,.75))}
+.authx>.wrap{position:relative;min-height:100%;display:flex;align-items:center}
+html body .authx main{background:transparent!important;padding-block:24px}
+html body .authx .bg-white{background:rgba(10,14,30,.6)!important;border-color:rgba(255,255,255,.2)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#fff!important}
+html body .authx h1,html body .authx p,html body .authx label,html body .authx [class*="text-slate-"],html body .authx .text-blue-600{color:#fff!important}
+html body .authx input,html body .authx textarea{background:rgba(255,255,255,.12)!important;color:#fff!important;border-color:rgba(255,255,255,.35)!important}
+html body .authx input::placeholder,html body .authx textarea::placeholder{color:rgba(255,255,255,.6)}
+html body .authx button.bg-blue-600{background:#fff!important;color:#111!important;border-radius:99px;box-shadow:none}
+/* product window: one size for every item, whatever the photo's shape */
+.pd{height:92dvh}.pd .pimg{height:40dvh}.pd .thumbs{display:none}
+@media(min-width:640px){.pd{height:min(600px,90vh)!important;max-width:900px!important;grid-template-rows:minmax(0,1fr)}.pd>div{min-height:0!important}.pd .pimg{height:auto;flex:1;min-height:0}.pd .thumbs{display:flex;height:80px;flex:none;align-items:center}}
+.pd .pimg>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.pd .arw{position:absolute;z-index:5;top:calc(50% - 22px);width:44px;height:44px;border-radius:99px;display:flex;align-items:center;justify-content:center;background:#fff;color:#111;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+html[data-theme=dark] .pd .bg-slate-100{background:#222!important}
+/* product rows */
+.row,.sgrid{align-items:flex-start}
+</style>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-blue-600 selection:text-white">
     <div id="root"><div id="boot" style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f8fafc;color:#475569;font-family:system-ui,sans-serif;font-size:14px">Loading store…</div></div>
@@ -473,7 +501,7 @@ function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
-    const on = () => setScrolled((window.scrollY || 0) > 24);
+    const on = () => { const hx = document.querySelector(".hx"); setScrolled(hx ? hx.getBoundingClientRect().bottom <= 80 : (window.scrollY || 0) > 24); };
     on(); window.addEventListener("scroll", on, { passive: true });
     return () => window.removeEventListener("scroll", on);
   }, []);
@@ -603,6 +631,24 @@ function App() {
   const [wish, setWish] = useState(() => { try { const v = JSON.parse(localStorage.getItem("jia-wish:" + PAGE) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } });
   const [detailSize, setDetailSize] = useState("");
   useEffect(() => { setPageNo(1); }, [applied, sortBy, categoryFilter, searchQuery, selectedStoreFilter]);
+  // Home product rows move one card every few seconds, and wait while someone is using them.
+  useEffect(() => {
+    let touched = 0;
+    const hold = (e) => { if (e.target.closest && e.target.closest(".row")) touched = Date.now(); };
+    const evs = ["pointerdown", "touchstart", "touchmove", "wheel"];
+    evs.forEach((n) => document.addEventListener(n, hold, { passive: true }));
+    const timer = setInterval(() => {
+      if (document.hidden || document.body.style.overflow === "hidden" || Date.now() - touched < 6000) return;
+      const mouse = window.matchMedia("(hover: hover)").matches;
+      document.querySelectorAll(".row").forEach((r) => {
+        const end = r.scrollWidth - r.clientWidth;
+        if (end < 8 || !r.firstElementChild || (mouse && r.matches(":hover"))) return;
+        const step = r.firstElementChild.getBoundingClientRect().width + 14;
+        r.scrollTo({ left: r.scrollLeft >= end - 8 ? 0 : r.scrollLeft + step, behavior: "smooth" });
+      });
+    }, 3000);
+    return () => { clearInterval(timer); evs.forEach((n) => document.removeEventListener(n, hold)); };
+  }, []);
   const toggleWish = (k) => setWish((w) => { const n = w.includes(k) ? w.filter((x) => x !== k) : w.concat(k); try { localStorage.setItem("jia-wish:" + PAGE, JSON.stringify(n)); } catch (e) {} return n; });
   const [listings, setListings] = useState([]);
   const [storeCfg, setStoreCfg] = useState({});
@@ -1122,7 +1168,8 @@ function App() {
     focusCard(e.key);
   }, [entryMap, storeInfo]);
   useEffect(() => {
-    const k = (e) => { if (e.key === "Escape") { if (shareFor) setShareFor(null); else if (detail) closeDetail(); } };
+    const k = (e) => { if (e.key === "Escape") { if (shareFor) setShareFor(null); else if (detail) closeDetail(); }
+      else if (detail && (e.key === "ArrowLeft" || e.key === "ArrowRight") && entryMap[detail.key]) { const n = productImages(entryMap[detail.key].item).length; if (n > 1) setDetailImg((v) => (v + (e.key === "ArrowLeft" ? n - 1 : 1)) % n); } };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, [detail, shareFor]);
@@ -1624,7 +1671,7 @@ function App() {
   const line = (key, label, on, fn) => h("button", { key, type: "button", className: "ln" + (on ? " on" : ""), "aria-pressed": on, onClick: fn }, h("span", null, label), h(Icon, { n: "right", c: "w-4 h-4" }));
   const toPage = (n) => { setPageNo(n); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const title = categoryFilter !== "all" ? categoryFilter : searchQuery.trim() ? "Search results" : "All Products";
-  const shopView = h("main", { id: "shop", className: "shop" },
+  const shopView = h("main", { id: "shoppage", className: "shop" },
     h("div", { className: "crumb" }, h("button", { type: "button", onClick: () => { setShowAll(false); setCategoryFilter("all"); setSearchQuery(""); } }, "Home"), h("span", null, "\u203A"), h("b", null, "Shop")),
     h("div", { className: "shop-g" },
       h("aside", { className: "side" + (filtersOpen ? " open" : "") },
@@ -1868,16 +1915,16 @@ function App() {
     const sBtn = "inline-flex items-center justify-center rounded-full min-h-[44px] sm:min-h-[52px] font-semibold text-sm transition";
     return h("div", { className: "fixed inset-0 z-[60] bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-6 " + (detailOut ? "fade-out" : "fade-in"), onClick: (e) => { if (e.target === e.currentTarget) closeDetail(); } },
       h("div", { role: "dialog", "data-detail": "1", "aria-modal": "true", "aria-label": dE.name, className: "pd bg-white w-full sm:max-w-4xl max-h-[96dvh] sm:max-h-[88vh] rounded-t-[2rem] sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col sm:grid sm:grid-cols-2 " + (detailOut ? "pop-out" : "pop") },
-        h("div", { className: "relative bg-slate-100 shrink-0 flex flex-col sm:min-h-[420px]" },
-          h("div", { className: "relative h-[42dvh] sm:h-full overflow-hidden select-none", onTouchStart: (e) => { touchX.current = e.touches[0].clientX; }, onTouchEnd: (e) => { const dx = e.changedTouches[0].clientX - touchX.current; if (n > 1 && Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); } },
-            n ? h("img", { key: idx, src: imgs[idx], alt: dE.name, style: { viewTransitionName: "pimg" }, className: "w-full h-full object-cover xf-in" })
+        h("div", { className: "relative bg-slate-100 shrink-0 flex flex-col" },
+          h("div", { className: "pimg relative overflow-hidden select-none", onTouchStart: (e) => { touchX.current = e.touches[0].clientX; }, onTouchEnd: (e) => { const dx = e.changedTouches[0].clientX - touchX.current; if (n > 1 && Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); } },
+            n ? h("img", { key: idx, src: imgs[idx], alt: dE.name, style: { viewTransitionName: "pimg" }, className: "xf-in" })
               : h("div", { className: "w-full h-full flex items-center justify-center text-slate-300" }, h(Icon, { n: "package", c: "w-20 h-20" })),
-            n > 1 && h("button", { onClick: () => go(-1), "aria-label": "Previous photo", className: "absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-white/90 shadow text-slate-800 hover:bg-white flex items-center justify-center" }, h(Icon, { n: "left", c: "w-5 h-5" })),
-            n > 1 && h("button", { onClick: () => go(1), "aria-label": "Next photo", className: "absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-white/90 shadow text-slate-800 hover:bg-white flex items-center justify-center" }, h(Icon, { n: "right", c: "w-5 h-5" })),
+            n > 1 && h("button", { type: "button", onClick: () => go(-1), "aria-label": "Previous photo", className: "arw left-3" }, h(Icon, { n: "left", c: "w-5 h-5" })),
+            n > 1 && h("button", { type: "button", onClick: () => go(1), "aria-label": "Next photo", className: "arw right-3" }, h(Icon, { n: "right", c: "w-5 h-5" })),
             n > 1 && h("span", { className: "absolute bottom-9 right-3 bg-slate-900/60 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full" }, (idx + 1) + " / " + n),
             h("button", { onClick: closeDetail, "aria-label": "Back", className: "sm:hidden absolute top-3 left-3 w-9 h-9 rounded-full bg-white/90 shadow text-slate-800 flex items-center justify-center" }, h(Icon, { n: "left", c: "w-5 h-5" })),
             h("button", { onClick: () => setShareFor(dE.key), "aria-label": "Share", className: "sm:hidden absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 shadow text-slate-800 flex items-center justify-center" }, h(Icon, { n: "share", c: "w-5 h-5" }))),
-          n > 1 && h("div", { className: "sbar p-3 bg-white/70 hidden sm:flex" }, imgs.map((u, j) => h("button", { key: j, onClick: () => setDetailImg(j), "aria-label": "Photo " + (j + 1), className: "w-14 h-14 rounded-xl overflow-hidden border-2 transition " + (j === idx ? "border-blue-600" : "border-transparent opacity-70 hover:opacity-100") }, h("img", { src: u, alt: "", className: "w-full h-full object-cover" }))))),
+          h("div", { className: "sbar thumbs px-3 bg-slate-100" }, imgs.map((u, j) => h("button", { key: j, onClick: () => setDetailImg(j), "aria-label": "Photo " + (j + 1), className: "w-14 h-14 rounded-xl overflow-hidden border-2 transition " + (j === idx ? "border-blue-600" : "border-transparent opacity-70 hover:opacity-100") }, h("img", { src: u, alt: "", className: "w-full h-full object-cover" }))))),
         h("div", { className: "p-4 sm:p-7 overflow-y-auto flex-1 min-h-0 flex flex-col gap-3 sm:gap-4 bg-white -mt-6 sm:mt-0 relative z-10 sheet-top sm:rounded-none" },
           h("div", { className: "flex items-start justify-between gap-3" },
             h("div", { className: "min-w-0" },
@@ -2003,7 +2050,7 @@ function App() {
         h("button", { type: "button", style: { background: "#fff", color: "#111" }, onClick: () => { setAuthView("signup"); setWelcome(false); } }, "Create Account"),
         h("button", { type: "button", onClick: () => setWelcome(false) }, "Log In"),
         h("button", { type: "button", style: { border: 0, padding: 4 }, onClick: () => setShowAuth(false) }, "Continue browsing"),
-        h("a", { href: "terms.html", target: "_blank", rel: "noopener", style: { textAlign: "center", fontSize: 12, textDecoration: "underline" } }, "Terms and Privacy Notice"))) : authCard) : (activeTab === "orders" && isAuthenticated ? ordersView : activeTab === "rentpre" ? rentView : activeTab === "sale" ? saleView : activeTab === "rewards" ? rewardsView : catalog),
+        h("a", { href: "terms.html", target: "_blank", rel: "noopener", style: { textAlign: "center", fontSize: 12, textDecoration: "underline" } }, "Terms and Privacy Notice"))) : h("div", { className: "authx" }, heroBg && h("img", { className: "bg", src: heroBg, alt: "" }), h("div", { className: "shade" }), h("div", { className: "wrap" }, authCard))) : (activeTab === "orders" && isAuthenticated ? ordersView : activeTab === "rentpre" ? rentView : activeTab === "sale" ? saleView : activeTab === "rewards" ? rewardsView : catalog),
     footer, bottomBar, cartDrawer, wishDrawer, detailModal, shareMenu, rentModal, profileModal, chatWidget);
 }
 class ErrorBoundary extends React.Component {
