@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f0c">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' ws: wss:; media-src 'self' blob: mediastream:; img-src 'self' data:">
+<title>Hotspot Walkie</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>HOTSPOT WALKIE</h1>
+  <span id="status" class="pill off" role="status">OFFLINE</span>
+</header>
+<div id="warning" class="banner" hidden></div>
+<button id="updateBtn" class="banner action" hidden>Update downloaded. Tap to restart.</button>
+
+<main>
+  <section id="connectView">
+    <div class="tabs">
+      <button id="hostTab" class="active">HOST</button>
+      <button id="joinTab">JOIN</button>
+    </div>
+    <label>Callsign <input id="nameInput" maxlength="24" autocomplete="off" placeholder="e.g. Alpha"></label>
+    <div id="hostFields">
+      <p class="hint">Turn on the hotspot and start <code>relay.js</code> on this phone first.</p>
+    </div>
+    <div id="joinFields" hidden>
+      <label>Host IP or join link <input id="hostInput" inputmode="url" autocomplete="off" autocapitalize="off" placeholder="192.168.43.1"></label>
+      <button id="scanBtn" class="ghost" hidden>Scan QR code</button>
+      <video id="scanVideo" playsinline muted hidden></video>
+    </div>
+    <label>Room PIN <input id="pinInput" inputmode="numeric" maxlength="12" autocomplete="off"></label>
+    <details>
+      <summary>Advanced</summary>
+      <label>Signaling URL on this phone (Host mode) <input id="signalInput" autocapitalize="off" autocomplete="off"></label>
+    </details>
+    <button id="connectBtn" class="primary">CONNECT</button>
+  </section>
+
+  <section id="radioView" hidden>
+    <div class="roombar">
+      <span>ROOM <b id="roomLabel"></b></span>
+      <button id="shareBtn" class="ghost small" hidden>Invite</button>
+      <button id="leaveBtn" class="ghost small">Leave</button>
+    </div>
+    <div id="sharePanel" class="card" hidden>
+      <label>Host IP <select id="ipSelect"></select></label>
+      <label>Or type it <input id="ipManual" inputmode="decimal" placeholder="192.168.43.1"></label>
+      <canvas id="qrCanvas"></canvas>
+      <input id="linkOut" readonly>
+      <button id="copyBtn" class="ghost">Copy link</button>
+    </div>
+    <div id="channels" role="radiogroup" aria-label="Channel"></div>
+    <div id="floor" aria-live="polite">Channel clear</div>
+    <button id="ptt" disabled><span id="pttLabel">HOLD TO TALK</span><small id="pttSub">or hold Space</small></button>
+    <h2>UNITS</h2>
+    <ul id="peers"></ul>
+  </section>
+</main>
+
+<div id="modal" class="overlay" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h3 id="modalTitle"></h3>
+    <div class="row">
+      <button id="declineBtn" class="danger">Decline</button>
+      <button id="acceptBtn" class="primary">Accept</button>
+    </div>
+  </div>
+</div>
+
+<div id="callView" class="overlay call" hidden>
+  <video id="remoteVideo" autoplay playsinline></video>
+  <video id="localVideo" autoplay playsinline muted></video>
+  <div id="callStatus"></div>
+  <div class="controls">
+    <button id="muteBtn">Mute</button>
+    <button id="camBtn">Cam off</button>
+    <button id="flipBtn">Flip</button>
+    <button id="hangBtn" class="danger">End</button>
+  </div>
+</div>
+
+<script src="qr.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
