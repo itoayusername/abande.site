@@ -867,7 +867,8 @@ function App() {
     const cid = isAuthenticated && storeInfo && currentUserProfile ? cidOf() : "";
     if (!cid) { setChatConvo(null); setChatMsgs([]); return; }
     const me = String(currentUserProfile.email).toLowerCase();
-    const u1 = db.collection("custChats").doc(cid).onSnapshot((d) => setChatConvo(d.exists ? { id: d.id, ...d.data() } : null), (e) => console.warn("chat", e.code));
+    // A query, because listening to a chat that does not exist yet is refused by the rules and never recovers.
+    const u1 = db.collection("custChats").where("customerEmail", "==", me).onSnapshot((q) => { const d = q.docs.find((x) => x.id === cid); setChatConvo(d ? { id: d.id, ...d.data() } : null); }, (e) => console.warn("chat", e.code));
     const u2 = db.collection("custMsgs").where("customerEmail", "==", me).where("cid", "==", cid).onSnapshot((q) => {
       setChatMsgs(q.docs.map((x) => ({ id: x.id, ...x.data() })).sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0)));
     }, (e) => console.warn("chat msgs", e.code));
