@@ -1962,7 +1962,7 @@ function scSub(){const k=skOK()?skCur():'';if(SCK===k)return;SCK=k;if(SCU){SCU()
 let SCD={k:'',v:{},img:{}},SCHIDE=false;
 const SCIMG={sc15:'logo',sc16:'heroImage'};
 function scDraft(){const k=skCur();if(SCD.k!==k)SCD={k,v:{},img:{}};return SCD}
-function scData(){const c=SC||{},d=scDraft(),o={sc1:c.accent||'mono',sc18:c.promoText,sc19:c.promoBtn,sc20:c.newTitle,sc22:c.saleTitle,sc23:c.catTitle,sc21:c.themeMode||'dark',sc2:c.tagline,sc3:c.heroTitle,sc4:c.heroText,sc5:c.cta,sc6:c.badge,sc7:c.announce,sc8:c.about,sc9:c.phone,sc10:c.viber,sc11:c.messenger,sc12:c.facebook,sc13:c.payNote,sc14:c.footer,sc17:c.announceUntil?new Date(c.announceUntil).toISOString().slice(0,10):''};
+function scData(){const c=SC||{},d=scDraft(),o={sc1:c.accent||'mono',sc18:c.promoText,sc19:c.promoBtn,sc20:c.newTitle,sc22:c.saleTitle,sc23:c.catTitle,sc24:(c.topCats||[]).join('|'),sc21:c.themeMode||'dark',sc2:c.tagline,sc3:c.heroTitle,sc4:c.heroText,sc5:c.cta,sc6:c.badge,sc7:c.announce,sc8:c.about,sc9:c.phone,sc10:c.viber,sc11:c.messenger,sc12:c.facebook,sc13:c.payNote,sc14:c.footer,sc17:c.announceUntil?new Date(c.announceUntil).toISOString().slice(0,10):''};
  for(const k in o)o[k]=k in d.v?d.v[k]:(o[k]||'');
  for(const id in SCIMG)o[SCIMG[id]]=(d.img[id]&&d.img[id].url)||c[SCIMG[id]]||'';
  return o}
@@ -1970,12 +1970,21 @@ function scEdit(e){const t=e.target;if(!t||!/^sc\d+$/.test(t.id))return;const d=
  if(t.type==='file'){const f=t.files&&t.files[0];if(!f)return;d.img[t.id]={file:f,url:URL.createObjectURL(f)}}else d.v[t.id]=t.value;
  scPv()}
 let PVM='';
+/* which categories the owner puts at the top of the online store, in the order tapped */
+const topList=v=>String(v||'').split('|').filter(Boolean).slice(0,6);
+function storeCats(){const b=(curStore()||{}).business||'',in1=x=>!b||x.business===b||x.storeName===b||!x.business,out=new Set();
+ PR.filter(in1).forEach(p=>out.add(p.category||'General'));if(PK.filter(in1).some(k=>k.active!==false&&k.reservable!==false))out.add('Packages');
+ LS.filter(l=>l.storeKey===skCur()).forEach(l=>out.add(l.category||'Listings'));RP.filter(in1).forEach(r=>out.add(r.category||(r.type==='rent'?'For rent':'Pre-order')));
+ return[...out].sort((a,b)=>a.localeCompare(b))}
+function topBtns(v){const sel=topList(v),all=storeCats();return[...new Set([...sel,...all])].map(c=>{const i=sel.indexOf(c);return`<button type="button" class="${i<0?'':'on'}" data-c="${esc(c)}" onclick="topTog(this.dataset.c)">${i<0?'':(i+1)+'. '}${esc(c)}</button>`}).join('')||'<span class="mu">Add products first.</span>'}
+function topTog(c){const el=$('sc24');let L=topList(el.value);if(L.includes(c))L=L.filter(x=>x!==c);else{if(L.length>=6)return toast('You can put up to 6 categories on top.');L.push(c)}
+ el.value=L.join('|');scDraft().v.sc24=el.value;$('tcats').innerHTML=topBtns(el.value);scPv()}
 const pvUrl=()=>(curStore()||{}).url||(AD||{}).storeUrl||'';
 function scPvHtml(){const u=pvUrl();if(!u)return'<p class="mu">No store link yet.</p>';const m=PVM||(innerWidth<900?'phone':'desk');
  setTimeout(pvFit);return`<div class="chips" style="margin:6px 0">${[['phone','Phone'],['desk','Desktop']].map(([k,n])=>`<button type="button" class="${m===k?'on':''}" onclick="PVM='${k}';scRedraw()">${n}</button>`).join('')}</div><div id="pvbox" data-m="${m}" style="overflow:hidden"><iframe id="pvf" title="Store preview" src="${esc(u)}" onload="pvSend();setTimeout(pvSend,1500);setTimeout(pvSend,4000)" style="border:0;transform-origin:0 0"></iframe></div>`}
 function scRedraw(){const el=$('scpv');if(el)el.innerHTML=scPvHtml()}
 function pvFit(){const b=$('pvbox'),f=$('pvf');if(!b||!f||!b.clientWidth)return;const w=b.dataset.m==='desk'?1280:390,h=b.dataset.m==='desk'?800:760,s=Math.min(1,b.clientWidth/w);f.style.width=w+'px';f.style.height=h+'px';f.style.transform=`scale(${s})`;b.style.height=h*s+'px'}
-function pvSend(){const f=$('pvf');if(!f)return;const o=scData(),img=scDraft().img,d={accent:o.sc1,promoText:o.sc18||'',promoBtn:o.sc19||'',newTitle:o.sc20||'',saleTitle:o.sc22||'',catTitle:o.sc23||'',themeMode:o.sc21,tagline:o.sc2||'',heroTitle:o.sc3||'',heroText:o.sc4||'',cta:o.sc5||'',badge:o.sc6||'',announce:o.sc7||'',about:o.sc8||'',footer:o.sc14||''};
+function pvSend(){const f=$('pvf');if(!f)return;const o=scData(),img=scDraft().img,d={accent:o.sc1,promoText:o.sc18||'',promoBtn:o.sc19||'',newTitle:o.sc20||'',saleTitle:o.sc22||'',catTitle:o.sc23||'',topCats:topList(o.sc24),themeMode:o.sc21,tagline:o.sc2||'',heroTitle:o.sc3||'',heroText:o.sc4||'',cta:o.sc5||'',badge:o.sc6||'',announce:o.sc7||'',about:o.sc8||'',footer:o.sc14||''};
  for(const id in SCIMG){const p=img[id];if(p&&p.url)d[SCIMG[id]]=p.url}
  try{f.contentWindow.postMessage({scDraft:d},new URL(f.src,location.href).origin)}catch(e){}}
 function scPv(){$('pvf')?pvSend():scRedraw()}
@@ -1988,6 +1997,7 @@ function vStoreCfg(){if(!skOK())return'';const o=scData(),c=SC||{},d=scDraft(),f
  <div class="two"><div><label>Store color</label><select id="sc1"><option value="mono" ${o.sc1==='mono'?'selected':''}>Black and white</option><option value="cobalt" ${o.sc1==='cobalt'?'selected':''}>Cobalt Blue</option><option value="terracotta" ${o.sc1==='terracotta'?'selected':''}>Terracotta Brown</option></select></div>${f('sc2','Tagline (under the store name)','maxlength="80"')}</div>
  <label>Default look</label><select id="sc21"><option value="dark">Dark</option><option value="light" ${o.sc21==='light'?'selected':''}>Light</option></select>
  <div class="two">${f('sc18','Top bar text','maxlength="100"')}${f('sc19','Top bar button','maxlength="30"')}</div>${f('sc20','New arrivals heading','maxlength="40"')}<div class="two">${f('sc22','Sale heading','maxlength="40"')}${f('sc23','Categories heading','maxlength="40"')}</div>
+ <label>Categories on top of the store (tap in the order you want, up to 6)</label><input id="sc24" type="hidden" value="${esc(o.sc24)}"><div class="chips" id="tcats" style="flex-wrap:wrap">${topBtns(o.sc24)}</div><p class="mu" style="margin:4px 0 0;font-size:12px">None selected: the store shows the categories with the most items.</p>
  ${f('sc3','Hero headline','maxlength="90"')}
  <label>Hero text</label><textarea id="sc4" rows="2" maxlength="240">${esc(o.sc4)}</textarea>
  <div class="two">${f('sc5','Hero button text','maxlength="30"')}${f('sc6','Hero badge text','maxlength="40"')}</div>
@@ -2001,7 +2011,7 @@ function vStoreCfg(){if(!skOK())return'';const o=scData(),c=SC||{},d=scDraft(),f
  <div class="scpw"><div class="scph"><b>Live preview</b><button type="button" id="schb" class="ghost pill" onclick="scHide()">${SCHIDE?'Show':'Hide'}</button></div><div id="scpv" class="${SCHIDE?'hide':''}">${scPvHtml()}</div></div></div></div>`}
 async function scSave(){if(!skOK())return toast('Unlock editing with your store key first.');const k=skCur(),g=id=>($(id)?$(id).value:'').trim();
  const ms=g('sc11'),fb=g('sc12');if((ms&&!/^https:\/\//i.test(ms))||(fb&&!/^https:\/\//i.test(fb)))return toast('Links must start with https://');
- const o={storeKey:k,accent:g('sc1'),promoText:g('sc18'),promoBtn:g('sc19'),newTitle:g('sc20'),saleTitle:g('sc22'),catTitle:g('sc23'),themeMode:g('sc21'),tagline:g('sc2'),heroTitle:g('sc3'),heroText:g('sc4'),cta:g('sc5'),badge:g('sc6'),announce:g('sc7'),announceUntil:g('sc17')?new Date(g('sc17')+'T23:59:59').getTime():0,about:g('sc8'),phone:g('sc9'),viber:g('sc10'),messenger:ms,facebook:fb,payNote:g('sc13'),footer:g('sc14'),updatedAt:Date.now()};
+ const o={storeKey:k,accent:g('sc1'),promoText:g('sc18'),promoBtn:g('sc19'),newTitle:g('sc20'),saleTitle:g('sc22'),catTitle:g('sc23'),topCats:topList(g('sc24')),themeMode:g('sc21'),tagline:g('sc2'),heroTitle:g('sc3'),heroText:g('sc4'),cta:g('sc5'),badge:g('sc6'),announce:g('sc7'),announceUntil:g('sc17')?new Date(g('sc17')+'T23:59:59').getTime():0,about:g('sc8'),phone:g('sc9'),viber:g('sc10'),messenger:ms,facebook:fb,payNote:g('sc13'),footer:g('sc14'),updatedAt:Date.now()};
  const pics=scDraft().img;
  try{for(const id in SCIMG){const f=pics[id]&&pics[id].file;if(f){toast('Uploading image...');o[SCIMG[id]]=await ghUpload(await imgToJpeg(f))}}
   await db.collection('storeSettings').doc(k).set(o,{merge:true});SCD={k,v:{},img:{}};upd('store');toast('Store page saved');const cs0=curStore()||{};dirPub(k,{name:String(cs0.name||''),business:String(cs0.business||''),tagline:o.tagline||'',heroTitle:o.heroTitle||''})}catch(e){toast(fmsg(e))}}
@@ -2942,21 +2952,24 @@ function drawCard(o){
   const cover=(i,x,y,w,h)=>{const k=Math.max(w/i.width,h/i.height);g.drawImage(i,(i.width-w/k)/2,(i.height-h/k)/2,w/k,h/k,x,y,w,h)};
   const text=(t,x,y,px,c,wt,max)=>{g.font=(wt||600)+' '+px+'px system-ui,sans-serif';g.fillStyle=c;g.fillText(t,x,y,max)};
   box(0,0,1012,638,36);g.save();g.clip();
-  if(skin){cover(skin,0,0,1012,638);g.fillStyle='rgba(0,0,0,.3)';g.fillRect(0,0,1012,638)}
-  else{const b=g.createLinearGradient(0,0,1012,638);b.addColorStop(0,'#0b1f4d');b.addColorStop(.6,'#1d4ed8');b.addColorStop(1,'#0b1f4d');g.fillStyle=b;g.fillRect(0,0,1012,638)}
-  g.restore();g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=8;
-  text(o.store||'Loyalty card',48,82,48,'#fff',800,620);text('Loyalty card',48,124,26,'#f5d27a');
-  text(o.name||'Member',48,388,46,'#fff',800,640);text('Card holder',48,340,22,'#dbeafe');g.shadowBlur=0;
-  g.save();g.beginPath();g.arc(128,232,76,0,7);g.fillStyle='#dbeafe';g.fill();g.clip();
-  if(pic)cover(pic,52,156,152,152);else text(String(o.name||'?')[0].toUpperCase(),102,262,84,'#1d4ed8',800);g.restore();
-  if(/^\d{1,34}$/.test(code)){box(712,40,252,252,18);g.fillStyle='#fff';g.fill();qrDigits(code).forEach((r,y)=>r.forEach((v,x)=>{if(v){g.fillStyle='#000';g.fillRect(733+x*10,61+y*10,10,10)}}))}
-  box(36,420,940,190,20);g.fillStyle='#fff';g.fill();
+  if(skin)cover(skin,0,0,1012,400);
+  else{const b=g.createLinearGradient(0,0,1012,400);b.addColorStop(0,'#0b1220');b.addColorStop(1,'#1e3a8a');g.fillStyle=b;g.fillRect(0,0,1012,400)}
+  const sh=g.createLinearGradient(0,0,1012,0);sh.addColorStop(0,'rgba(5,8,20,.86)');sh.addColorStop(.6,'rgba(5,8,20,.5)');sh.addColorStop(1,'rgba(5,8,20,.18)');g.fillStyle=sh;g.fillRect(0,0,1012,400);
+  g.fillStyle='#fff';g.fillRect(0,400,1012,238);g.fillStyle='#d4af37';g.fillRect(0,394,1012,6);
+  g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=6;
+  text(o.store||'Loyalty card',56,92,46,'#fff',800,900);text('L O Y A L T Y   C A R D',56,134,22,'#e8c766',700);
+  text('CARD HOLDER',216,288,20,'#cbd5e1',600);text(o.name||'Member',216,338,44,'#fff',700,740);g.shadowBlur=0;
+  g.save();g.beginPath();g.arc(124,306,68,0,7);g.fillStyle='#e2e8f0';g.fill();g.clip();
+  if(pic)cover(pic,56,238,136,136);else{g.textAlign='center';text(String(o.name||'?')[0].toUpperCase(),124,332,72,'#1e3a8a',800);g.textAlign='left'}g.restore();
+  g.beginPath();g.arc(124,306,70,0,7);g.lineWidth=5;g.strokeStyle='#fff';g.stroke();
   if(/^\d{13}$/.test(code)){
    const L=['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'],R=d=>L[d].replace(/./g,c=>c==='1'?'0':'1');
    const P=['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'][+code[0]];
    let bits='101';for(let i=1;i<7;i++)bits+=P[i-1]==='L'?L[+code[i]]:[...R(+code[i])].reverse().join('');bits+='01010';for(let i=7;i<13;i++)bits+=R(+code[i]);bits+='101';
-   g.fillStyle='#000';[...bits].forEach((v,i)=>{if(v==='1')g.fillRect(221+i*6,436,6,i<3||i>91||(i>44&&i<50)?138:122)})}
-  g.textAlign='center';text(code.split('').join(' '),506,598,28,'#000',700);
+   g.fillStyle='#000';[...bits].forEach((v,i)=>{if(v==='1')g.fillRect(80+i*6,428,6,i<3||i>91||(i>44&&i<50)?156:140)})}
+  if(/^\d{1,34}$/.test(code)){g.fillStyle='#000';qrDigits(code).forEach((r,y)=>r.forEach((v,x)=>{if(v)g.fillRect(774+x*9,425+y*9,9,9)}))}
+  g.textAlign='center';text(code.split('').join(' '),365,616,28,'#000',700);
+  g.restore();
   return cv.toDataURL('image/png')})}
 async function cardShow(id){const c=LY.find(x=>x.id===id),k=skCur()||AD.storeKey;if(!c)return;let cfg={};
  if(k)try{const d=await Promise.race([db.collection('storeSettings').doc(k).get(),new Promise(r=>setTimeout(r,3000))]);cfg=d&&d.data()||{}}catch(e){}
