@@ -265,6 +265,29 @@ html[data-theme=dark] .pd .bg-slate-100{background:#222!important}
 /* product rows */
 .row,.sgrid{align-items:flex-start}
 </style>
+<style id="mx3">
+/* motion: one gentle entrance, and sliding rows never fade cards in while they move */
+[data-rv]{translate:0 18px!important;transition:opacity .45s ease,translate .45s var(--ease-out)!important}[data-rv=in]{translate:none!important}
+.row [data-k]{opacity:1!important;translate:none!important}
+.xf-in{animation:fadein .2s ease both}
+@keyframes added{0%{transform:scale(1)}40%{transform:scale(1.3)}100%{transform:scale(1)}}
+[data-k] button.added{animation:added .45s var(--ease-out);background:#16a34a!important;color:#fff!important}
+/* popups */
+.pp{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.55);backdrop-filter:blur(4px);animation:fadein .15s both}
+.pp-card{width:100%;max-width:360px;background:#fff;color:#111;border-radius:24px;padding:28px 24px 20px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.35);animation:popin .2s var(--ease-out) both}
+.pp-ic{display:inline-flex;width:52px;height:52px;border-radius:99px;align-items:center;justify-content:center;font-size:24px;font-weight:700;background:rgba(127,127,127,.18)}.pp-ic.ok{background:#16a34a;color:#fff}
+.pp h3{font:700 22px 'Playfair Display',serif;margin:14px 0 6px}.pp p{font-size:14px;opacity:.75;line-height:1.5;white-space:pre-line}
+.pp-row{display:flex;gap:10px;margin-top:22px}.pp-row button{flex:1;border-radius:99px;padding:12px;font-weight:600;background:rgba(127,127,127,.18)}.pp-row button.go{background:#000;color:#fff}
+html[data-theme=dark] .pp-card{background:#191919;color:#eee}html[data-theme=dark] .pp-row button.go{background:#fff;color:#000}
+.pcard{border-radius:24px 24px 0 0!important}@media(min-width:640px){.pcard{border-radius:24px!important}}
+.pcard h2,.pcard h3{font-family:'Playfair Display',serif}.pcard button[class*="bg-blue-600"],.pcard button[class*="bg-slate-900"],.pcard button[class*="bg-terra-600"]{border-radius:99px!important}
+/* cart tabs and order tracking */
+.ctabs{display:flex;gap:6px;padding:10px 24px 0}.ctabs button{flex:1;border-radius:99px;padding:9px;font-size:13px;font-weight:600;background:rgba(127,127,127,.14)}.ctabs button.on{background:#000;color:#fff}
+html[data-theme=dark] .ctabs button.on{background:#fff;color:#000}
+.ocard{border:1px solid rgba(127,127,127,.28);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px}.ocard .ot{border-top:1px solid rgba(127,127,127,.25)}
+.ostat{font-size:11px;font-weight:700;border-radius:99px;padding:4px 10px;background:#fef3c7;color:#92400e;text-align:center}.ostat.good{background:#dcfce7;color:#166534}.ostat.bad{background:#ffe4e6;color:#9f1239}
+.osteps{display:flex;gap:4px;margin:2px 0}.osteps li{flex:1;min-width:0;border-top:4px solid rgba(127,127,127,.25);padding-top:4px;font-size:10px;line-height:1.2;opacity:.6}.osteps li.on{border-color:#16a34a;opacity:1}
+</style>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-blue-600 selection:text-white">
     <div id="root"><div id="boot" style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f8fafc;color:#475569;font-family:system-ui,sans-serif;font-size:14px">Loading store…</div></div>
@@ -316,6 +339,31 @@ const colorsOf = (p) => (p && Array.isArray(p.colors)) ? p.colors.filter((c) => 
 const cssColor = (c) => { const v = String(c).toLowerCase().replace(/\s+/g, ""); return window.CSS && CSS.supports("color", v) ? v : ""; };
 const NOFILTER = { max: 0, colors: [], sizes: [], style: "" };
 const PER_PAGE = 9;
+// The store's own message and confirm popups (instead of the browser's grey boxes).
+function popup(msg, yes) {
+  return new Promise((done) => {
+    const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+    const good = !yes && /success|placed|saved|sent|requested|deleted\./i.test(String(msg));
+    const back = el("div", "pp"), card = el("div", "pp-card"), row = el("div", "pp-row");
+    card.setAttribute("role", "alertdialog"); card.setAttribute("aria-modal", "true"); card.setAttribute("aria-label", String(msg));
+    card.append(el("span", "pp-ic" + (good ? " ok" : ""), good ? "\u2713" : yes ? "?" : "!"), el("h3", "", yes ? "Are you sure?" : good ? "Done" : "Notice"), el("p", "", String(msg)), row);
+    const close = (v) => { window.removeEventListener("keydown", esc, true); back.remove(); done(v); };
+    const esc = (e) => { if (e.key === "Escape" && back === [...document.querySelectorAll(".pp")].pop()) { e.stopPropagation(); close(false); } };
+    const btn = (label, cls, v) => { const b = el("button", cls, label); b.type = "button"; b.onclick = () => close(v); row.append(b); return b; };
+    if (yes) btn("Cancel", "", false);
+    const main = btn(yes || "OK", "go", true);
+    back.append(card); document.body.append(back); window.addEventListener("keydown", esc, true); main.focus();
+  });
+}
+const notify = (msg) => { popup(msg); };
+const ask = (msg, yes) => popup(msg, yes || "Yes");
+// An order is still open until it is delivered, completed or cancelled.
+const isOpenOrder = (o) => !/cancel|reject|void/i.test(o.status || "") && (o.stage ? !["Delivered", "Returned"].includes(o.stage) : o.status !== "Completed");
+const orderStep = (o) => {
+  if (o.stage && Array.isArray(o.steps) && o.steps.includes(o.stage)) return { steps: o.steps, at: o.steps.indexOf(o.stage), label: o.stage };
+  const at = { Accepted: 1, "Task created": 2, "In progress": 2, Completed: 3 }[o.status] || 0;
+  return { steps: ["Placed", "Accepted", "Preparing", "Completed"], at, label: ["Waiting for the store", "Accepted", "Being prepared", "Completed"][at] };
+};
 const productImages = (p) => {
   const list = Array.isArray(p.images) ? p.images.slice() : [];
   if (p.image && !list.includes(p.image)) list.unshift(p.image);
@@ -630,6 +678,10 @@ function App() {
   const [wishOpen, setWishOpen] = useState(false);
   const [wish, setWish] = useState(() => { try { const v = JSON.parse(localStorage.getItem("jia-wish:" + PAGE) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } });
   const [detailSize, setDetailSize] = useState("");
+  const [cartTab, setCartTab] = useState("cart");
+  const [addedId, setAddedId] = useState("");
+  const addedTimer = useRef(0);
+  const [ordersErr, setOrdersErr] = useState("");
   useEffect(() => { setPageNo(1); }, [applied, sortBy, categoryFilter, searchQuery, selectedStoreFilter]);
   // Home product rows move one card every few seconds, and wait while someone is using them.
   useEffect(() => {
@@ -762,7 +814,8 @@ function App() {
           var _a, _b;
           return (((_a = b.createdAt) == null ? void 0 : _a.seconds) || 0) - (((_b = a.createdAt) == null ? void 0 : _b.seconds) || 0);
         }));
-      });
+        setOrdersErr("");
+      }, (e) => { console.warn("orders", e.code); setOrdersErr(fmsg(e)); });
       return () => unsubOrders();
     }
   }, [currentUserProfile && currentUserProfile.email, storeInfo && storeInfo.key]);
@@ -790,14 +843,14 @@ function App() {
     }
   }, [chatOpen, chatMsgs.length, chatConvo && chatConvo.unreadCust]);
   const endChat = async () => {
-    if (!chatConvo || chatConvo.status === "ended" || !window.confirm("End this chat? You can start a new one any time.")) return;
+    if (!chatConvo || chatConvo.status === "ended" || !(await ask("End this chat? You can start a new one any time.", "End chat"))) return;
     const now = Date.now(), me = String(currentUserProfile.email).toLowerCase();
     try {
       const batch = db.batch();
       batch.update(db.collection("custChats").doc(chatConvo.id), { status: "ended", endedBy: "customer", endedAt: now, lastText: "Customer ended the chat", lastAt: now, unreadStaff: false, unreadCust: false });
       batch.set(db.collection("custMsgs").doc(), { cid: chatConvo.id, adminEmail: storeInfo.ownerEmail, customerEmail: me, sender: "customer", senderName: currentUserProfile.name || me, senderEmail: me, system: true, text: "Chat ended by the customer", timestamp: now });
       await batch.commit();
-    } catch (err) { alert(fmsg(err)); }
+    } catch (err) { notify(fmsg(err)); }
   };
   const postChat = async (text, extra) => {
     text = String(text || "").trim().slice(0, 1000);
@@ -822,7 +875,7 @@ function App() {
       }
       return true;
     } catch (err) {
-      alert(fmsg(err));
+      notify(fmsg(err));
       return false;
     }
   };
@@ -876,7 +929,7 @@ function App() {
     const q = Math.max(1, Math.floor(Number(rentQty) || 1));
     const isRent = rentSel.type === "rent";
     const rc = isRent ? rentCalc() : null;
-    if (isRent && (!rc.ok || q > rc.free)) { alert(!rc.ok ? rc.err : "Only " + rc.free + " unit(s) are free for that time."); return; }
+    if (isRent && (!rc.ok || q > rc.free)) { notify(!rc.ok ? rc.err : "Only " + rc.free + " unit(s) are free for that time."); return; }
     setRentBusy(true);
     try {
       const me = String(currentUserProfile.email).toLowerCase(), nowStr = new Date().toLocaleString();
@@ -916,9 +969,9 @@ function App() {
       }
       await batch.commit();
       setRentSel(null);
-      alert(isRent ? "Rental requested! The team will confirm it shortly. You can follow it under My Orders." : "Pre-order placed! The team will confirm it shortly. You can follow it under My Orders.");
+      notify(isRent ? "Rental requested! The team will confirm it shortly. You can follow it under My Orders." : "Pre-order placed! The team will confirm it shortly. You can follow it under My Orders.");
     } catch (err) {
-      alert(fmsg(err));
+      notify(fmsg(err));
     }
     setRentBusy(false);
   };
@@ -989,7 +1042,7 @@ function App() {
     try {
       await auth.signInWithEmailAndPassword(email.trim(), password);
     } catch (err) {
-      alert(fmsg(err));
+      notify(fmsg(err));
     }
   };
   const handleForgot = async (e) => {
@@ -1006,7 +1059,7 @@ function App() {
   };
   const handleSignup = async (e) => {
     e.preventDefault();
-    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) { alert("Use a password with at least 8 characters, including a letter and a number."); return; }
+    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) { notify("Use a password with at least 8 characters, including a letter and a number."); return; }
     try {
       signupBusy.current = true;
       if (!storeInfo) return;
@@ -1033,7 +1086,7 @@ function App() {
     } catch (err) {
       // Profile could not be saved: do not leave a half-registered, signed-in account behind.
       try { if (auth.currentUser) await auth.signOut(); } catch (e2) { }
-      alert(fmsg(err));
+      notify(fmsg(err));
     } finally {
       signupBusy.current = false;
     }
@@ -1046,12 +1099,12 @@ function App() {
   const deleteAccount = async () => {
     const user = auth.currentUser, p = currentUserProfile;
     if (!user || !p) return;
-    if (!delPw) { alert("Enter your password to confirm."); return; }
-    if (!window.confirm("Delete your account permanently? Your profile, chats and verification photos are removed. This cannot be undone.")) return;
+    if (!delPw) { notify("Enter your password to confirm."); return; }
+    if (!(await ask("Delete your account permanently? Your profile, chats and verification photos are removed. This cannot be undone.", "Delete"))) return;
     setPfBusy(true);
     try {
       await user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(user.email, delPw));
-    } catch (err) { setPfBusy(false); alert(fmsg(err)); return; }
+    } catch (err) { setPfBusy(false); notify(fmsg(err)); return; }
     const em = String(user.email).toLowerCase();
     const wipe = async (fn) => { try { await fn(); } catch (e) { console.warn("delete step", e && e.code); } };
     try {
@@ -1076,8 +1129,8 @@ function App() {
       }
       try { await auth.signOut(); } catch (e) {}
       setShowProfile(false); setDelOpen(false); setDelPw("");
-      alert("Your account was deleted.");
-    } catch (err) { alert(fmsg(err)); }
+      notify("Your account was deleted.");
+    } catch (err) { notify(fmsg(err)); }
     setPfBusy(false);
   };
   // The picture of the item flies into the cart button.
@@ -1129,7 +1182,7 @@ function App() {
       return toks.every((t) => hay.includes(t));
     });
   }, [entries, searchQuery, selectedStoreFilter, categoryFilter]);
-  const canVT = typeof document !== "undefined" && typeof document.startViewTransition === "function" && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const canVT = false && typeof document !== "undefined" && typeof document.startViewTransition === "function" && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const vt = (fn) => { if (canVT) { try { document.startViewTransition(() => { ReactDOM.flushSync(fn); }); return; } catch (e) { } } fn(); };
   const itemUrl = (key) => location.origin + location.pathname + "?store=" + encodeURIComponent(storeInfo ? storeInfo.key : urlKey) + "&p=" + encodeURIComponent(key);
   const setP = (key) => { try { const u = new URL(location.href); if (key) u.searchParams.set("p", key); else u.searchParams.delete("p"); history.replaceState(null, "", u.pathname + u.search + u.hash); } catch (e) { } };
@@ -1153,7 +1206,7 @@ function App() {
   };
   const openKey = (key) => {
     setChatOpen(false); setShowAuth(false); setActiveTab("catalog");
-    if (entryMap[key]) { openDetail(key, null); focusCard(key); } else alert("This item is no longer available.");
+    if (entryMap[key]) { openDetail(key, null); focusCard(key); } else notify("This item is no longer available.");
   };
   // A shared link (?p=...) opens that item and scrolls to it.
   useEffect(() => {
@@ -1228,14 +1281,14 @@ function App() {
     const stp = stepOf(product);
     qty = unitOf(product) ? Math.max(stp, r3(Number(qty) || stp)) : Math.max(1, Math.floor(Number(qty) || 1));
     const isReservationOnly = product.fulfillmentType === "reservation_only" || product.isReservationOnly;
-    if (product.outOfStock) { alert("Sorry, this item is out of stock."); return; }
+    if (product.outOfStock) { notify("Sorry, this item is out of stock."); return; }
     const sized = sizesOf(product).length > 0;
     if (sized && !size) { openDetail(product.id, null); return; }
     const key = lineKey({ id: product.id, size: sized ? size : "" });
     const inCart = cart.find((i) => lineKey(i) === key);
     const allOfIt = cart.filter((i) => i.id === product.id).reduce((n, i) => n + i.quantity, 0);
     if (!isReservationOnly && !isSvc(product) && (Number(product.stock || 0) < r3(allOfIt + qty) || (sized && sizeStock(product, size) < (inCart ? inCart.quantity : 0) + qty))) {
-      alert("Sorry, there is not enough stock for this item.");
+      notify("Sorry, there is not enough stock for this item.");
       return;
     }
     setCart((prev) => {
@@ -1245,7 +1298,8 @@ function App() {
       }
       return [...prev, { ...product, size: sized ? size : "", quantity: qty, isReservationOnly }];
     });
-    if (srcEl) flyToCart(srcEl); else setIsCartOpen(true);
+    setAddedId(product.id); clearTimeout(addedTimer.current); addedTimer.current = setTimeout(() => setAddedId(""), 1300);
+    if (srcEl) flyToCart(srcEl); else { setCartTab("cart"); setIsCartOpen(true); }
   };
   const updateCartQty = (key, delta) => {
     setCart((prev) => prev.map((item) => {
@@ -1257,7 +1311,8 @@ function App() {
     }).filter(Boolean));
   };
   const cartTotal = useMemo(() => r3(cart.reduce((sum, item) => sum + item.price * item.quantity, 0) * 100) / 100, [cart]);
-  const isRes = (i) => i.reservable || i.isReservationOnly || i.isPackage;
+  const mustReserve = (i) => !!(i.isReservationOnly || i.isPackage);
+  const canReserve = (i) => mustReserve(i) || i.reservable === true;
   const todayStr = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const hasReservationOnlyItem = useMemo(() => cart.some((i) => i.isReservationOnly), [cart]);
   const handleCheckout = async (e) => {
@@ -1287,7 +1342,7 @@ function App() {
             const p = snap.data();
             if (p.adminEmail !== storeInfo.ownerEmail) throw new Error("This item is not sold by this store.");
             it.isReservationOnly = it.isPackage || p.fulfillmentType === "reservation_only" || p.isReservationOnly === true;
-            it.reservable = it.isPackage ? p.reservable !== false : (p.reservable === true || it.isReservationOnly);
+            it.reservable = it.isReservationOnly || (p.reservable === true && !!(resSlots[lineKey(it)] || {}).on);
             it.resAssignee = p.resAssignee || "";
             it.resAssigneeName = p.resAssigneeName || "";
             if (p.storeStatus === "off" || p.storeStatus === "out") throw new Error((p.name || it.name) + " is currently unavailable.");
@@ -1363,12 +1418,12 @@ function App() {
         for (const id of Object.keys(need)) batch.update(db.collection("products").doc(id), { stock: Math.max(0, r3(left[id] - need[id])) });
         for (const [kind, ref, data] of ops) tx[kind](ref, data);
       });
-      alert("Order placed successfully! It has been routed to the respective store fulfillment center.");
+      notify("Order placed successfully! It has been routed to the respective store fulfillment center.");
       setCart([]);
-      setIsCartOpen(false);
-      setActiveTab("orders");
+      setResSlots({});
+      setCartTab("orders");
     } catch (err) {
-      alert(fmsg(err));
+      notify(fmsg(err));
     }
   };
   if (storeInfo === null) {
@@ -1446,6 +1501,21 @@ function App() {
   const ib = (n, label, fn, badge) => h("button", { type: "button", className: "ib", "aria-label": label, onClick: fn, "data-cart-btn": n === "cart" ? "1" : undefined }, h(Icon, { n, c: "w-5 h-5" }), badge ? h("b", null, badge) : null);
   const go = (fn) => () => { setMenu(false); fn(); };
   const toggleTheme = () => { const r = document.documentElement, v = r.dataset.theme === "dark" ? "light" : "dark"; r.dataset.theme = v; try { localStorage.setItem("jiaTheme", v); } catch (e) {} };
+  const openList = customerOrders.filter(isOpenOrder);
+  const openCart = () => { setCartTab(cart.length === 0 && openList.length ? "orders" : "cart"); setIsCartOpen(true); };
+  const showOrders = () => { setShowProfile(false); setCartTab("orders"); setIsCartOpen(true); };
+  const orderCard = (o) => {
+    const st = orderStep(o), open = isOpenOrder(o), dead = /cancel|reject|void/i.test(o.status || "") || o.stage === "Returned";
+    return h("div", { key: o.id, className: "ocard" },
+      h("div", { className: "flex justify-between items-start gap-2" },
+        h("div", null, h("b", null, "ORD-" + String(o.id).slice(-6).toUpperCase()), h("p", { className: "text-xs opacity-60" }, [o.kind === "reservation" ? "Reservation" : o.fulfillmentMode === "pickup" ? "Pickup" : "Delivery", String(o.paymentMethod || "").toUpperCase()].filter(Boolean).join(" \u00B7 "))),
+        h("span", { className: "ostat" + (dead ? " bad" : open ? "" : " good") }, dead ? (o.stage === "Returned" ? "Returned" : "Cancelled") : open ? st.label : o.stage || "Completed")),
+      !dead && h("ol", { className: "osteps" }, st.steps.map((s, i) => h("li", { key: s, className: i <= st.at || !open ? "on" : "" }, h("span", null, s)))),
+      (o.items || []).map((it, i) => h("div", { key: i, className: "flex justify-between gap-3 text-sm" }, h("span", { className: "min-w-0 truncate" }, it.name + " \u00D7" + qtyTxt(it, it.quantity)), h("span", null, peso(it.price * it.quantity)))),
+      o.resDate && h("p", { className: "text-xs opacity-60" }, "Reserved for " + o.resDate + " " + (o.resTime || "")),
+      o.stage === "Returned" && o.returnReason && h("p", { className: "text-xs opacity-70" }, o.returnReason),
+      h("div", { className: "flex justify-between font-bold pt-2 ot" }, h("span", null, "Total"), h("span", null, peso(o.totalPrice))));
+  };
   const onHome = activeTab === "catalog" && !showAuth && !showAll && searchQuery.trim() === "" && categoryFilter === "all";
   const goShop = (c) => { goTab("catalog"); setCategoryFilter(c || "all"); setShowAll(true); setMenu(false); };
   const catCount = (c) => entries.filter((e) => e.cat === c).length;
@@ -1457,11 +1527,11 @@ function App() {
     h("header", { className: "nb" + (onHome ? " ov" + (!scrolled && !searchOpen ? " clear" : "") : "") }, h("div", null,
       ib("menu", "Menu", () => setMenu(true)),
       h("button", { type: "button", className: "brand", onClick: () => { goTab("catalog"); setShowAll(false); setCategoryFilter("all"); setSearchQuery(""); } }, imgSafe(cfg.logo) ? h("img", { src: imgSafe(cfg.logo), alt: "" }) : null, h("span", null, storeInfo.name)),
-      h("nav", null, h("button", { type: "button", onClick: () => goShop("all") }, "Shop"), topCats.map((c) => h("button", { key: c, type: "button", onClick: () => goShop(c) }, c))),
+      h("nav", null, h("button", { type: "button", onClick: () => goShop("all") }, "Shop"), topCats.map((c) => h("button", { key: c, type: "button", onClick: () => goShop(c) }, c)), isAuthenticated && h("button", { type: "button", onClick: showOrders }, "My orders" + (openList.length ? " (" + openList.length + ")" : ""))),
       h("label", { className: "pill-s" }, h(Icon, { n: "search", c: "w-4 h-4" }), h("input", { type: "search", "aria-label": "Search", value: searchQuery, onChange: typeSearch, placeholder: "Search for products..." })),
       ib("moon", "Toggle theme", toggleTheme),
       h("button", { type: "button", className: "ib s-m", "aria-label": "Search", onClick: () => setSearchOpen((v) => !v) }, h(Icon, { n: "search", c: "w-5 h-5" })),
-      ib("cart", "Open cart", () => setIsCartOpen(true), cartCount),
+      ib("cart", "Open cart", openCart, cartCount || (openList.length ? "\u2022" : 0)),
       ib("heart", "Wishlist", () => setWishOpen(true), wish.filter((k) => entryMap[k]).length),
       isAuthenticated && currentUserProfile
         ? h("button", { type: "button", className: "ib", "aria-label": "My profile", onClick: openProfile }, currentUserProfile.photo ? h("img", { src: currentUserProfile.photo, alt: "", className: "av" }) : h(Icon, { n: "user", c: "w-5 h-5" }))
@@ -1588,7 +1658,7 @@ function App() {
               unitOf(p) ? h("span", { className: "text-[10px] text-slate-500" }, "/ " + unitOf(p)) : null),
             p.origPrice > p.price && h("div", { className: "flex items-center gap-1" },
               h("span", { className: "text-[10px] text-slate-400 line-through" }, peso(p.origPrice)), h("span", { className: "pill" }, "-" + Math.round((1 - p.price / p.origPrice) * 100) + "%"))),
-          h("button", { onClick: (e) => addToCart(p, undefined, e.currentTarget), disabled: sold, "aria-label": sold ? "Sold out" : "Add " + p.name + " to cart", title: sold ? "Sold out" : "Add to cart", className: "shrink-0 w-8 h-8 rounded-full inline-flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed shadow-md shadow-blue-600/25 disabled:shadow-none transition" }, h(Icon, { n: "plus", c: "w-4 h-4" }))),
+          h("button", { onClick: (e) => addToCart(p, undefined, e.currentTarget), disabled: sold, "aria-label": sold ? "Sold out" : "Add " + p.name + " to cart", title: sold ? "Sold out" : "Add to cart", className: (addedId === p.id ? "added " : "") + "shrink-0 w-8 h-8 rounded-full inline-flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed shadow-md shadow-blue-600/25 disabled:shadow-none transition" }, h(Icon, { n: addedId === p.id ? "check" : "cart", c: "w-4 h-4" }))),
         h("span", { className: "text-[10px] font-semibold mt-0.5 " + (sold ? "text-rose-600" : isResOnly ? "text-amber-600" : "text-emerald-600") }, p.outOfStock ? "Out of stock" : isResOnly ? "Reservation only" : svc ? "Service" : sold ? "Sold out" : qtyTxt(p, stock) + " in stock")));
   };
 
@@ -1712,15 +1782,15 @@ function App() {
     if (!isAuthenticated || !currentUserProfile) { needLogin(); return; }
     if (!myLoy) { openProfile(); return; }
     const cost = Number(it.pointsPrice), me = String(currentUserProfile.email).toLowerCase();
-    if (points < cost || !window.confirm("Redeem " + it.name + " for " + cost + " points?")) return;
+    if (points < cost || !(await ask("Redeem " + it.name + " for " + cost + " points?", "Redeem"))) return;
     setPfBusy(true);
     try {
       await db.collection("tasks").add({ kind: "reservation", title: "Points redemption: " + it.name + " (" + cost + " pts)", description: "Deduct " + cost + " loyalty points when released. No cash payment.",
         items: [{ id: it.id, name: it.name + " (" + cost + " pts)", price: 0, quantity: 1, business: it.business || "" }], totalPrice: 0, pointsCost: cost, paymentMethod: "points", fulfillmentMode: "pickup", status: "Pending",
         customerName: currentUserProfile.name || "Customer", customerEmail: me, customerPhone: currentUserProfile.phone || "N/A", creatorEmail: me, createdBy: currentUserProfile.name || "Customer Portal",
         adminEmail: storeInfo.ownerEmail, storeKey: storeInfo.key, assignee: "", assigneeName: "", autoAssign: true, createdAt: firebase.firestore.FieldValue.serverTimestamp(), history: [{ action: "Redemption requested by customer", time: new Date().toLocaleString() }] });
-      alert("Redemption requested. Show your loyalty card at the counter to claim it.");
-    } catch (err) { alert(fmsg(err)); }
+      notify("Redemption requested. Show your loyalty card at the counter to claim it.");
+    } catch (err) { notify(fmsg(err)); }
     setPfBusy(false);
   };
   const none = (t) => h("p", { className: "text-center py-16 bg-white rounded-2xl border border-slate-200 text-slate-500" }, t);
@@ -1742,27 +1812,14 @@ function App() {
   const ordersView = h("main", { className: "max-w-5xl w-full mx-auto px-4 sm:px-6 py-10" },
     h("h2", { className: "text-3xl font-bold text-slate-900 tracking-tight" }, "My Orders & Reservations"),
     h("p", { className: "text-slate-500 mt-1 mb-8" }, "Track your order status and store updates."),
-    h("div", { className: "space-y-5" }, customerOrders.length === 0
-      ? h("div", { className: "bg-white border border-slate-200 p-12 rounded-3xl text-center text-slate-500" }, "You haven't placed any orders yet.")
-      : customerOrders.map((order) => h("div", { key: order.id, className: "bg-white border border-slate-200 p-6 rounded-3xl shadow-sm space-y-4" },
-        h("p", { className: "text-xs font-bold text-slate-500" }, "Order no. ORD-" + String(order.id).slice(-6).toUpperCase()),
-        order.stage && order.status !== "Cancelled" && h("div", { className: "flex flex-wrap gap-1.5" },
-          order.stage === "Returned"
-            ? h("p", { className: "text-sm font-semibold text-rose-600" }, "Returned: " + (order.returnReason || "") + (order.returnNote ? " - " + order.returnNote : ""))
-            : (order.steps || []).map((s, i) => h("span", { key: s, className: "text-xs font-semibold px-3 py-1 rounded-full " + (i <= order.steps.indexOf(order.stage) ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-500") }, s))),
-          h("div", { className: "flex flex-col sm:flex-row justify-between items-start gap-3 border-b border-slate-100 pb-4" },
-            h("div", null, h("h3", { className: "font-bold text-slate-900" }, order.title), h("p", { className: "text-xs text-slate-500 mt-0.5" }, order.description)),
-            h("div", { className: "flex items-center gap-2" },
-              h("span", { className: "text-[11px] bg-blue-50 text-blue-700 border border-blue-200 px-3 py-1 rounded-full font-semibold uppercase" }, order.fulfillmentMode || "delivery"),
-              h("span", { className: "text-[11px] px-3 py-1 rounded-full font-semibold border " + statusCls(order.status) }, order.status || "Pending"))),
-          h("div", { className: "grid grid-cols-1 md:grid-cols-2 gap-4 text-sm" },
-            h("div", { className: "bg-slate-50 p-4 rounded-2xl border border-slate-100 space-y-1" }, h("p", { className: "font-semibold text-slate-700 text-xs uppercase tracking-wider mb-1" }, "Items (" + ((order.items || []).length) + ")"), (order.items || []).map((it, idx) => h("div", { key: idx, className: "flex justify-between text-slate-600" }, h("span", null, it.name + " ×" + qtyTxt(it, it.quantity)), h("span", { className: "font-semibold text-slate-800" }, peso(it.price * it.quantity))))),
-            h("div", { className: "bg-slate-50 p-4 rounded-2xl border border-slate-100 space-y-1 text-slate-600" }, h("p", { className: "font-semibold text-slate-700 text-xs uppercase tracking-wider mb-1" }, "Details"), h("p", null, h("strong", { className: "text-slate-800" }, "Payment: "), String(order.paymentMethod || "").toUpperCase()), h("p", { className: "font-bold text-lg text-terra-600 pt-2" }, "Total: " + peso(order.totalPrice))))))));
+    h("div", { className: "space-y-5" }, ordersErr && h("p", { className: "text-sm text-rose-600" }, ordersErr), customerOrders.length === 0
+      ? h("div", { className: "ocard text-center py-12" }, "You haven't placed any orders yet.")
+      : customerOrders.map(orderCard)));
 
 
   const saveProfile = async () => {
     const p = currentUserProfile; if (!p) return;
-    if (!pf.name.trim()) { alert("Please enter your name."); return; }
+    if (!pf.name.trim()) { notify("Please enter your name."); return; }
     setPfBusy(true);
     try {
       const upd = { name: pf.name.trim(), phone: pf.phone.trim(), phoneKey: phoneKey(pf.phone), address: pf.address.trim(), address2: pf.address2.trim() };
@@ -1770,8 +1827,8 @@ function App() {
       await db.collection("storeMembers").doc(String(p.email).toLowerCase()).set({ stores: { [storeInfo.key]: upd } }, { merge: true });
       setCurrentUserProfile((x) => Object.assign({}, x, upd));
       setCustomerPhone(upd.phone); setCustomerAddress(upd.address);
-      alert("Your details were saved.");
-    } catch (err) { alert(fmsg(err)); }
+      notify("Your details were saved.");
+    } catch (err) { notify(fmsg(err)); }
     setPfBusy(false);
   };
   const joinRewards = async () => {
@@ -1780,24 +1837,24 @@ function App() {
     try {
       const em = String(p.email).toLowerCase();
       await db.collection("loyalty").doc(storeInfo.ownerEmail + "__" + em).set({ adminEmail: storeInfo.ownerEmail, customerEmail: em, email: em, name: p.name || em, phone: p.phone || "", phoneKey: phoneKey(p.phone), barcode: p.barcode || "", points: 0, spent: 0, visits: 0, createdAt: Date.now(), linked: true, verified: false });
-    } catch (err) { alert(fmsg(err)); }
+    } catch (err) { notify(fmsg(err)); }
     setPfBusy(false);
   };
   const sendVerification = async () => {
     const p = currentUserProfile; if (!p || !storeInfo) return;
-    if (!pfSelfie || !pfId) { alert("Please add both a selfie and a photo of your ID."); return; }
+    if (!pfSelfie || !pfId) { notify("Please add both a selfie and a photo of your ID."); return; }
     setPfBusy(true);
     try {
       const em = String(p.email).toLowerCase();
       await db.collection("custVerify").doc(storeInfo.ownerEmail + "__" + em).set({ adminEmail: storeInfo.ownerEmail, customerEmail: em, customerName: p.name || em, phone: p.phone || "", selfie: pfSelfie, idImg: pfId, status: "pending", submittedAt: Date.now(), storeKey: storeInfo.key });
       setPfSelfie(""); setPfId("");
-      alert("Sent. The store will review your photos. You will see Verified here once they approve.");
-    } catch (err) { alert(fmsg(err)); }
+      notify("Sent. The store will review your photos. You will see Verified here once they approve.");
+    } catch (err) { notify(fmsg(err)); }
     setPfBusy(false);
   };
   const pickPhoto = async (e, setter, max) => {
     const f = e.target.files && e.target.files[0]; if (!f) return;
-    try { setter(await shrinkImage(f, max, 0.7)); } catch (err) { alert(fmsg(err)); }
+    try { setter(await shrinkImage(f, max, 0.7)); } catch (err) { notify(fmsg(err)); }
     e.target.value = "";
   };
   const changePhoto = async (e) => {
@@ -1807,11 +1864,11 @@ function App() {
       const photo = await shrinkImage(f, 320, 0.7), p = currentUserProfile;
       await db.collection("customers").doc(p._id || String(p.email).toLowerCase()).update({ photo });
       setCurrentUserProfile((x) => Object.assign({}, x, { photo }));
-    } catch (err) { alert(fmsg(err)); }
+    } catch (err) { notify(fmsg(err)); }
     setPfBusy(false);
   };
   const profileModal = showProfile && isAuthenticated && currentUserProfile && h("div", { className: "fixed inset-0 z-[60] bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center", onClick: (e) => { if (e.target === e.currentTarget) setShowProfile(false); } },
-    h("div", { className: "w-full sm:max-w-md max-h-[92vh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl p-5 space-y-4 text-slate-900" },
+    h("div", { className: "pcard pop w-full sm:max-w-md max-h-[92vh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl p-5 space-y-4 text-slate-900" },
       h("div", { className: "flex items-center justify-between gap-2" },
         h("div", { className: "flex items-center gap-2 min-w-0" }, h("h2", { className: "text-xl font-extrabold truncate" }, "My profile"), verified ? h("span", { className: "text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700" }, "Verified") : null),
         h("button", { type: "button", onClick: () => setShowProfile(false), "aria-label": "Close", className: "p-2 rounded-xl bg-slate-100" }, h(Icon, { n: "x", c: "w-5 h-5" }))),
@@ -1820,6 +1877,10 @@ function App() {
         h("span", { className: "text-sm font-semibold text-blue-600" }, pfBusy ? "Saving..." : currentUserProfile.photo ? "Change picture" : "Add profile picture"),
         h("input", { type: "file", accept: "image/*", className: "sr-only", disabled: pfBusy, onChange: changePhoto })),
       currentUserProfile.barcode ? h(LoyaltyCard, { code: String(currentUserProfile.barcode), name: currentUserProfile.name || currentUserProfile.email, store: storeInfo.name, photo: currentUserProfile.photo || "", skin: cfg.cardSkin || "" }) : h("p", { className: "text-xs text-slate-500" }, "Preparing your customer card..."),
+      h("div", { className: "space-y-2" },
+        h("p", { className: "text-sm font-bold" }, "My orders"),
+        openList.length ? openList.slice(0, 2).map(orderCard) : h("p", { className: "text-xs text-slate-500" }, "No orders in process."),
+        h("button", { type: "button", className: "btn-s", onClick: showOrders }, "Track all orders")),
       loyCfg && loyCfg.on ? h("div", { className: "rounded-2xl bg-slate-50 border border-slate-200 p-3" },
         h("p", { className: "text-sm font-bold" }, "Rewards at " + storeInfo.name),
         myLoy ? h("div", { className: "mt-1" }, h("p", { className: "text-3xl font-extrabold text-terra-600" }, String(myLoy.points || 0), h("span", { className: "text-sm font-semibold text-slate-500 ml-1" }, "points")),
@@ -1859,6 +1920,14 @@ function App() {
   const cartDrawer = isCartOpen && h("div", { className: "fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex justify-end", onClick: (e) => { if (e.target === e.currentTarget) setIsCartOpen(false); } },
     h("div", { className: "cartx bg-white w-full max-w-md h-full flex flex-col shadow-2xl sheet-in" },
       h("div", { className: "flex justify-between items-center px-6 py-5 border-b border-slate-100" }, h("h3", { className: "disp text-slate-900 text-lg inline-flex items-center gap-2" }, h(Icon, { n: "cart", c: "w-5 h-5" }), "Your Cart"), h("button", { onClick: () => setIsCartOpen(false), "aria-label": "Close cart", className: "w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition" }, h(Icon, { n: "x", c: "w-5 h-5" }))),
+      isAuthenticated && h("div", { className: "ctabs" }, [["cart", "Cart" + (cart.length ? " (" + cartCount + ")" : "")], ["orders", "My orders" + (openList.length ? " (" + openList.length + ")" : "")]].map((x) => h("button", { key: x[0], type: "button", className: cartTab === x[0] ? "on" : "", "aria-pressed": cartTab === x[0], onClick: () => setCartTab(x[0]) }, x[1]))),
+      isAuthenticated && cartTab === "orders" ? h("div", { className: "flex-1 overflow-y-auto px-6 py-5 space-y-3" },
+        ordersErr && h("p", { className: "text-sm text-rose-600" }, ordersErr),
+        customerOrders.length === 0 && !ordersErr && h("p", { className: "text-sm text-slate-400 text-center py-24" }, "No orders yet."),
+        openList.map(orderCard),
+        customerOrders.length > openList.length && h("h4", { className: "text-xs font-bold uppercase tracking-widest opacity-60 pt-2" }, "Past orders"),
+        customerOrders.filter((o) => !isOpenOrder(o)).slice(0, 5).map(orderCard),
+        customerOrders.length > 0 && h("button", { type: "button", className: "btn-s", onClick: () => { setIsCartOpen(false); goTab("orders"); } }, "See all orders")) :
       h("div", { className: "flex-1 overflow-y-auto px-6 py-5" },
         hasReservationOnlyItem && h("div", { className: "mb-4 bg-amber-50 border border-amber-200 p-3 rounded-xl text-xs text-amber-800" }, "Your cart has a ", h("strong", null, "Reservation Only"), " item, so fulfillment is set to ", h("strong", null, "Store Pickup"), "."),
         h("div", { className: "space-y-3 mb-6" }, cart.length === 0
@@ -1868,16 +1937,19 @@ function App() {
               h("div", { className: "flex-1 min-w-0" }, h("p", { className: "font-semibold text-slate-900 text-sm truncate" }, item.name), item.size && h("p", { className: "text-xs text-slate-500" }, "Size: " + item.size), h("p", { className: "text-terra-600 text-sm font-semibold" }, peso(item.price)), item.isReservationOnly && h("span", { className: "text-[10px] text-amber-600 font-bold" }, "Reservation Only")),
               h("div", { className: "flex items-center gap-2" }, h("button", { onClick: () => updateCartQty(lineKey(item), -1), className: "w-8 h-8 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 font-bold text-slate-700" }, "−"), h("span", { className: "min-w-[1.25rem] px-1 text-center text-sm font-semibold text-slate-800" }, qtyTxt(item, item.quantity)), h("button", { onClick: () => updateCartQty(lineKey(item), 1), className: "w-8 h-8 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 font-bold text-slate-700" }, "+"))))),
         cart.length > 0 && isAuthenticated && h("form", { id: "checkoutForm", onSubmit: handleCheckout, className: "space-y-4 border-t border-slate-100 pt-5" },
-          ...cart.filter(isRes).map((item) => h("div", { key: "rs" + lineKey(item), className: "bg-amber-50 border border-amber-200 rounded-xl p-3" },
-            h("p", { className: "text-xs font-bold text-amber-800 mb-2" }, "Reserve: " + item.name + (item.size ? " (" + item.size + ")" : "") + " (date & time)"),
-            h("div", { className: "grid grid-cols-2 gap-2" },
-              h("input", { type: "date", required: true, min: todayStr, value: (resSlots[lineKey(item)] || {}).d || "", onChange: (e) => { const v = e.target.value; setResSlots((s) => ({ ...s, [lineKey(item)]: { ...(s[lineKey(item)] || {}), d: v } })); }, className: inp }),
-              h("input", { type: "time", required: true, value: (resSlots[lineKey(item)] || {}).t || "", onChange: (e) => { const v = e.target.value; setResSlots((s) => ({ ...s, [lineKey(item)]: { ...(s[lineKey(item)] || {}), t: v } })); }, className: inp })))),
+          ...cart.filter(canReserve).map((item) => { const k = lineKey(item), sl = resSlots[k] || {}, must = mustReserve(item), name = item.name + (item.size ? " (" + item.size + ")" : "");
+            const set = (patch) => setResSlots((s) => ({ ...s, [k]: { ...(s[k] || {}), ...patch } }));
+            return h("div", { key: "rs" + k, className: must ? "bg-amber-50 border border-amber-200 rounded-xl p-3" : "border border-slate-200 rounded-xl p-3" },
+              must ? h("p", { className: "text-xs font-bold text-amber-800 mb-2" }, "Reserve: " + name + " (date & time)")
+                : h("label", { className: "flex items-center gap-2 text-xs font-semibold cursor-pointer" }, h("input", { type: "checkbox", checked: !!sl.on, onChange: (e) => set({ on: e.target.checked }) }), "Reserve " + name + " for a date & time (optional)"),
+              (must || sl.on) && h("div", { className: "grid grid-cols-2 gap-2" + (must ? "" : " mt-2") },
+                h("input", { type: "date", required: true, min: todayStr, value: sl.d || "", onChange: (e) => set({ d: e.target.value }), className: inp }),
+                h("input", { type: "time", required: true, value: sl.t || "", onChange: (e) => set({ t: e.target.value }), className: inp }))); }),
           h("div", null, lbl("Fulfillment Method"), h("select", { disabled: hasReservationOnlyItem, value: hasReservationOnlyItem ? "pickup" : fulfillmentMode, onChange: (e) => setFulfillmentMode(e.target.value), className: inp + " disabled:opacity-50" }, h("option", { value: "delivery" }, "Deliver to Address"), h("option", { value: "pickup" }, "Pick up at Store"))),
           h("div", null, lbl("Payment Method"), h("select", { value: paymentMethod, onChange: (e) => setPaymentMethod(e.target.value), className: inp }, h("option", { value: "gcash" }, "GCash / Online Wallet"), h("option", { value: "cod", disabled: !verified }, verified ? "Cash on Delivery (COD)" : "Cash on Delivery (verify your account first)"), h("option", { value: "store_pay" }, "Pay upon Store Pickup")), (!verified ? h("p", { className: "text-xs text-slate-500 mt-1" }, "Cash on delivery is for verified customers. ", h("button", { type: "button", onClick: () => { setIsCartOpen(false); openProfile(); }, className: "text-terra-600 font-bold underline" }, "Verify my account")) : null)),
           (cfg.payNote ? h("p", { className: "text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3 whitespace-pre-line" }, cfg.payNote) : null), paymentMethod === "gcash" && h("div", null, lbl("GCash Account Number"), h("input", { type: "text", required: true, value: gcashNumber, onChange: (e) => setGcashNumber(e.target.value), placeholder: "09123456789", className: inp })),
           h("div", null, lbl("Delivery Address / Contact Notes"), (currentUserProfile && currentUserProfile.address2 ? h("div", { className: "flex gap-2 mb-2" }, h("button", { type: "button", onClick: () => setCustomerAddress(currentUserProfile.address || ""), className: "flex-1 text-xs font-bold py-1.5 rounded-lg border border-slate-300" }, "Primary address"), h("button", { type: "button", onClick: () => setCustomerAddress(currentUserProfile.address2 || ""), className: "flex-1 text-xs font-bold py-1.5 rounded-lg border border-slate-300" }, "Secondary address")) : null), h("textarea", { required: true, value: customerAddress, onChange: (e) => setCustomerAddress(e.target.value), placeholder: "Enter complete delivery address...", className: inp + " h-20 resize-none" })))),
-      cart.length > 0 && h("div", { className: "px-6 py-5 border-t border-slate-100 bg-slate-50 space-y-3" },
+      cart.length > 0 && !(isAuthenticated && cartTab === "orders") && h("div", { className: "px-6 py-5 border-t border-slate-100 bg-slate-50 space-y-3" },
         h("div", { className: "flex justify-between items-center" }, h("span", { className: "text-slate-500 font-medium" }, "Total"), h("span", { className: "text-2xl font-extrabold text-slate-900" }, peso(cartTotal))),
         isAuthenticated
           ? h("button", { type: "submit", form: "checkoutForm", className: "w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3.5 rounded-xl transition shadow-lg shadow-blue-600/20" }, "Place Order")
@@ -1972,7 +2044,7 @@ function App() {
       { l: isAuthenticated ? "Store chat" : "Sign in to chat", i: "send", f: () => sendToChat(sE) }
     ].filter(Boolean);
     return h("div", { className: "fixed inset-0 z-[70] bg-slate-950/55 flex items-end sm:items-center justify-center sm:p-4 fade-in", onClick: (e) => { if (e.target === e.currentTarget) setShareFor(null); } },
-      h("div", { role: "dialog", "aria-modal": "true", "aria-label": "Share", className: "pop bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl", style: { paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom,0px))" } },
+      h("div", { role: "dialog", "aria-modal": "true", "aria-label": "Share", className: "pcard pop bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl", style: { paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom,0px))" } },
         h("div", { className: "flex items-center justify-between mb-4" }, h("h3", { className: "font-bold text-slate-900 text-lg" }, "Share this item"), h("button", { onClick: () => setShareFor(null), "aria-label": "Close", className: "w-11 h-11 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700" }, h(Icon, { n: "x", c: "w-5 h-5" }))),
         h("div", { className: "flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-3 mb-4" },
           h("div", { className: "w-14 h-14 rounded-xl bg-slate-200 overflow-hidden shrink-0 flex items-center justify-center text-slate-400" }, pl.image ? h("img", { src: pl.image, alt: "", className: "w-full h-full object-cover" }) : h(Icon, { n: "package", c: "w-6 h-6" })),
@@ -2029,7 +2101,7 @@ function App() {
     rentItems.length ? h("div", { className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" }, rentItems.map(rentCard)) : h("div", { className: "text-center py-16 bg-white rounded-2xl border border-slate-200 text-slate-500" }, "Nothing to rent or pre-order right now."));
   const rc0 = rentSel && rentSel.type === "rent" ? rentCalc() : null;
   const rentModal = rentSel ? h("div", { className: "fixed inset-0 z-50 bg-slate-900/60 flex items-end sm:items-center justify-center p-0 sm:p-4", onClick: () => setRentSel(null) },
-    h("div", { className: "bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 max-h-[92vh] overflow-y-auto pop", onClick: (e) => e.stopPropagation() },
+    h("div", { className: "bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 max-h-[92vh] overflow-y-auto pop pcard", onClick: (e) => e.stopPropagation() },
       h("div", { className: "flex items-start justify-between mb-4" }, h("div", null, h("h3", { className: "text-lg font-bold text-slate-900" }, (rentSel.type === "rent" ? "Rent " : "Pre-order ") + rentSel.name), h("p", { className: "text-sm text-slate-500" }, peso(rentSel.price) + (rentSel.type === "rent" ? " per hour" : ""))), h("button", { onClick: () => setRentSel(null), "aria-label": "Close", className: "text-2xl leading-none text-slate-400 px-2" }, "×")),
       h("div", { className: "space-y-3" },
         rentSel.type === "rent" && h("div", null, lbl("Rent from"), h("input", { type: "datetime-local", value: rentFrom, onChange: (e) => setRentFrom(e.target.value), className: inp })),
