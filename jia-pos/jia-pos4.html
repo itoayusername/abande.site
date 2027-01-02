@@ -1018,7 +1018,9 @@ async function commitSale(d){
   if(d.taskId)s.taskId=d.taskId;if(d.orderId)s.orderId=d.orderId;
   tx.set(db.collection('sales').doc(),{...s,createdAt:FV.serverTimestamp()});return s});
  if(d.taskId)db.collection('tasks').doc(d.taskId).update({status:'Completed',saleInv:sale.inv,completedAt:Date.now(),history:FV.arrayUnion({action:'Completed with sale '+sale.inv,by:U.name,time:Date.now()})}).catch(e=>console.warn('task done',e.code));
- if(d.orderId)db.collection('tasks').doc(d.orderId).update({status:'Completed',saleInv:sale.inv,receiptPrinted:true,...(RS.some(x=>x.id===d.orderId)?{completedAt:Date.now()}:{}),history:FV.arrayUnion({action:'Completed with sale '+sale.inv,by:U.name,time:Date.now()})}).catch(()=>{});
+   // an order that was saved as a task is also finished for the customer once the task is paid
+  const tk=d.taskId&&TK.find(x=>x.id===d.taskId);if(tk&&tk.orderId&&tk.orderId!==d.orderId)db.collection('tasks').doc(tk.orderId).update({status:'Completed',saleInv:sale.inv,history:FV.arrayUnion({action:'Completed with sale '+sale.inv,by:U.name,time:Date.now()})}).catch(e=>console.warn('order done',e.code));
+if(d.orderId)db.collection('tasks').doc(d.orderId).update({status:'Completed',saleInv:sale.inv,receiptPrinted:true,...(RS.some(x=>x.id===d.orderId)?{completedAt:Date.now()}:{}),history:FV.arrayUnion({action:'Completed with sale '+sale.inv,by:U.name,time:Date.now()})}).catch(()=>{});
  return sale}
 let OB=[];try{OB=JSON.parse(localStorage.getItem('jia-outbox')||'[]')}catch(e){}
 let PQC=null;
