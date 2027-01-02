@@ -676,8 +676,10 @@ html #main,html[data-dev=desktop] #main{max-width:min(100%,1400px)}
 #main button.pri:not(.cart button),#main .card .act button:not(.cart button){flex:0 0 auto!important;width:auto!important;min-width:200px;align-self:flex-start;justify-self:start}
 #main .card label+input:not([type=number]),#main .card label+select{width:100%}}
 html{scrollbar-gutter:stable}
-html #main button.pri[aria-label]{min-width:0!important;width:56px!important;flex:none!important;align-self:stretch}
+html #main button.pri[onclick^="scanOpen"]{min-width:0!important;width:56px!important;flex:none!important;align-self:stretch}
 #grid.grid{grid-auto-rows:210px}#grid .prod{overflow:hidden;min-width:0;justify-content:flex-start}
+
+#main button.pri[aria-label="New product"],#main .tools button.pri{min-width:0!important;white-space:nowrap;align-self:center}
 </style></head>
 <body>
 <div id="login" class="hide"><div class="card lg"><h1 style="display:flex;align-items:center;gap:10px"><span class="lg2"></span>JIA POS</h1><p class="mu">Employee &amp; owner sign in</p>
